@@ -1,1 +1,9 @@
-export default function Page() { return <h1>Accommodation</h1>; }
+import type { Metadata } from "next";
+import AccommodationClient from "./AccommodationClient";
+import "./accommodation.css";
+
+export const metadata: Metadata = { title: "Accommodation · Spring Fest 2026" };
+
+export default function Page() {
+  return <AccommodationClient />;
+}
