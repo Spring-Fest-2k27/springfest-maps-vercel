@@ -6,19 +6,31 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "maps:db:migrate": "cd 'Maps Page' && ../node_modules/.bin/tsx scripts/migrate.ts",
+    "maps:db:check": "cd 'Maps Page' && node scripts/check-db.mjs",
+    "maps:geo:landmarks": "cd 'Maps Page' && node scripts/landmarks/build-landmarks.mjs && cp public/data/*.geojson ../public/data/"
   },
   "dependencies": {
     "next": "16.5.1",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "@turf/helpers": "^7.2.0",
+    "maplibre-gl": "^6.21.0",
+    "pg": "^8.16.0",
+    "zod": "^4.1.0",
+    "zustand": "^5.0.0"
   },
   "devDependencies": {
+    "@tailwindcss/postcss": "^4.1.0",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "eslint": "^10",
+    "eslint": "^9.0.0",
     "eslint-config-next": "16.5.1",
-    "typescript": "^5"
+    "tailwindcss": "^4.1.0",
+    "typescript": "^5",
+    "@types/pg": "^8.15.0",
+    "tsx": "^4.19.0"
   }
 }

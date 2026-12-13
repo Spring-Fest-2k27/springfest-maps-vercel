@@ -1,0 +1,40 @@
+{
+  "name": "spring-fest-2026-maps",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build --webpack",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "db:migrate": "tsx scripts/migrate.ts",
+    "db:check": "node scripts/check-db.mjs",
+    "db:seed": "tsx scripts/seed.ts",
+    "test:status": "node --import tsx --test src/server/status.test.ts src/features/timeline/timeline-utils.test.ts",
+    "geo:import": "node scripts/convert-osm-to-geojson.mjs",
+    "geo:landmarks": "node scripts/landmarks/build-landmarks.mjs"
+  },
+  "dependencies": {
+    "@turf/helpers": "^7.2.0",
+    "maplibre-gl": "^6.21.0",
+    "next": "^16.3.0",
+    "pg": "^8.16.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "zod": "^4.1.0",
+    "zustand": "^5.0.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.1.0",
+    "@types/node": "^22.0.0",
+    "@types/pg": "^8.15.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "eslint": "^9.0.0",
+    "eslint-config-next": "^16.3.0",
+    "tailwindcss": "^4.1.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.3"
+  }
+}

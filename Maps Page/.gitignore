@@ -1,0 +1,12 @@
+node_modules/
+.next/
+.env*
+!.env.example
+*.tsbuildinfo
+.playwright-mcp/
+*.log
+coverage/
+
+# Local runtime and database artifacts
+postgres-data/
+.DS_Store
