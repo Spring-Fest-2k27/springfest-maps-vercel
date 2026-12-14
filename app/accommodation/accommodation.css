@@ -1,5 +1,7 @@
 @import url("https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Cinzel:wght@400;600&display=swap");
 .sf-accommodation{
+  /* Keep fixed background layers above this page's background color. */
+  isolation:isolate;
   --ink:#0e0405; --night:#1c0709; --mist:#d9bfb8; --bone:#f3e6dc; --dim:#9a7b76;
   --ember:#b3161f; --ember-soft:#e0574f; --line:rgba(243,200,190,.16);
   --panel:rgba(30,6,9,.66);
