@@ -8,7 +8,7 @@ export function mountAccommodation(root) {
   const panelOf = (t) => root.querySelector("#" + t.getAttribute("aria-controls"));
 
   const tabList = root.querySelector('[role="tablist"]');
-  const mobile = matchMedia("(max-width: 760px)");
+  const mobile = matchMedia("(max-width: 760px), (max-width: 1024px) and (orientation: portrait) and (pointer: coarse)");
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const syncOrientation = () => {
     tabList.setAttribute("aria-orientation", mobile.matches ? "horizontal" : "vertical");
