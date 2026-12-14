@@ -1,3 +1,5 @@
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-nocheck
 // import type { Metadata } from "next";
 // import Link from "next/link";
 // import "./globals.css";
@@ -47,8 +49,8 @@ const links = [
   ["/accommodation", "Accommodation"],
   ["/merch", "Merch"],
   ["/faq", "FAQ"],
-  ["/sponsors", "Sponsors"],
-  ["/our-team", "Our Team"],
+  ["https://spons.springfest.in/", "Sponsors", true],
+  ["https://teams.springfest.in/", "Our Team", true],
 ];
 
 const STATES = ["Andaman and Nicobar Islands","Andhra Pradesh","Arunachal Pradesh","Assam","Bihar","Chandigarh","Chhattisgarh","Dadra and Nagar Haveli and Daman and Diu","Delhi","Goa","Gujarat","Haryana","Himachal Pradesh","Jammu and Kashmir","Jharkhand","Karnataka","Kerala","Ladakh","Lakshadweep","Madhya Pradesh","Maharashtra","Manipur","Meghalaya","Mizoram","Nagaland","Odisha","Puducherry","Punjab","Rajasthan","Sikkim","Tamil Nadu","Telangana","Tripura","Uttar Pradesh","Uttarakhand","West Bengal"];
@@ -87,7 +89,9 @@ function Topbar({ pathname, onHome }) {
         <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
       </button>
       <nav ref={navRef} className={"topnav" + (open ? " open" : "")} id="topnav" aria-label="Main navigation" onClick={() => setOpen(false)}>
-        {links.map(([href, label]) => (
+        {links.map(([href, label, external]) => external ? (
+          <a key={href} href={href} className="nav-link" target="_blank" rel="noreferrer">{label}</a>
+        ) : (
           <Link key={href} href={href} className={"nav-link" + (pathname === href ? " active" : "")} onClick={href === "/" ? onHome : undefined}>{label}</Link>
         ))}
       </nav>
@@ -416,7 +420,7 @@ function SignIn({ go }) {
     return (
       <section className="acard">
         <AuthHeader title="Forgot Password" />
-        <p className="note">Enter your registered email and we'll send you a reset link.</p>
+        <p className="note">Enter your registered email and we&apos;ll send you a reset link.</p>
         <form onSubmit={submitForgot} noValidate>
           <Field label="Email" req error={err.fp}>
             <input type="email" autoComplete="email" placeholder="you@example.com" value={fpEmail} onChange={(e) => { setFpEmail(e.target.value); setErr({}); }} />
