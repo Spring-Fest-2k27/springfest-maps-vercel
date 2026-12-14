@@ -1,1 +1,5 @@
-export default function Page() { return <h1>Merch</h1>; }
+import ComingSoon from "../components/ComingSoon";
+
+export default function Page() {
+  return <ComingSoon />;
+}

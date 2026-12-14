@@ -1,1 +1,6 @@
-export default function Page() { return <h1>Sponsors</h1>; }
+
+import ComingSoon from "../components/ComingSoon";
+
+export default function Page() {
+  return <ComingSoon />;
+}

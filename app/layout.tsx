@@ -16,7 +16,7 @@ const links = [
   ["/accommodation", "Accommodation"],
   ["/merch", "Merch"],
   ["/faq", "FAQ"],
-  ["https://spons.springfest.in/", "Sponsors", true],
+  ["/sponsors", "Sponsors", true],
   ["https://teams.springfest.in/", "Our Team", true],
 ];
 
