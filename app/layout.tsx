@@ -1,8 +1,41 @@
-import type { Metadata } from "next";
-import Link from "next/link";
-import "./globals.css";
+// import type { Metadata } from "next";
+// import Link from "next/link";
+// import "./globals.css";
 
-export const metadata: Metadata = { title: "Springfest" };
+// export const metadata: Metadata = { title: "Springfest" };
+
+// const links = [
+//   ["/", "Home"],
+//   ["/events", "Events"],
+//   ["/schedule", "Schedule"],
+//   ["/gallery", "Gallery"],
+//   ["/aftermovie", "Aftermovie"],
+//   ["/accommodation", "Accommodation"],
+//   ["/merch", "Merch"],
+//   ["/faq", "FAQ"],
+//   ["/sponsors", "Sponsors"],
+//   ["/our-team", "Our Team"],
+// ];
+
+// export default function RootLayout({ children }: { children: React.ReactNode }) {
+//   return (
+//     <html lang="en">
+//       <body>
+//         <nav>
+//           {links.map(([href, label]) => (
+//             <Link key={href} href={href}>{label}</Link>
+//           ))}
+//         </nav>
+//         <main>{children}</main>
+//       </body>
+//     </html>
+//   );
+// }
+
+"use client";
+import React, { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 const links = [
   ["/", "Home"],
@@ -17,17 +50,869 @@ const links = [
   ["/our-team", "Our Team"],
 ];
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+const STATES = ["Andaman and Nicobar Islands","Andhra Pradesh","Arunachal Pradesh","Assam","Bihar","Chandigarh","Chhattisgarh","Dadra and Nagar Haveli and Daman and Diu","Delhi","Goa","Gujarat","Haryana","Himachal Pradesh","Jammu and Kashmir","Jharkhand","Karnataka","Kerala","Ladakh","Lakshadweep","Madhya Pradesh","Maharashtra","Manipur","Meghalaya","Mizoram","Nagaland","Odisha","Puducherry","Punjab","Rajasthan","Sikkim","Tamil Nadu","Telangana","Tripura","Uttar Pradesh","Uttarakhand","West Bengal"];
+const SECURITY_QS = ["What was the name of your first pet?","What is your mother's maiden name?","What was the name of your primary school?","What is your favourite childhood nickname?","In which city were you born?"];
+const isEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
+
+/* ======================= ICONS ======================= */
+const EyeIcon = ({ off }) =>
+  off ? (
+    <svg viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.5 6.6A17 17 0 0 0 2 12s3.6 7 10 7c1.7 0 3.2-.4 4.5-1M9.9 9.9a3 3 0 0 0 4.2 4.2" /></svg>
+  ) : (
+    <svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
+  );
+
+/* ======================= TOP BAR ======================= */
+function Topbar({ pathname, onHome }) {
+  const [open, setOpen] = useState(false);
+  const navRef = useRef(null);
+  const btnRef = useRef(null);
+
+  useEffect(() => {
+    const onClick = (e) => {
+      if (!open) return;
+      if (navRef.current && !navRef.current.contains(e.target) && btnRef.current && !btnRef.current.contains(e.target)) setOpen(false);
+    };
+    const onKey = (e) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("click", onClick);
+    document.addEventListener("keydown", onKey);
+    return () => { document.removeEventListener("click", onClick); document.removeEventListener("keydown", onKey); };
+  }, [open]);
+
+  return (
+    <header className="topbar">
+      <Link className="brand" href="/" onClick={onHome}><img src="/assets/LogoIIT.png" alt="Festival and institute logos" /></Link>
+      <button ref={btnRef} className="nav-toggle" type="button" aria-label="Menu" aria-expanded={open} aria-controls="topnav" onClick={() => setOpen((o) => !o)}>
+        <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+      </button>
+      <nav ref={navRef} className={"topnav" + (open ? " open" : "")} id="topnav" aria-label="Main navigation" onClick={() => setOpen(false)}>
+        {links.map(([href, label]) => (
+          <Link key={href} href={href} className={"nav-link" + (pathname === href ? " active" : "")} onClick={href === "/" ? onHome : undefined}>{label}</Link>
+        ))}
+      </nav>
+    </header>
+  );
+}
+
+/* ======================= SIGN IN BUTTON (SVG) ======================= */
+function SignInButton({ onClick }) {
+  const [clicked, setClicked] = useState(false);
+  const handle = () => {
+    setClicked(false);
+    requestAnimationFrame(() => {
+      setClicked(true);
+      setTimeout(() => setClicked(false), 700);
+    });
+    onClick && onClick();
+  };
+  const dots = (n) => Array.from({ length: n }).map((_, i) => <i key={i} />);
+  return (
+    <button className={"rb-btn" + (clicked ? " rb-clicked" : "")} type="button" aria-label="Sign in" onClick={handle}>
+      <svg className="rb-frame" viewBox="0 0 680 170" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+        <defs>
+          <linearGradient id="rbGold" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="680" y2="170">
+            <stop offset="0" stopColor="#8a5316" /><stop offset=".10" stopColor="#f8dc93" /><stop offset=".22" stopColor="#c98b36" />
+            <stop offset=".34" stopColor="#fff2c2" /><stop offset=".46" stopColor="#b8761f" /><stop offset=".58" stopColor="#f6d58a" />
+            <stop offset=".70" stopColor="#c58532" /><stop offset=".82" stopColor="#fff0b9" /><stop offset=".92" stopColor="#d09a45" />
+            <stop offset="1" stopColor="#8a5316" />
+          </linearGradient>
+          <linearGradient id="rbGoldHot" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="340" y2="85" spreadMethod="repeat">
+            <stop offset="0" stopColor="#ffb42a" /><stop offset=".3" stopColor="#ffe9a0" /><stop offset=".5" stopColor="#fffbe6" />
+            <stop offset=".7" stopColor="#ffd25c" /><stop offset="1" stopColor="#ffb42a" />
+            <animateTransform attributeName="gradientTransform" type="translate" from="0 0" to="340 85" dur="2.8s" repeatCount="indefinite" />
+          </linearGradient>
+          <radialGradient id="rbRed" cx="50%" cy="40%" r="75%">
+            <stop offset="0" stopColor="#c8171c" /><stop offset=".7" stopColor="#a50f14" /><stop offset="1" stopColor="#6f0a0f" />
+          </radialGradient>
+          <radialGradient id="rbRedDark" cx="50%" cy="40%" r="75%">
+            <stop offset="0" stopColor="#9a1218" /><stop offset=".7" stopColor="#7d0c11" /><stop offset="1" stopColor="#520709" />
+          </radialGradient>
+          <linearGradient id="rbGloss" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#fff" stopOpacity=".16" /><stop offset=".5" stopColor="#fff" stopOpacity="0" />
+          </linearGradient>
+          <filter id="rbBevel" x="-5%" y="-12%" width="110%" height="124%" colorInterpolationFilters="sRGB">
+            <feGaussianBlur in="SourceAlpha" stdDeviation="1.5" result="blur" />
+            <feSpecularLighting in="blur" surfaceScale="4" specularConstant="0.95" specularExponent="24" lightingColor="#fff4cf" result="spec">
+              <fePointLight x="140" y="-40" z="150" />
+            </feSpecularLighting>
+            <feComposite in="spec" in2="SourceAlpha" operator="in" result="specIn" />
+            <feComposite in="SourceGraphic" in2="specIn" operator="arithmetic" k1="0" k2="1" k3="0.9" k4="0" />
+          </filter>
+
+          <g id="rbCorner">
+            <path d="M70 66 C66 44 88 28 114 31 C132 33 136 52 120 55 C108 57 102 44 112 42" />
+            <path d="M84 62 C84 52 94 46 102 50 C108 54 104 60 98 58" />
+            <path d="M100 68 C100 58 110 54 116 60 C120 65 114 70 109 67" />
+            <path d="M114 31 C134 20 156 36 182 27 C196 22 208 26 216 32 C222 36 230 34 234 30" />
+            <path d="M70 66 C72 76 84 80 92 76 C98 72 94 66 88 68" />
+            <path d="M70 66 C64 72 63 78 66 82" />
+            <path d="M121 45 h.01" strokeWidth="4.8" />
+            <path d="M84 56 h.01" strokeWidth="4.2" />
+            <path d="M238 30 h.01" strokeWidth="3.6" />
+          </g>
+          <g id="rbCornerFill">
+            <path d="M134 42 C140 32 156 32 164 42 C156 49 142 49 134 42 Z" />
+            <path d="M168 33 C172 26 182 26 188 33 C182 39 174 39 168 33 Z" />
+            <path d="M196 29 C199 24 207 24 211 29 C207 33 200 33 196 29 Z" />
+            <path d="M94 76 C96 82 102 84 106 80 C104 76 98 74 94 76 Z" />
+          </g>
+          <g id="rbEdge">
+            <path d="M350 26 C368 26 378 36 394 32 C408 28 408 18 398 19 C390 20 390 28 398 29" />
+            <path d="M394 32 C410 36 424 30 436 26" />
+            <path d="M372 36 C378 42 388 42 392 38" />
+            <path d="M404 24 h.01" strokeWidth="3.6" />
+          </g>
+          <g id="rbEdgeFill">
+            <path d="M414 32 C418 26 428 25 434 30 C428 36 419 36 414 32 Z" />
+            <path d="M356 31 C358 26 366 26 370 30 C366 35 359 35 356 31 Z" />
+          </g>
+          <g id="rbTip">
+            <path d="M84 70 C74 72 68 78 70 85" />
+            <path d="M84 100 C74 98 68 92 70 85" />
+          </g>
+          <g id="rbJewel">
+            <path d="M340 4 l12 10 l-12 10 l-12 -10 Z" />
+            <path d="M340 9 l6 5 l-6 5 l-6 -5 Z" fill="#9c0d12" stroke="#5a2a05" strokeWidth=".8" />
+          </g>
+          <path id="rbSpark" d="M0 -7 Q0 0 7 0 Q0 0 0 7 Q0 0 -7 0 Q0 0 0 -7 Z" />
+          <path id="rbOutline" d="M10 85 C40 75 52 60 55 30 L60 22 Q62 14 72 14 L608 14 Q618 14 620 22 L625 30 C628 60 640 75 670 85 C640 95 628 110 625 140 L620 148 Q618 156 608 156 L72 156 Q62 156 60 148 L55 140 C52 110 40 95 10 85 Z" />
+        </defs>
+
+        <use href="#rbOutline" className="rb-body" />
+        <use href="#rbOutline" className="rb-gloss" transform="translate(340 85) scale(.93 .84) translate(-340 -85)" />
+
+        <g className="rb-bevel">
+          <use href="#rbOutline" className="rb-hair" strokeWidth="1.2" transform="translate(340 85) scale(1.014 1.045) translate(-340 -85)" />
+          <use href="#rbOutline" className="rb-edge" strokeWidth="11" />
+          <use href="#rbOutline" className="rb-gold" strokeWidth="8" />
+          <use href="#rbOutline" className="rb-shine" strokeWidth="1.3" transform="translate(340 85) scale(.992 .974) translate(-340 -85)" />
+          <use href="#rbOutline" className="rb-groove" strokeWidth=".9" transform="translate(340 85) scale(.998 .992) translate(-340 -85)" />
+          <use href="#rbOutline" className="rb-pearls" strokeWidth="3.4" transform="translate(340 85) scale(.958 .905) translate(-340 -85)" />
+          <use href="#rbOutline" className="rb-inshadow" strokeWidth="6" transform="translate(340 85) scale(.925 .83) translate(-340 -85)" />
+          <use href="#rbOutline" className="rb-edge" strokeWidth="4" transform="translate(340 85) scale(.93 .84) translate(-340 -85)" />
+          <use href="#rbOutline" className="rb-gold" strokeWidth="2.4" transform="translate(340 85) scale(.93 .84) translate(-340 -85)" />
+
+          <g className="rb-gold" strokeWidth="2.6">
+            <use href="#rbCorner" />
+            <use href="#rbCorner" transform="translate(680 0) scale(-1 1)" />
+            <use href="#rbCorner" transform="translate(0 170) scale(1 -1)" />
+            <use href="#rbCorner" transform="translate(680 170) scale(-1 -1)" />
+            <g transform="translate(0 4)">
+              <use href="#rbEdge" />
+              <use href="#rbEdge" transform="translate(680 0) scale(-1 1)" />
+            </g>
+            <g transform="translate(0 166) scale(1 -1)">
+              <use href="#rbEdge" />
+              <use href="#rbEdge" transform="translate(680 0) scale(-1 1)" />
+            </g>
+            <use href="#rbTip" />
+            <use href="#rbTip" transform="translate(680 0) scale(-1 1)" />
+          </g>
+
+          <g className="rb-gfill">
+            <use href="#rbCornerFill" />
+            <use href="#rbCornerFill" transform="translate(680 0) scale(-1 1)" />
+            <use href="#rbCornerFill" transform="translate(0 170) scale(1 -1)" />
+            <use href="#rbCornerFill" transform="translate(680 170) scale(-1 -1)" />
+            <g transform="translate(0 4)">
+              <use href="#rbEdgeFill" />
+              <use href="#rbEdgeFill" transform="translate(680 0) scale(-1 1)" />
+            </g>
+            <g transform="translate(0 166) scale(1 -1)">
+              <use href="#rbEdgeFill" />
+              <use href="#rbEdgeFill" transform="translate(680 0) scale(-1 1)" />
+            </g>
+          </g>
+
+          <g className="rb-gfill">
+            <use href="#rbJewel" />
+            <use href="#rbJewel" transform="translate(0 170) scale(1 -1)" />
+            <use href="#rbJewel" transform="translate(46 85) scale(.55) translate(-340 -14)" />
+            <use href="#rbJewel" transform="translate(634 85) scale(.55) translate(-340 -14)" />
+          </g>
+        </g>
+
+        <g className="rb-spark">
+          <use href="#rbSpark" transform="translate(150 15) scale(1.1)" />
+          <use href="#rbSpark" transform="translate(530 155) scale(1.1)" />
+          <use href="#rbSpark" transform="translate(618 40) scale(.8)" />
+          <use href="#rbSpark" transform="translate(62 130) scale(.8)" />
+        </g>
+      </svg>
+
+      <span className="rb-streak rb-top" />
+      <span className="rb-streak rb-bot" />
+      <span className="rb-label">Sign In</span>
+      <span className="rb-fx rb-float">{dots(12)}</span>
+      <span className="rb-fx rb-burst">{dots(16)}</span>
+    </button>
+  );
+}
+
+/* ======================= HOME ======================= */
+function Home({ onSignIn }) {
+  const videoRef = useRef(null);
+
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    const upright = window.matchMedia("(max-width:1180px) and (orientation:portrait)");
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+    const showLastFrame = () => {
+      const seek = () => { try { v.pause(); v.currentTime = Math.max(0, v.duration - 0.05); } catch (e) {} };
+      if (v.readyState >= 1) seek(); else v.addEventListener("loadedmetadata", seek, { once: true });
+    };
+    const update = () => {
+      const src = upright.matches ? "/assets/background-mobile.mp4" : "/assets/background.mp4";
+      if (v.getAttribute("src") === src) return;
+      v.poster = upright.matches ? "/assets/poster-mobile.jpg" : "/assets/poster.png";
+      v.muted = true; v.loop = false; v.preload = "auto"; v.src = src;
+      if (calm.matches) { showLastFrame(); return; }
+      const p = v.play();
+      if (p && p.catch) p.catch(showLastFrame);
+    };
+    update();
+    upright.addEventListener && upright.addEventListener("change", update);
+    return () => { upright.removeEventListener && upright.removeEventListener("change", update); };
+  }, []);
+
+  return (
+    <section className="main-panel" id="home">
+      <video ref={videoRef} className="bg-video" muted playsInline preload="none" disablePictureInPicture aria-hidden="true" tabIndex={-1} />
+      <div className="bg-shade" aria-hidden="true" />
+
+      <div className="hero-mark">
+        <img src="/assets/springfest-logo.png" alt="Spring Fest — 68th Edition" />
+      </div>
+      <div className="divider" aria-hidden="true"><i /></div>
+
+      <div className="bottom-area">
+        <SignInButton onClick={() => setTimeout(onSignIn, 350)} />
+        <div className="socials" aria-label="Social media links">
+          <a href="#" aria-label="Facebook" title="Facebook"><svg viewBox="0 0 24 24"><path d="M13.7 21v-8h2.7l.4-3.1h-3.1v-2c0-.9.3-1.5 1.6-1.5H17V3.6c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2.1H7.5V13h2.8v8h3.4z" /></svg></a>
+          <a href="#" aria-label="Instagram" title="Instagram"><svg viewBox="0 0 24 24" className="stroke"><rect x="3.2" y="3.2" width="17.6" height="17.6" rx="5" /><circle cx="12" cy="12" r="4.1" /><circle cx="17.7" cy="6.6" r=".9" className="fill" /></svg></a>
+          <a href="#" aria-label="X" title="X" className="x-icon">𝕏</a>
+          <a href="#" aria-label="YouTube" title="YouTube"><svg viewBox="0 0 24 24"><path d="M23 7.1a3 3 0 0 0-2.1-2.2C19 4.4 12 4.4 12 4.4s-7 0-8.9.5A3 3 0 0 0 1 7.1 31 31 0 0 0 .5 12a31 31 0 0 0 .5 4.9 3 3 0 0 0 2.1 2.2c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.2 31 31 0 0 0 .5-4.9 31 31 0 0 0-.5-4.9zM9.7 15.7V8.3l6.2 3.7z" /></svg></a>
+          <a href="#" aria-label="LinkedIn" title="LinkedIn"><svg viewBox="0 0 24 24"><path d="M4.2 3.2a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM2.5 9h3.4v12H2.5zM8 9h3.2v1.6h.1A3.5 3.5 0 0 1 14.5 8c3.5 0 4.2 2.3 4.2 5.3V21h-3.4v-6.8c0-1.6 0-3.6-2.2-3.6s-2.5 1.7-2.5 3.5V21H8z" /></svg></a>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ======================= AUTH PIECES ======================= */
+function Field({ label, req, error, full, children }) {
+  return (
+    <div className={"field" + (full ? " full" : "") + (error ? " invalid" : "")}>
+      {label && <label>{label} {req && <span className="req">*</span>}</label>}
+      {children}
+      <div className="msg">{error || ""}</div>
+    </div>
+  );
+}
+
+function PasswordInput({ value, onChange, placeholder, autoComplete }) {
+  const [show, setShow] = useState(false);
+  return (
+    <div className="pw">
+      <input type={show ? "text" : "password"} value={value} onChange={onChange} placeholder={placeholder} autoComplete={autoComplete} />
+      <button className="eye" type="button" aria-label={show ? "Hide password" : "Show password"} onClick={() => setShow((s) => !s)}>
+        <EyeIcon off={show} />
+      </button>
+    </div>
+  );
+}
+
+function Captcha({ apiRef, value, onChange }) {
+  const cv = useRef(null);
+  const code = useRef("");
+
+  const draw = () => {
+    const el = cv.current;
+    if (!el) return;
+    const ch = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let s = "";
+    for (let i = 0; i < 5; i++) s += ch[Math.floor(Math.random() * ch.length)];
+    code.current = s;
+    const dpr = window.devicePixelRatio || 1, w = 150, h = 44, c = el.getContext("2d");
+    el.width = w * dpr; el.height = h * dpr; c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const g = c.createLinearGradient(0, 0, w, h); g.addColorStop(0, "#3a0000"); g.addColorStop(1, "#1a0000");
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
+    for (let i = 0; i < 6; i++) {
+      c.strokeStyle = "rgba(" + (200 + Math.random() * 55) + "," + (90 + Math.random() * 90) + ",60,.45)"; c.lineWidth = 1;
+      c.beginPath(); c.moveTo(Math.random() * w, Math.random() * h);
+      c.bezierCurveTo(Math.random() * w, Math.random() * h, Math.random() * w, Math.random() * h, Math.random() * w, Math.random() * h); c.stroke();
+    }
+    for (let i = 0; i < 28; i++) { c.fillStyle = "rgba(255,200,120,.35)"; c.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5); }
+    c.textBaseline = "middle";
+    for (let i = 0; i < s.length; i++) {
+      c.save(); c.translate(14 + i * 27, h / 2 + (Math.random() * 6 - 3)); c.rotate((Math.random() - 0.5) * 0.6);
+      c.font = "500 " + (24 + Math.random() * 4) + "px Oswald, sans-serif"; c.fillStyle = i % 2 ? "#ffe0a0" : "#f3c77e";
+      c.shadowColor = "rgba(255,80,40,.7)"; c.shadowBlur = 4; c.fillText(s[i], 0, 0); c.restore();
+    }
+  };
+
+  useEffect(() => {
+    draw();
+    apiRef.current = {
+      refresh: draw,
+      matches: (v) => v.trim().toUpperCase() === code.current,
+    };
+  }, []); // eslint-disable-line
+
+  return (
+    <div className="captcha">
+      <canvas ref={cv} aria-label="Captcha image" />
+      <button className="icon-btn" type="button" aria-label="New captcha" title="New captcha" onClick={draw}>
+        <svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4" /></svg>
+      </button>
+      <input type="text" autoComplete="off" maxLength={5} placeholder="Type the characters" value={value} onChange={onChange} />
+    </div>
+  );
+}
+
+function AuthHeader({ title }) {
+  return (
+    <>
+      <img className="alogo" src="/assets/springfest-logo.png" alt="Spring Fest — 68th Edition" />
+      <h1>{title}</h1>
+      <div className="divider" aria-hidden="true"><i /></div>
+    </>
+  );
+}
+
+/* ---------- SIGN IN + FORGOT PASSWORD ---------- */
+function SignIn({ go }) {
+  const [forgot, setForgot] = useState(false);
+  const [email, setEmail] = useState("");
+  const [pw, setPw] = useState("");
+  const [fpEmail, setFpEmail] = useState("");
+  const [fpOk, setFpOk] = useState(false);
+  const [err, setErr] = useState({});
+
+  const submit = (e) => {
+    e.preventDefault();
+    const n = {};
+    if (!email.trim()) n.email = "Email is required"; else if (!isEmail(email.trim())) n.email = "Enter a valid email";
+    if (!pw) n.pw = "Password is required";
+    setErr(n);
+    if (Object.keys(n).length) return;
+    // TODO: connect to your backend, e.g. fetch('/api/login', { method:'POST', body: JSON.stringify({ email, password: pw }) })
+    alert("Signed in (demo). Connect this form to your login API.");
+  };
+  const submitForgot = (e) => {
+    e.preventDefault();
+    const v = fpEmail.trim();
+    const m = !v ? "Email is required" : !isEmail(v) ? "Enter a valid email" : "";
+    setErr({ fp: m });
+    if (m) return;
+    // TODO: call your password-reset API
+    setFpOk(true);
+  };
+
+  if (forgot)
+    return (
+      <section className="acard">
+        <AuthHeader title="Forgot Password" />
+        <p className="note">Enter your registered email and we'll send you a reset link.</p>
+        <form onSubmit={submitForgot} noValidate>
+          <Field label="Email" req error={err.fp}>
+            <input type="email" autoComplete="email" placeholder="you@example.com" value={fpEmail} onChange={(e) => { setFpEmail(e.target.value); setErr({}); }} />
+          </Field>
+          {fpOk && <div className="ok">If this email is registered, a reset link is on its way.</div>}
+          <button className="btn" type="submit">Send Reset Link</button>
+        </form>
+        <div className="foot"><a href="#" style={{ margin: 0 }} onClick={(e) => { e.preventDefault(); setForgot(false); setFpOk(false); }}>&larr; Back to Sign in</a></div>
+      </section>
+    );
+
+  return (
+    <section className="acard">
+      <AuthHeader title="Sign In" />
+      <form onSubmit={submit} noValidate>
+        <Field label="Email" req error={err.email}>
+          <input type="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => { setEmail(e.target.value); setErr((x) => ({ ...x, email: "" })); }} />
+        </Field>
+        <Field label="Password" req error={err.pw}>
+          <PasswordInput value={pw} autoComplete="current-password" placeholder="Enter your password" onChange={(e) => { setPw(e.target.value); setErr((x) => ({ ...x, pw: "" })); }} />
+        </Field>
+        <div className="row"><a className="lnk" href="#" onClick={(e) => { e.preventDefault(); setForgot(true); setFpEmail(email); }}>Forgot password?</a></div>
+        <button className="btn" type="submit">Sign In</button>
+        <div className="or">OR</div>
+        <button className="btn google" type="button" onClick={() => alert("Connect Google OAuth here.")}>
+          <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z" /><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z" /><path fill="#FBBC05" d="M10.5 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7l-7.9-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.9-6.1z" /><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z" /></svg>
+          Continue with Google
+        </button>
+      </form>
+      <div className="foot">New here? <a href="#" onClick={(e) => { e.preventDefault(); go("signup"); }}>Create new account</a></div>
+    </section>
+  );
+}
+
+/* ---------- SIGN UP ---------- */
+const EMPTY = { name: "", email: "", password: "", confirm: "", gender: "", dob: "", mobile: "", year: "", college: "", state: "", city: "", sq: "", sa: "", captcha: "" };
+
+function SignUp({ go }) {
+  const [f, setF] = useState(EMPTY);
+  const [err, setErr] = useState({});
+  const capApi = useRef({});
+  const set = (k) => (e) => {
+    let v = e.target.value;
+    if (k === "mobile") v = v.replace(/\D/g, "");
+    setF((x) => ({ ...x, [k]: v }));
+    setErr((x) => ({ ...x, [k]: "" }));
+  };
+
+  const y = new Date().getFullYear();
+  const years = [];
+  for (let i = y - 5; i <= y + 8; i++) years.push(i);
+
+  let s = 0; const p = f.password;
+  if (p.length >= 8) s++; if (/[a-z]/.test(p) && /[A-Z]/.test(p)) s++; if (/\d/.test(p)) s++; if (/[^A-Za-z0-9]/.test(p)) s++;
+  const strColor = ["#e53a36", "#e53a36", "#f3a94d", "#d9c84a", "#6fd08c"][s];
+
+  const submit = (e) => {
+    e.preventDefault();
+    const t = (k) => f[k].trim();
+    const n = {};
+    n.name = !t("name") ? "Full name is required" : t("name").length < 2 ? "Enter your full name" : "";
+    n.email = !t("email") ? "Email is required" : !isEmail(t("email")) ? "Enter a valid email" : "";
+    n.password = !p ? "Password is required" : (p.length < 8 || !/[A-Za-z]/.test(p) || !/\d/.test(p)) ? "At least 8 characters with letters and numbers" : "";
+    n.confirm = !f.confirm ? "Confirm your password" : f.confirm !== p ? "Passwords do not match" : "";
+    n.gender = f.gender ? "" : "Select your gender";
+    const age = f.dob ? (Date.now() - new Date(f.dob)) / 31557600000 : 0;
+    n.dob = !f.dob ? "Date of birth is required" : age < 10 || age > 80 ? "Enter a valid date of birth" : "";
+    n.mobile = !t("mobile") ? "Mobile number is required" : !/^[6-9]\d{9}$/.test(t("mobile")) ? "Enter a valid 10-digit mobile number" : "";
+    n.year = f.year ? "" : "Select year of passing";
+    n.college = t("college") ? "" : "College / University is required";
+    n.state = f.state ? "" : "Select your state";
+    n.city = t("city") ? "" : "City is required";
+    n.sq = f.sq ? "" : "Select a security question";
+    n.sa = t("sa") ? "" : "Security answer is required";
+    if (!t("captcha")) n.captcha = "Enter the captcha";
+    else if (!capApi.current.matches(f.captcha)) {
+      n.captcha = "Captcha does not match";
+      setF((x) => ({ ...x, captcha: "" }));
+      capApi.current.refresh();
+    } else n.captcha = "";
+    setErr(n);
+    if (Object.values(n).some(Boolean)) return;
+    // TODO: POST the form to your backend (never store the security answer in plain text).
+    alert("Account created (demo). Connect this form to your sign-up API.");
+  };
+
+  return (
+    <section className="acard wide">
+      <AuthHeader title="Create New Account" />
+      <form onSubmit={submit} noValidate>
+        <div className="grid">
+          <Field label="Full Name" req full error={err.name}>
+            <input type="text" autoComplete="name" placeholder="As on your college ID" value={f.name} onChange={set("name")} />
+          </Field>
+          <Field label="Email" req full error={err.email}>
+            <input type="email" autoComplete="email" placeholder="you@example.com" value={f.email} onChange={set("email")} />
+          </Field>
+          <Field label="Password" req error={err.password}>
+            <PasswordInput value={f.password} autoComplete="new-password" placeholder="Min 8 chars, letters & numbers" onChange={set("password")} />
+            <div className="strength"><i style={{ width: (p ? s * 25 : 0) + "%", background: strColor }} /></div>
+          </Field>
+          <Field label="Confirm Password" req error={err.confirm}>
+            <PasswordInput value={f.confirm} autoComplete="new-password" placeholder="Re-enter password" onChange={set("confirm")} />
+          </Field>
+          <Field label="Gender" req error={err.gender}>
+            <select value={f.gender} onChange={set("gender")}>
+              <option value="">Select gender</option><option>Male</option><option>Female</option><option>Other</option><option>Prefer not to say</option>
+            </select>
+          </Field>
+          <Field label="Date of Birth" req error={err.dob}>
+            <input type="date" autoComplete="bday" max={new Date().toISOString().slice(0, 10)} value={f.dob} onChange={set("dob")} />
+          </Field>
+          <Field label="Mobile Number" req error={err.mobile}>
+            <div className="mobile"><span className="cc">+91</span>
+              <input type="tel" inputMode="numeric" maxLength={10} autoComplete="tel-national" placeholder="10-digit number" value={f.mobile} onChange={set("mobile")} />
+            </div>
+          </Field>
+          <Field label="Year of Passing" req error={err.year}>
+            <select value={f.year} onChange={set("year")}>
+              <option value="">Select year</option>
+              {years.map((v) => <option key={v}>{v}</option>)}
+            </select>
+          </Field>
+          <Field label="College / University" req full error={err.college}>
+            <input type="text" autoComplete="organization" placeholder="e.g. IIT Kharagpur" value={f.college} onChange={set("college")} />
+          </Field>
+          <Field label="State" req error={err.state}>
+            <select value={f.state} onChange={set("state")}>
+              <option value="">Select state</option>
+              {STATES.map((v) => <option key={v}>{v}</option>)}
+            </select>
+          </Field>
+          <Field label="City" req error={err.city}>
+            <input type="text" autoComplete="address-level2" placeholder="Your city" value={f.city} onChange={set("city")} />
+          </Field>
+          <Field label="Security Question" req error={err.sq}>
+            <select value={f.sq} onChange={set("sq")}>
+              <option value="">Select a question</option>
+              {SECURITY_QS.map((v) => <option key={v}>{v}</option>)}
+            </select>
+          </Field>
+          <Field label="Security Answer" req error={err.sa}>
+            <input type="text" autoComplete="off" placeholder="Your answer" value={f.sa} onChange={set("sa")} />
+          </Field>
+          <Field label="Captcha" req full error={err.captcha}>
+            <Captcha apiRef={capApi} value={f.captcha} onChange={set("captcha")} />
+          </Field>
+        </div>
+        <button className="btn" type="submit">Sign Up</button>
+      </form>
+      <div className="foot">Already registered? <a href="#" onClick={(e) => { e.preventDefault(); go("signin"); }}>Sign in</a></div>
+    </section>
+  );
+}
+
+/* ======================= ROOT LAYOUT ======================= */
+export default function RootLayout({ children }) {
+  const pathname = usePathname();
+  const [view, setView] = useState("home"); // home | signin | signup
+  const isHome = pathname === "/";
+
+  useEffect(() => { window.scrollTo(0, 0); }, [view]);
+
+  const mode = !isHome ? "page" : view === "home" ? "home" : "auth";
+
   return (
     <html lang="en">
+      <head>
+        <title>Spring Fest — IIT Kharagpur</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
+        <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600&family=Cinzel:wght@600;700&display=swap" rel="stylesheet" />
+        <style dangerouslySetInnerHTML={{ __html: CSS }} />
+      </head>
       <body>
-        <nav>
-          {links.map(([href, label]) => (
-            <Link key={href} href={href}>{label}</Link>
-          ))}
-        </nav>
-        <main>{children}</main>
+        <div className={"sf-shell sf-" + mode}>
+          <Topbar pathname={pathname} onHome={() => setView("home")} />
+          {mode === "home" && (
+            <div className="sf-home"><div className="frame"><Home onSignIn={() => setView("signin")} /></div></div>
+          )}
+          {mode === "auth" && (
+            <div className="sf-auth">
+              <div className="shade" aria-hidden="true" />
+              <main className="wrap">
+                {view === "signin" ? <SignIn go={setView} /> : <SignUp go={setView} />}
+              </main>
+            </div>
+          )}
+          {mode === "page" && <main className="sf-content">{children}</main>}
+        </div>
       </body>
     </html>
   );
 }
+
+/* ======================= STYLES ======================= */
+const CSS = `
+* { box-sizing: border-box; }
+html, body { width:100%; min-height:100%; margin:0; }
+body { min-height:100vh; background:#1a0000; color:#f3c77e; font-family:"Oswald","Arial Narrow",sans-serif; }
+body:has(.sf-home) { overflow:hidden; }
+
+.sf-shell {
+  --gold:#f3c77e; --gold-bright:#ffe0a0; --red:#b51b1c; --red-hot:#e53a36;
+  --line:rgba(224,119,91,.42); --glass:rgba(14,0,0,.62); --field:rgba(10,0,0,.55); --err:#ff8a80;
+  position:relative; min-height:100vh; color:var(--gold);
+}
+.sf-auth { position:relative; }
+.sf-shell.sf-auth { background:#1a0000 url("/assets/bg-static.jpg") center/cover fixed no-repeat; }
+.sf-content { padding:100px 24px 48px; }
+
+/* ---------- TOP BAR ---------- */
+.sf-shell .topbar {
+  position:absolute; top:0; left:0; right:0; z-index:5;
+  display:flex; align-items:center; justify-content:space-between; gap:24px; padding:14px 34px;
+  background:linear-gradient(to bottom, rgba(12,0,0,.78), rgba(12,0,0,0));
+}
+.sf-shell .brand { display:block; width:112px; flex:none; }
+.sf-shell .brand img { display:block; width:100%; height:auto; }
+.sf-shell .nav-toggle { display:none; }
+.sf-shell .topnav { display:flex; align-items:center; gap:clamp(14px,1.9vw,30px); }
+.sf-shell .nav-link {
+  position:relative; padding:8px 0; color:var(--gold); text-decoration:none; text-transform:uppercase;
+  font-size:15px; letter-spacing:.9px; white-space:nowrap; transition:color .2s, text-shadow .2s;
+}
+.sf-shell .nav-link::after {
+  content:""; position:absolute; left:0; right:0; bottom:0; height:2px; border-radius:2px;
+  background:linear-gradient(90deg, transparent, #e53a36, transparent); box-shadow:0 0 8px rgba(255,40,35,.7);
+  transform:scaleX(0); transition:transform .25s ease;
+}
+.sf-shell .nav-link:hover { color:var(--gold-bright); text-shadow:0 0 10px rgba(255,120,60,.6); }
+.sf-shell .nav-link:hover::after, .sf-shell .nav-link.active::after { transform:scaleX(1); }
+.sf-shell .nav-link.active { color:var(--gold-bright); }
+
+/* ---------- HOME ---------- */
+.sf-home .frame {
+  width:100%; height:100vh; min-height:100%; position:relative; display:block; overflow:hidden;
+  background:#1a0000; isolation:isolate; box-shadow:inset 0 0 0 1px rgba(255,180,130,.07), 0 0 18px rgba(0,0,0,.16);
+}
+.sf-home .main-panel { --temple-x:45%; position:absolute; inset:0; z-index:1; }
+.sf-home .bg-video { position:fixed; top:0; left:0; width:100vw; height:100vh; object-fit:cover; z-index:-1; }
+.sf-home .bg-shade { position:absolute; inset:0; z-index:0; pointer-events:none;
+  background:radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 55%, rgba(20,0,0,.45) 100%), linear-gradient(to top, rgba(20,0,0,.35) 0%, rgba(20,0,0,0) 30%); }
+.sf-home .hero-mark { position:absolute; left:var(--temple-x); top:38%; transform:translate(-50%,-50%); width:min(35vw,500px); min-width:330px; z-index:2; }
+.sf-home .hero-mark img { display:block; width:100%; height:auto; filter:drop-shadow(0 0 5px rgba(245,133,45,.16)); }
+.sf-home .divider { position:absolute; left:var(--temple-x); top:calc(37% + min(11.5vw,125px) + 6px); transform:translateX(-50%);
+  width:min(36vw,380px); display:flex; align-items:center; gap:10px; z-index:2; }
+.sf-home .divider::before, .sf-home .divider::after { content:""; flex:1; height:1px; background:linear-gradient(90deg, transparent, var(--gold)); }
+.sf-home .divider::after { background:linear-gradient(270deg, transparent, var(--gold)); }
+.sf-home .divider i { width:7px; height:7px; background:var(--gold); transform:rotate(45deg); box-shadow:0 0 8px rgba(255,170,60,.7); }
+.sf-home .bottom-area { position:absolute; left:var(--temple-x); bottom:25px; transform:translateX(-50%); z-index:2; display:flex; flex-direction:column; align-items:center; gap:22px; }
+
+/* ---------- SIGN IN BUTTON ---------- */
+.rb-btn { all:unset; box-sizing:border-box; position:relative; display:block; width:min(220px,70vw); height:auto; aspect-ratio:680/170;
+  container-type:inline-size; isolation:isolate; cursor:pointer; -webkit-tap-highlight-color:transparent; transition:transform .15s ease; }
+.rb-btn:focus-visible { outline:2px solid #ffd36b; outline-offset:6px; }
+.rb-btn .rb-frame { position:absolute; inset:0; width:100%; height:100%; display:block; overflow:visible; pointer-events:none;
+  filter:drop-shadow(0 3px 4px rgba(0,0,0,.55)) drop-shadow(0 0 8px rgba(255,170,50,.25)); transition:filter .3s ease; }
+.rb-btn .rb-body { fill:url(#rbRed); }
+.rb-btn .rb-gloss { fill:url(#rbGloss); }
+.rb-btn .rb-bevel { filter:url(#rbBevel); }
+.rb-btn .rb-edge { fill:none; stroke:#3a1200; stroke-linejoin:round; opacity:.6; }
+.rb-btn .rb-inshadow { fill:none; stroke:#3d0408; stroke-linejoin:round; opacity:.45; }
+.rb-btn .rb-gold { fill:none; stroke:url(#rbGold); stroke-linecap:round; stroke-linejoin:round; transition:stroke .3s; }
+.rb-btn .rb-gfill { fill:url(#rbGold); stroke:#5a2a05; stroke-width:.9; stroke-linejoin:round; }
+.rb-btn .rb-shine { fill:none; stroke:#fff7d6; opacity:.8; stroke-linejoin:round; }
+.rb-btn .rb-groove { fill:none; stroke:#5b2e08; opacity:.7; stroke-linejoin:round; }
+.rb-btn .rb-hair { fill:none; stroke:#f3cf80; opacity:.9; stroke-linejoin:round; }
+.rb-btn .rb-pearls { fill:none; stroke:url(#rbGold); stroke-linecap:round; stroke-dasharray:.1 6.4; }
+.rb-btn .rb-spark { fill:#fff6d2; filter:drop-shadow(0 0 3px #ffd36b); }
+.rb-btn .rb-streak { position:absolute; left:22%; width:56%; height:3px; border-radius:50%;
+  background:radial-gradient(ellipse at center, #fff3c4 0%, #ffb631 45%, transparent 75%); filter:blur(1.5px); opacity:.55; pointer-events:none; transition:opacity .3s, filter .3s; }
+.rb-btn .rb-top { top:6.5%; } .rb-btn .rb-bot { bottom:6.5%; }
+.rb-btn .rb-label { position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+  font-family:'Oswald','Impact',sans-serif; font-weight:600; text-transform:uppercase; font-size:clamp(22px,7vw,46px); font-size:11.5cqw;
+  letter-spacing:.07em; line-height:1; pointer-events:none; background:linear-gradient(180deg,#ffe2a6 0%,#e9b46a 50%,#c98d45 100%);
+  -webkit-background-clip:text; background-clip:text; color:transparent; filter:drop-shadow(0 2px 2px rgba(60,0,0,.7)); transition:filter .3s; }
+.rb-btn .rb-fx { position:absolute; inset:0; pointer-events:none; overflow:visible; }
+.rb-btn .rb-fx i { position:absolute; width:4px; height:4px; border-radius:50%; background:#ffc247; box-shadow:0 0 6px 2px rgba(255,160,40,.9); opacity:0; }
+.rb-btn:hover .rb-gold { stroke:url(#rbGoldHot); }
+.rb-btn:hover .rb-gfill { fill:url(#rbGoldHot); }
+.rb-btn:hover .rb-pearls { stroke:url(#rbGoldHot); }
+.rb-btn:hover .rb-frame { filter:drop-shadow(0 0 3px #ffd36b) drop-shadow(0 0 12px rgba(255,140,20,.9)) drop-shadow(0 0 28px rgba(255,90,0,.5)); }
+.rb-btn:hover .rb-streak { opacity:1; filter:blur(1px) brightness(1.3); }
+.rb-btn:hover .rb-label { filter:drop-shadow(0 0 6px rgba(255,190,80,.95)) drop-shadow(0 0 16px rgba(255,140,30,.8)); }
+.rb-btn:hover .rb-float i { animation:rb-rise 2.4s linear infinite; }
+@keyframes rb-rise { 0%{opacity:0;transform:translate(0,0) scale(.6);} 20%{opacity:1;} 100%{opacity:0;transform:translate(var(--dx,0),-70px) scale(1);} }
+.rb-btn:active, .rb-btn.rb-clicked { transform:scale(.975); }
+.rb-btn:active .rb-frame, .rb-btn.rb-clicked .rb-frame { filter:drop-shadow(0 1px 2px rgba(0,0,0,.6)); }
+.rb-btn:active .rb-gold, .rb-btn.rb-clicked .rb-gold { stroke:url(#rbGold); }
+.rb-btn:active .rb-gfill, .rb-btn.rb-clicked .rb-gfill { fill:url(#rbGold); }
+.rb-btn:active .rb-pearls, .rb-btn.rb-clicked .rb-pearls { stroke:url(#rbGold); }
+.rb-btn:active .rb-body, .rb-btn.rb-clicked .rb-body { fill:url(#rbRedDark); }
+.rb-btn:active .rb-streak, .rb-btn.rb-clicked .rb-streak { opacity:0; }
+.rb-btn:active .rb-label, .rb-btn.rb-clicked .rb-label { background:linear-gradient(180deg,#b98a52 0%,#8f6232 60%,#6e4521 100%);
+  -webkit-background-clip:text; background-clip:text; filter:drop-shadow(0 2px 2px rgba(40,0,0,.8)); }
+.rb-btn:active .rb-burst i, .rb-btn.rb-clicked .rb-burst i { animation:rb-burst .2s ease-out forwards; }
+@keyframes rb-burst { 0%{opacity:1;transform:translate(0,0) scale(1.2);} 100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.2);} }
+.rb-float i:nth-child(1){left:18%;top:20%;--dx:-6px;animation-delay:0s;}
+.rb-float i:nth-child(2){left:27%;top:14%;--dx:8px;animation-delay:.5s;}
+.rb-float i:nth-child(3){left:36%;top:10%;--dx:-10px;animation-delay:1.1s;}
+.rb-float i:nth-child(4){left:46%;top:16%;--dx:6px;animation-delay:.3s;}
+.rb-float i:nth-child(5){left:55%;top:8%;--dx:12px;animation-delay:1.5s;}
+.rb-float i:nth-child(6){left:64%;top:18%;--dx:-8px;animation-delay:.8s;}
+.rb-float i:nth-child(7){left:73%;top:12%;--dx:10px;animation-delay:1.9s;}
+.rb-float i:nth-child(8){left:82%;top:22%;--dx:-5px;animation-delay:.2s;}
+.rb-float i:nth-child(9){left:30%;top:80%;--dx:7px;animation-delay:1.3s;width:3px;height:3px;}
+.rb-float i:nth-child(10){left:50%;top:86%;--dx:-9px;animation-delay:.7s;width:3px;height:3px;}
+.rb-float i:nth-child(11){left:70%;top:82%;--dx:6px;animation-delay:1.7s;width:3px;height:3px;}
+.rb-float i:nth-child(12){left:90%;top:40%;--dx:10px;animation-delay:1s;width:3px;height:3px;}
+.rb-burst i { width:3px; height:3px; }
+.rb-burst i:nth-child(1){left:6%;top:50%;--dx:-34px;--dy:-18px;}
+.rb-burst i:nth-child(2){left:7%;top:42%;--dx:-46px;--dy:-4px;}
+.rb-burst i:nth-child(3){left:6%;top:60%;--dx:-38px;--dy:22px;}
+.rb-burst i:nth-child(4){left:10%;top:28%;--dx:-24px;--dy:-34px;}
+.rb-burst i:nth-child(5){left:10%;top:74%;--dx:-26px;--dy:36px;}
+.rb-burst i:nth-child(6){left:94%;top:50%;--dx:34px;--dy:-18px;}
+.rb-burst i:nth-child(7){left:93%;top:42%;--dx:46px;--dy:-4px;}
+.rb-burst i:nth-child(8){left:94%;top:60%;--dx:38px;--dy:22px;}
+.rb-burst i:nth-child(9){left:90%;top:28%;--dx:24px;--dy:-34px;}
+.rb-burst i:nth-child(10){left:90%;top:74%;--dx:26px;--dy:36px;}
+.rb-burst i:nth-child(11){left:30%;top:8%;--dx:-10px;--dy:-30px;}
+.rb-burst i:nth-child(12){left:50%;top:6%;--dx:4px;--dy:-34px;}
+.rb-burst i:nth-child(13){left:70%;top:8%;--dx:12px;--dy:-30px;}
+.rb-burst i:nth-child(14){left:35%;top:93%;--dx:-8px;--dy:32px;}
+.rb-burst i:nth-child(15){left:55%;top:94%;--dx:6px;--dy:34px;}
+.rb-burst i:nth-child(16){left:72%;top:93%;--dx:12px;--dy:30px;}
+
+/* ---------- SOCIALS ---------- */
+.sf-home .socials { display:flex; align-items:center; justify-content:center; gap:22px; }
+.sf-home .socials a { color:var(--gold); width:29px; height:29px; display:grid; place-items:center; text-decoration:none; }
+.sf-home .socials svg { width:29px; height:29px; fill:currentColor; }
+.sf-home .socials svg.stroke { fill:none; stroke:currentColor; stroke-width:1.8; }
+.sf-home .socials svg .fill { fill:currentColor; stroke:none; }
+.sf-home .socials .x-icon { font-family:Arial,sans-serif; font-size:31px; font-weight:300; }
+
+/* ---------- AUTH (sign in / sign up) ---------- */
+.sf-auth .shade { position:fixed; inset:0; z-index:0; pointer-events:none; background:radial-gradient(ellipse at 50% 45%, rgba(20,0,0,.35) 0%, rgba(20,0,0,.72) 100%); }
+.sf-auth .wrap { position:relative; z-index:1; display:flex; justify-content:center; padding:96px 16px 48px; }
+.sf-auth .acard { width:100%; max-width:440px; padding:30px 30px 26px; background:var(--glass); border:1px solid var(--line); border-radius:16px;
+  backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); box-shadow:0 10px 40px rgba(0,0,0,.5), inset 0 0 0 1px rgba(255,180,130,.06); }
+.sf-auth .acard.wide { max-width:760px; }
+.sf-auth .alogo { display:block; width:190px; max-width:60%; margin:0 auto 6px; filter:drop-shadow(0 0 5px rgba(245,133,45,.2)); }
+.sf-auth h1 { margin:0; text-align:center; font-weight:500; font-size:26px; letter-spacing:2.2px; text-transform:uppercase; color:var(--gold-bright); }
+.sf-auth .divider { display:flex; align-items:center; gap:10px; margin:12px auto 20px; width:70%; }
+.sf-auth .divider::before, .sf-auth .divider::after { content:""; flex:1; height:1px; background:linear-gradient(90deg, transparent, var(--gold)); }
+.sf-auth .divider::after { background:linear-gradient(270deg, transparent, var(--gold)); }
+.sf-auth .divider i { width:7px; height:7px; background:var(--gold); transform:rotate(45deg); box-shadow:0 0 8px rgba(255,170,60,.7); }
+.sf-auth form { display:grid; gap:16px; }
+.sf-auth .grid { display:grid; grid-template-columns:1fr 1fr; gap:16px 18px; }
+.sf-auth .full { grid-column:1/-1; }
+.sf-auth .field label { display:block; margin-bottom:6px; font-size:13px; letter-spacing:1.4px; text-transform:uppercase; color:var(--gold-bright); opacity:.92; }
+.sf-auth .field label .req { color:var(--red-hot); }
+.sf-auth .field input, .sf-auth .field select { width:100%; height:44px; padding:0 14px; color:var(--gold-bright); font:400 16px "Oswald",sans-serif; letter-spacing:.4px;
+  background:var(--field); border:1px solid var(--line); border-radius:10px; outline:none; transition:border-color .2s, box-shadow .2s; color-scheme:dark; }
+.sf-auth .field input::placeholder { color:rgba(243,199,126,.4); }
+.sf-auth .field select option { background:#2a0000; color:var(--gold-bright); }
+.sf-auth .field input:focus, .sf-auth .field select:focus { border-color:var(--red-hot); box-shadow:0 0 10px rgba(255,40,35,.45); }
+.sf-auth .field.invalid input, .sf-auth .field.invalid select { border-color:var(--err); }
+.sf-auth .msg { min-height:0; margin-top:4px; font-size:12.5px; letter-spacing:.4px; color:var(--err); }
+.sf-auth .pw { position:relative; } .sf-auth .pw input { padding-right:46px; }
+.sf-auth .eye { position:absolute; right:4px; top:4px; width:36px; height:36px; display:grid; place-items:center; background:none; border:0; color:var(--gold); cursor:pointer; border-radius:8px; }
+.sf-auth .eye:hover { color:var(--gold-bright); }
+.sf-auth .eye svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.sf-auth .mobile { display:flex; gap:8px; }
+.sf-auth .mobile .cc { flex:none; width:64px; height:44px; display:grid; place-items:center; background:var(--field); border:1px solid var(--line); border-radius:10px; color:var(--gold-bright); }
+.sf-auth .strength { height:4px; border-radius:2px; background:rgba(255,255,255,.1); margin-top:7px; overflow:hidden; }
+.sf-auth .strength i { display:block; height:100%; width:0; background:var(--red-hot); transition:width .25s, background .25s; }
+.sf-auth .captcha { display:flex; gap:10px; align-items:center; }
+.sf-auth .captcha canvas { flex:none; height:44px; width:150px; border-radius:10px; border:1px solid var(--line); background:#1a0000; }
+.sf-auth .captcha input { flex:1; min-width:0; }
+.sf-auth .icon-btn { flex:none; width:44px; height:44px; display:grid; place-items:center; color:var(--gold); background:var(--field); border:1px solid var(--line); border-radius:10px; cursor:pointer; transition:.2s; }
+.sf-auth .icon-btn:hover { border-color:var(--red-hot); color:var(--gold-bright); }
+.sf-auth .icon-btn svg { width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; }
+.sf-auth .btn { height:48px; width:100%; cursor:pointer; text-transform:uppercase; letter-spacing:2.4px; font:500 17px "Oswald",sans-serif; color:#ffe9b8;
+  background:radial-gradient(ellipse at 50% 35%, #c8171c, #8a0d12 75%); border:1px solid #f3c77e; border-radius:10px;
+  box-shadow:0 0 0 3px rgba(243,199,126,.12), 0 6px 18px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.2); transition:.2s; }
+.sf-auth .btn:hover { box-shadow:0 0 16px rgba(255,60,40,.6), 0 6px 18px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.25); transform:translateY(-1px); color:#fff; }
+.sf-auth .btn.google { display:flex; align-items:center; justify-content:center; gap:12px; background:var(--field); letter-spacing:1.2px; font-size:15px; border-color:var(--line); box-shadow:none; color:var(--gold-bright); }
+.sf-auth .btn.google:hover { border-color:var(--red-hot); box-shadow:0 0 12px rgba(255,40,35,.4); }
+.sf-auth .btn.google svg { width:20px; height:20px; flex:none; }
+.sf-auth .or { display:flex; align-items:center; gap:12px; font-size:13px; letter-spacing:2px; color:rgba(243,199,126,.7); }
+.sf-auth .or::before, .sf-auth .or::after { content:""; flex:1; height:1px; background:var(--line); }
+.sf-auth .row { display:flex; justify-content:flex-end; margin-top:-6px; }
+.sf-auth a.lnk { color:var(--gold); text-decoration:none; letter-spacing:.6px; font-size:14px; border-bottom:1px solid transparent; transition:.2s; }
+.sf-auth a.lnk:hover { color:#fff; border-bottom-color:var(--red-hot); text-shadow:0 0 10px rgba(255,120,60,.6); }
+.sf-auth .foot { text-align:center; margin-top:18px; font-size:15px; letter-spacing:.6px; color:rgba(243,199,126,.85); }
+.sf-auth .foot a { color:var(--gold-bright); font-weight:500; margin-left:4px; text-decoration:none; border-bottom:1px solid var(--red-hot); }
+.sf-auth .foot a:hover { color:#fff; }
+.sf-auth .note { text-align:center; font-size:14px; letter-spacing:.5px; color:var(--gold); margin:-6px 0 14px; }
+.sf-auth .ok { text-align:center; color:#9be7a6; font-size:14px; letter-spacing:.5px; }
+
+/* ---------- RESPONSIVE: tablets & phones (full-screen menu) ---------- */
+@media (max-width:1180px) {
+  .sf-shell .brand, .sf-shell .nav-toggle { position:relative; z-index:2; }
+  .sf-shell .nav-toggle { display:grid; place-items:center; flex:none; width:46px; height:46px; padding:0; cursor:pointer;
+    border-radius:50%; color:var(--gold-bright); border:1px solid var(--gold);
+    background:radial-gradient(circle at 50% 35%, rgba(181,27,28,.9), rgba(60,0,0,.85));
+    box-shadow:0 0 0 3px rgba(20,0,0,.6), 0 0 0 4px rgba(243,199,126,.35), 0 0 16px rgba(255,60,30,.45); }
+  .sf-shell .nav-toggle svg { width:22px; height:22px; stroke:currentColor; stroke-width:2; fill:none; stroke-linecap:round; overflow:visible; }
+  .sf-shell .nav-toggle path { transform-origin:12px 12px; transition:transform .3s ease, opacity .2s; }
+  .sf-shell .nav-toggle[aria-expanded="true"] path:nth-child(1) { transform:rotate(45deg) translateY(5px); }
+  .sf-shell .nav-toggle[aria-expanded="true"] path:nth-child(2) { opacity:0; }
+  .sf-shell .nav-toggle[aria-expanded="true"] path:nth-child(3) { transform:rotate(-45deg) translateY(-5px); }
+
+  .sf-shell .topnav { position:fixed; inset:0; z-index:1; display:grid; gap:12px; grid-template-columns:repeat(2,minmax(0,1fr)); align-content:safe center;
+    overflow-y:auto; overscroll-behavior:contain;
+    padding:calc(84px + env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+    background:radial-gradient(ellipse 90% 50% at 50% 45%, rgba(181,27,28,.55), transparent 100%),
+      repeating-linear-gradient(45deg, transparent 0 27px, rgba(243,199,126,.06) 27px 28px),
+      repeating-linear-gradient(-45deg, transparent 0 27px, rgba(243,199,126,.06) 27px 28px), rgba(18,0,2,.97);
+    opacity:0; visibility:hidden; transition:opacity .3s, visibility .3s; }
+  .sf-shell .topnav.open { opacity:1; visibility:visible; }
+  .sf-shell .topnav::before { content:"Crimson Coruscation"; grid-column:1/-1; justify-self:center; text-align:center; padding:0 8px 14px; margin-bottom:4px;
+    font-family:"Cinzel",serif; font-weight:700; font-size:clamp(18px,6vw,28px); letter-spacing:1px; color:var(--gold-bright); text-shadow:0 0 14px rgba(255,90,30,.8);
+    background:linear-gradient(90deg, transparent, var(--gold), transparent) bottom / 100% 1px no-repeat; }
+  .sf-shell .nav-link { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:7px; min-height:68px; padding:10px 6px; text-align:center; white-space:normal;
+    font-family:"Cinzel",serif; font-weight:600; font-size:clamp(11px,3.4vw,15px); letter-spacing:.6px;
+    background:linear-gradient(160deg, rgba(150,14,18,.75), rgba(55,0,2,.85)); border:1px solid rgba(243,199,126,.55); border-radius:14px;
+    box-shadow:inset 0 0 0 3px rgba(30,0,0,.75), inset 0 0 0 4px rgba(243,199,126,.22), 0 6px 14px rgba(0,0,0,.35);
+    transform:translateY(16px); opacity:0; transition:transform .35s ease, opacity .35s ease; }
+  .sf-shell .nav-link::after { content:none; }
+  .sf-shell .nav-link::before { content:""; width:6px; height:6px; background:var(--gold); transform:rotate(45deg); box-shadow:0 0 8px rgba(255,170,60,.9); }
+  .sf-shell .nav-link.active { color:#3a0000; text-shadow:none; border-color:var(--gold-bright); background:linear-gradient(160deg,#ffe7ae,#e3a94f 60%,#b9772a); }
+  .sf-shell .nav-link.active::before { background:#7a0000; box-shadow:none; }
+  .sf-shell .nav-link:active { filter:brightness(1.3); }
+  .sf-shell .topnav.open .nav-link { transform:none; opacity:1; }
+  .sf-shell .topnav.open .nav-link:nth-child(2){transition-delay:.03s;} .sf-shell .topnav.open .nav-link:nth-child(3){transition-delay:.06s;}
+  .sf-shell .topnav.open .nav-link:nth-child(4){transition-delay:.09s;} .sf-shell .topnav.open .nav-link:nth-child(5){transition-delay:.12s;}
+  .sf-shell .topnav.open .nav-link:nth-child(6){transition-delay:.15s;} .sf-shell .topnav.open .nav-link:nth-child(7){transition-delay:.18s;}
+  .sf-shell .topnav.open .nav-link:nth-child(8){transition-delay:.21s;} .sf-shell .topnav.open .nav-link:nth-child(9){transition-delay:.24s;}
+  .sf-shell .topnav.open .nav-link:nth-child(10){transition-delay:.27s;}
+  body:has(.topnav.open) { overflow:hidden !important; }
+}
+@media (max-height:500px) and (max-width:1180px) {
+  .sf-shell .topnav { grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; padding-top:calc(62px + env(safe-area-inset-top)); }
+  .sf-shell .topnav::before { font-size:18px; padding-bottom:8px; }
+  .sf-shell .nav-link { min-height:64px; padding:8px 2px; font-size:clamp(10px,1.5vw,13px); letter-spacing:.3px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .sf-shell .topnav, .sf-shell .nav-link, .sf-shell .nav-toggle path { transition:none !important; }
+}
+
+/* ---------- RESPONSIVE: phones & short screens (home stacks with flexbox) ---------- */
+@media (max-width:760px), (max-height:500px) and (max-width:1180px) {
+  body:has(.sf-home) { overflow-x:hidden; overflow-y:auto; }
+  .sf-home .frame { height:auto; min-height:100vh; min-height:100svh; box-shadow:none; }
+  .sf-home .main-panel { position:relative; inset:auto; min-height:100vh; min-height:100svh; display:flex; flex-direction:column; align-items:center;
+    padding:calc(76px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    background:radial-gradient(ellipse 85% 34% at 50% 40%, rgba(255,140,40,.30), rgba(200,30,20,.18) 55%, transparent 100%),
+      repeating-linear-gradient(45deg, transparent 0 27px, rgba(243,199,126,.055) 27px 28px),
+      repeating-linear-gradient(-45deg, transparent 0 27px, rgba(243,199,126,.055) 27px 28px),
+      radial-gradient(ellipse 120% 40% at 50% 100%, rgba(181,27,28,.55), transparent 100%),
+      linear-gradient(180deg, #1a0000 0%, #4b0300 42%, #2a0000 100%); }
+  .sf-home .bg-video { width:100%; height:100%; height:100lvh; object-position:50% 50%; }
+  .sf-shell .topbar { padding:calc(10px + env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 10px max(14px, env(safe-area-inset-left)); }
+  .sf-shell .brand { width:88px; }
+  .sf-home .hero-mark, .sf-home .divider, .sf-home .bottom-area { position:static; transform:none; }
+  .sf-home .hero-mark { width:min(82vw,440px); min-width:0; margin-top:auto; }
+  .sf-home .hero-mark img { max-height:42svh; object-fit:contain; }
+  .sf-home .divider { width:min(60vw,320px); margin-top:14px; flex:none; }
+  .sf-home .bottom-area { margin-top:auto; padding-top:24px; gap:18px; }
+  .rb-btn { width:min(240px,70vw); }
+  .sf-home .socials { gap:8px; }
+  .sf-home .socials a { width:44px; height:44px; }
+  .sf-home .socials svg { width:25px; height:25px; }
+  .sf-home .socials .x-icon { font-size:27px; }
+
+  .sf-auth .acard { padding:24px 18px 22px; }
+  .sf-auth .grid { grid-template-columns:1fr; }
+  .sf-auth h1 { font-size:22px; }
+}
+@media (max-width:760px) and (orientation:portrait) { .sf-home .hero-mark { width:min(64vw,380px); } }
+@media (max-height:500px) and (max-width:1180px) {
+  .sf-home .main-panel { padding-top:calc(58px + env(safe-area-inset-top)); padding-bottom:calc(8px + env(safe-area-inset-bottom)); }
+  .sf-shell .topbar { padding-top:calc(6px + env(safe-area-inset-top)); padding-bottom:6px; }
+  .sf-shell .brand { width:72px; }
+  .sf-home .hero-mark { width:auto; }
+  .sf-home .hero-mark img { width:auto; max-width:60vw; height:36svh; max-height:none; margin:0 auto; }
+  .sf-home .divider { margin-top:6px; }
+  .sf-home .bottom-area { padding-top:8px; gap:4px; }
+  .rb-btn { width:180px; }
+}
+@media (max-width:640px) { .sf-auth .wrap { padding-top:84px; } }
+
+/* ---------- touch: stop hover styles sticking ---------- */
+@media (hover:none) {
+  .sf-shell .nav-link:hover:not(.active) { color:var(--gold); text-shadow:none; }
+  .sf-shell .nav-link:hover:not(.active)::after { transform:scaleX(0); }
+  .rb-btn:hover:not(:active):not(.rb-clicked) .rb-gold { stroke:url(#rbGold); }
+  .rb-btn:hover:not(:active):not(.rb-clicked) .rb-gfill { fill:url(#rbGold); }
+  .rb-btn:hover:not(:active):not(.rb-clicked) .rb-pearls { stroke:url(#rbGold); }
+  .rb-btn:hover:not(:active):not(.rb-clicked) .rb-frame { filter:drop-shadow(0 3px 4px rgba(0,0,0,.55)) drop-shadow(0 0 8px rgba(255,170,50,.25)); }
+  .rb-btn:hover:not(:active):not(.rb-clicked) .rb-streak { opacity:.55; filter:blur(1.5px); }
+  .rb-btn:hover:not(:active):not(.rb-clicked) .rb-label { filter:drop-shadow(0 2px 2px rgba(60,0,0,.7)); }
+  .rb-btn:hover .rb-float i { animation:none; }
+}
+a, button { touch-action:manipulation; }
+`;
