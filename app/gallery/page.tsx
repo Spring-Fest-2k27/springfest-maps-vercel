@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import GalleryClient from "./GalleryClient";
-import "./gallery.css";
+import GalleryApp from "./GalleryApp";
+import "./source.css";
 
 export const metadata: Metadata = { title: "Gallery · Spring Fest" };
 
-export default function Page() { return <GalleryClient />; }
+export default function Page() { return <GalleryApp />; }
