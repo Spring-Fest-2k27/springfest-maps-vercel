@@ -383,35 +383,35 @@ export function mountSchedule(root) {
 
   function setMotion() {
     root.classList.toggle('no-motion', !motion);
-    $('motion').setAttribute('aria-pressed', String(motion));
-    $('motion').setAttribute('aria-label', motion ? 'Disable animations' : 'Enable animations');
+    $('motion')?.setAttribute('aria-pressed', String(motion));
+    $('motion')?.setAttribute('aria-label', motion ? 'Disable animations' : 'Enable animations');
     if (!motion) stopAnimation();
     refreshProximity();
   }
 
-  $('motion').onclick = () => {
+  $('motion')?.addEventListener('click', () => {
     motion = !motion;
     setMotion();
-  };
+  }, { signal: abort.signal });
 
   on(pref, 'change', e => {
     motion = !e.matches;
     setMotion();
   });
 
-  $('menu').onclick = () => {
+  $('menu')?.addEventListener('click', () => {
     const open = $('nav').classList.toggle('open');
-    $('menu').setAttribute('aria-expanded', String(open));
-    $('menu').setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation');
-  };
+    $('menu')?.setAttribute('aria-expanded', String(open));
+    $('menu')?.setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation');
+  }, { signal: abort.signal });
 
   function closeNav() {
-    $('nav').classList.remove('open');
-    $('menu').setAttribute('aria-expanded', 'false');
-    $('menu').setAttribute('aria-label', 'Open navigation');
+    $('nav')?.classList.remove('open');
+    $('menu')?.setAttribute('aria-expanded', 'false');
+    $('menu')?.setAttribute('aria-label', 'Open navigation');
   }
 
-  $('nav').querySelectorAll('a').forEach(a => on(a, 'click', closeNav));
+  $('nav')?.querySelectorAll('a').forEach(a => on(a, 'click', closeNav));
   on(root, 'keydown', e => {
     if (e.key === 'Escape') closeNav();
   });
@@ -431,8 +431,8 @@ export function mountSchedule(root) {
   });
 
   on(window, 'resize', stopAnimation, { passive: true });
-  $('nav').classList.remove('open');
-  $('menu').setAttribute('aria-expanded', 'false');
+  $('nav')?.classList.remove('open');
+  $('menu')?.setAttribute('aria-expanded', 'false');
   $('filters').hidden = true;
   $('filter-toggle').setAttribute('aria-expanded', 'false');
   wrapText(root);

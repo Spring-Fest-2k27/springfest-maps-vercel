@@ -56,12 +56,6 @@ const EVENTS = [
   },
 ];
 
-const NAV = [
-  ["/", "Home"], ["/events", "Events"], ["/schedule", "Schedule"],
-  ["/gallery", "Gallery"], ["/aftermovie", "Aftermovie"],
-  ["/accommodation", "Accommodation"], ["/merch", "Merch"],
-  ["/faq", "FAQ"], ["/sponsors", "Sponsors"], ["/our-team", "Our Team"],
-];
 const N = EVENTS.length;
 const PETALS = Array.from({ length: 18 }, (_, i) => ({
   id: i, left: (i * 37.3 + 4) % 100, dur: 12 + (i * 3.7) % 14,
@@ -281,7 +275,6 @@ function Card({ ev, pos, open, isActive, delay, onSelect }) {
 /* ------------------------------------------------------------------ */
 export default function EventsCarousel() {
   const [active, setActive] = useState(2);
-  const [menuOpen, setMenuOpen] = useState(false);
   const [open, setOpen] = useState(false);
   const [intro, setIntro] = useState(true);
   const [ready, setReady] = useState(false);
@@ -334,7 +327,7 @@ export default function EventsCarousel() {
       if (e.target instanceof HTMLElement && (e.target.closest("nav") || e.target.matches("input, select, textarea, [contenteditable=true]"))) return;
       if (e.key === "ArrowRight") go(1);
       else if (e.key === "ArrowLeft") go(-1);
-      else if (e.key === "Escape") { setOpen(false); setMenuOpen(false); }
+      else if (e.key === "Escape") setOpen(false);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -467,22 +460,6 @@ export default function EventsCarousel() {
           />
         ))}
       </div>
-
-      {/* ---------- header ---------- */}
-      <header className="topbar">
-        <Link className="logo" href="/" aria-label="Spring Fest home">
-          <span>Crimson</span>
-          <span>Coruscation</span>
-        </Link>
-        <button type="button" className="events-menu" aria-label={menuOpen ? "Close navigation" : "Open navigation"} aria-expanded={menuOpen} aria-controls="events-nav" onClick={() => setMenuOpen(v => !v)}>
-          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d={menuOpen ? "M6 6l12 12M18 6L6 18" : "M4 6h16M4 12h16M4 18h16"}/></svg>
-        </button>
-        <nav id="events-nav" className={`nav ${menuOpen ? "nav-open" : ""}`} aria-label="Main navigation">
-          {NAV.map(([href, label]) => (
-            <Link key={href} href={href} className={href === "/events" ? "on" : ""} aria-current={href === "/events" ? "page" : undefined} onClick={() => setMenuOpen(false)}>{label}</Link>
-          ))}
-        </nav>
-      </header>
 
       {/* ---------- content ---------- */}
       <section className="main" aria-label="Festival events">
