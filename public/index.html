@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#160809">
+  <meta name="description" content="Explore the three nights of Spring Fest 2027 at IIT Kharagpur.">
+  <title>Artist Page</title>
+  <link rel="stylesheet" href="artist.css">
+  <script src="artist.js" defer></script>
+</head>
+<body class="sf-demo">
+  <div class="sf-shell">
+    <a class="sf-skip" href="#sf-lineup">Skip to the artists</a>
+
+    <!-- Standalone preview navigation. Use the festival's existing sidebar in the team site. -->
+    <header class="sf-mobile-header">
+      <a class="sf-brand" href="https://sf-main-frontend-theta.vercel.app/">Spring Fest</a>
+      <button class="sf-menu-toggle" type="button" data-sf-menu-toggle
+              aria-controls="sf-sidebar" aria-expanded="false" aria-label="Festival menu">
+        <span></span><span></span><span></span>
+      </button>
+    </header>
+    <button class="sf-menu-scrim" type="button" data-sf-menu-scrim
+            aria-label="Close festival menu" tabindex="-1" hidden></button>
+    <aside class="sf-sidebar" id="sf-sidebar" data-sf-sidebar>
+      <a class="sf-brand" href="https://sf-main-frontend-theta.vercel.app/">Spring Fest</a>
+      <nav aria-label="Spring Fest">
+        <a href="https://sf-main-frontend-theta.vercel.app/">Home</a>
+        <a href="https://sf-main-frontend-theta.vercel.app/events">Events</a>
+        <a href="https://sf-main-frontend-theta.vercel.app/schedules">Schedule</a>
+        <a href="https://sf-main-frontend-theta.vercel.app/gallery">Gallery</a>
+        <a href="https://sf-main-frontend-theta.vercel.app/aftermovie">Aftermovie</a>
+        <a href="https://sf-main-frontend-theta.vercel.app/Contingent">Accommodation</a>
+        <a href="https://sf-main-frontend-theta.vercel.app/merch">Merch</a>
+        <a href="https://sf-main-frontend-theta.vercel.app/faq">FAQ</a>
+        <a href="https://sponsors.springfest.in/">Sponsors</a>
+        <a href="https://teams.springfest.in/">Our Team</a>
+        <a href="#sf-lineup" aria-current="page">Artist</a>
+      </nav>
+      <p>IIT Kharagpur</p>
+    </aside>
+
+    <!-- Start of the artist page component. Its styles and JavaScript are scoped to this section. -->
+    <main class="sf-lineup" id="sf-lineup" data-sf-artists tabindex="-1">
+      <div class="sf-scenery" aria-hidden="true">
+        <img class="sf-dragon" src="assets/courtyard-dragon.webp" alt="" width="1024" height="1536">
+      </div>
+      <div class="sf-embers" aria-hidden="true">
+        <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+        <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+      </div>
+
+      <div class="sf-lineup-content">
+        <header class="sf-lineup-intro">
+          <div class="sf-intro-copy">
+            <p class="sf-theme"><span aria-hidden="true"></span> Crimson Coruscation <span aria-hidden="true"></span></p>
+            <h1>Meet the Artists</h1>
+            <p class="sf-lineup-description">Three nights of live music at Spring Fest 2027.</p>
+          </div>
+        </header>
+
+        <div class="sf-lineup-stage">
+          <div class="sf-days" role="tablist" aria-label="Festival days">
+            <button class="sf-day" type="button" role="tab" id="sf-day-1" aria-controls="sf-artist-1" aria-selected="true">
+              <span class="sf-lantern" aria-hidden="true"><span class="sf-lantern-paper"><span></span></span></span>
+              <span class="sf-day-label">Day 1</span>
+            </button>
+            <button class="sf-day" type="button" role="tab" id="sf-day-2" aria-controls="sf-artist-2" aria-selected="false" tabindex="-1">
+              <span class="sf-lantern" aria-hidden="true"><span class="sf-lantern-paper"><span></span></span></span>
+              <span class="sf-day-label">Day 2</span>
+            </button>
+            <button class="sf-day" type="button" role="tab" id="sf-day-3" aria-controls="sf-artist-3" aria-selected="false" tabindex="-1">
+              <span class="sf-lantern" aria-hidden="true"><span class="sf-lantern-paper"><span></span></span></span>
+              <span class="sf-day-label">Day 3</span>
+            </button>
+          </div>
+
+          <div class="sf-panels">
+            <article class="sf-panel sf-panel-one" id="sf-artist-1" role="tabpanel" aria-labelledby="sf-day-1" tabindex="0">
+              <img class="sf-panel-art" src="assets/day-1.webp" width="1672" height="941" alt="" fetchpriority="high">
+              <div class="sf-panel-shading" aria-hidden="true"></div>
+              <div class="sf-panel-copy">
+                <p class="sf-night">Night One</p>
+                <h2>Artist to be<br> <em>announced</em></h2>
+              </div>
+              <span class="sf-art-credit">Preview artwork</span>
+              <div class="sf-frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+            </article>
+
+            <article class="sf-panel sf-panel-two" id="sf-artist-2" role="tabpanel" aria-labelledby="sf-day-2" tabindex="0" hidden>
+              <img class="sf-panel-art" src="assets/day-2.webp" width="1672" height="941" alt="" decoding="async">
+              <div class="sf-panel-shading" aria-hidden="true"></div>
+              <div class="sf-panel-copy">
+                <p class="sf-night">Night Two</p>
+                <h2>Artist to be<br> <em>announced</em></h2>
+              </div>
+              <span class="sf-art-credit">Preview artwork</span>
+              <div class="sf-frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+            </article>
+
+            <article class="sf-panel sf-panel-three" id="sf-artist-3" role="tabpanel" aria-labelledby="sf-day-3" tabindex="0" hidden>
+              <img class="sf-panel-art" src="assets/day-3.webp" width="1672" height="941" alt="" decoding="async">
+              <div class="sf-panel-shading" aria-hidden="true"></div>
+              <div class="sf-panel-copy">
+                <p class="sf-night">Night Three</p>
+                <h2>Artist to be<br> <em>announced</em></h2>
+              </div>
+              <span class="sf-art-credit">Preview artwork</span>
+              <div class="sf-frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+            </article>
+          </div>
+        </div>
+
+        <dialog class="sf-video-dialog" data-sf-video-dialog aria-label="Artist video">
+          <button class="sf-video-close" type="button" data-sf-close-video>Close video</button>
+          <video controls playsinline preload="none"></video>
+        </dialog>
+      </div>
+    </main>
+  </div>
+</body>
+</html>
