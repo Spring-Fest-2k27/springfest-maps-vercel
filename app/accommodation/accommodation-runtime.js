@@ -7,9 +7,24 @@ export function mountAccommodation(root) {
   const tabs = [...root.querySelectorAll(".tab")];
   const panelOf = (t) => root.querySelector("#" + t.getAttribute("aria-controls"));
 
-  function centre(t) {
-    const n = t.parentElement;
-    if (innerWidth <= 760) requestAnimationFrame(() => n.scrollTo({ left: t.offsetLeft - (n.clientWidth - t.offsetWidth) / 2, behavior: "smooth" }));
+  const tabList = root.querySelector('[role="tablist"]');
+  const mobile = matchMedia("(max-width: 760px)");
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  const syncOrientation = () => {
+    tabList.setAttribute("aria-orientation", mobile.matches ? "horizontal" : "vertical");
+  };
+  syncOrientation();
+  on(mobile, "change", syncOrientation);
+
+  function centre(tab) {
+    if (!mobile.matches) return;
+    const listBounds = tabList.getBoundingClientRect();
+    const tabBounds = tab.getBoundingClientRect();
+    tabList.scrollTo({
+      left: tabList.scrollLeft + tabBounds.left - listBounds.left
+        - (listBounds.width - tabBounds.width) / 2,
+      behavior: reducedMotion.matches ? "instant" : "smooth",
+    });
   }
   function select(t) {
     tabs.forEach((x) => {
@@ -21,6 +36,7 @@ export function mountAccommodation(root) {
     });
   }
   function stagger(p) {
+    if (reducedMotion.matches) return;
     [...p.children].forEach((c, i) => {
       c.style.setProperty("--s", i);
       c.style.animation = "none";
@@ -31,11 +47,18 @@ export function mountAccommodation(root) {
   tabs.forEach((t, i) => {
     on(t, "click", () => { select(t); stagger(panelOf(t)); });
     on(t, "keydown", (e) => {
-      const d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
-      if (!d) return;
+      const previous = mobile.matches ? "ArrowLeft" : "ArrowUp";
+      const next = mobile.matches ? "ArrowRight" : "ArrowDown";
+      let target;
+      if (e.key === "Home") target = 0;
+      else if (e.key === "End") target = tabs.length - 1;
+      else if (e.key === next) target = (i + 1) % tabs.length;
+      else if (e.key === previous) target = (i + tabs.length - 1) % tabs.length;
+      else return;
+
       e.preventDefault();
-      const n = tabs[(i + d + tabs.length) % tabs.length];
-      n.focus();
+      const n = tabs[target];
+      n.focus({ preventScroll: true });
       select(n);
       stagger(panelOf(n));
     });
@@ -47,7 +70,7 @@ export function mountAccommodation(root) {
   h.setAttribute("aria-label", text);
   h.innerHTML = [...text].map((c, i) => `<span class="ch" aria-hidden="true" style="--i:${i}">${c}</span>`).join("");
 
-  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  if (!reducedMotion.matches) {
     const sky = root.querySelector(".sky");
     on(window, "pointermove", (e) => {
       root.style.setProperty("--mx", e.clientX + "px");
@@ -58,7 +81,8 @@ export function mountAccommodation(root) {
 
     const cv = root.querySelector("#fx");
     const cx = cv.getContext("2d");
-    const dpr = devicePixelRatio || 1;
+    if (!cx) return () => ac.abort();
+    const dpr = Math.min(devicePixelRatio || 1, 2);
     let W = 0, H = 0;
     const size = () => { W = cv.width = innerWidth * dpr; H = cv.height = innerHeight * dpr; };
     size();

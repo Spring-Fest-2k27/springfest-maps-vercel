@@ -38,3 +38,35 @@ ol.rules{list-style:none;counter-reset:r}.sf-accommodation ol.rules li{counter-i
 @media (max-width:760px){.sf-accommodation{font-size:18px}.sf-accommodation .grid{grid-template-columns:1fr;gap:24px}.sf-accommodation .tabs{flex-direction:row;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x mandatory;margin:0 -6vw;padding:4px 6vw 10px}.sf-accommodation .tabs::-webkit-scrollbar{display:none}.sf-accommodation .tab{flex:0 0 220px;grid-template-columns:70px 1fr;height:64px;gap:12px;scroll-snap-align:center}.sf-accommodation .tab:hover,.sf-accommodation .tab[aria-selected=true]{transform:none}.sf-accommodation .tab .lbl{font-size:19px}.sf-accommodation .eyebrow{font-size:11px;letter-spacing:.22em;gap:10px}.sf-accommodation .eyebrow span{width:24px}.sf-accommodation .chips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.sf-accommodation .chips li{padding:10px 12px}.sf-accommodation .chips b{font-size:19px}.sf-accommodation .chips span{font-size:13px}.sf-accommodation .tab small{display:none}.sf-accommodation .tab{flex-basis:180px}.sf-accommodation .facts{grid-template-columns:1fr}.sf-accommodation .card{padding:22px}
 }
 @media (prefers-reduced-motion:reduce){.sf-accommodation, .sf-accommodation *{animation:none!important;transition:none!important}.sf-accommodation .in,.sf-accommodation h1 .ch{opacity:1;transform:none;filter:none}.sf-accommodation #fx,.sf-accommodation .cursor-glow{display:none}.sf-accommodation .shade::after{display:none}}
+
+.sf-accommodation .grid {
+  grid-template-columns: 320px minmax(0, 1fr);
+}
+
+.sf-accommodation .panel:focus-visible,
+.sf-accommodation .panel a:focus-visible {
+  outline: 2px solid var(--ember-soft);
+  outline-offset: 4px;
+}
+
+.sf-accommodation .map-link {
+  margin-top: 12px;
+}
+
+@media (max-width: 760px) {
+  .sf-accommodation .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sf-accommodation .tabs {
+    scroll-padding-inline: 6vw;
+  }
+
+  .sf-accommodation summary {
+    padding: 16px 20px;
+  }
+
+  .sf-accommodation details p {
+    padding-inline: 20px;
+  }
+}
