@@ -27,3 +27,98 @@ jobs:
             npm install
           fi
       - run: npm run build
+
+  deploy:
+    name: Vercel production
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 17
+    environment: production
+    concurrency:
+      group: springfest-vercel-production
+      cancel-in-progress: false
+    steps:
+      - name: Verify or recover the Vercel deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_TEAM_ID: team_Cp8MJZW6AFau9kY2BAyEDTNA
+          VERCEL_PROJECT_ID: prj_AdynzGmV8nVJgdfmiIQi7Jb3R969
+          VERCEL_GIT_REPO_ID: '1478232121'
+        run: |
+          set -euo pipefail
+
+          if [[ -z "$VERCEL_TOKEN" ]]; then
+            echo "::notice::Configure VERCEL_TOKEN in the GitHub production environment to enable the Vercel fallback."
+            exit 0
+          fi
+
+          current_sha="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')"
+          if [[ "$current_sha" != "$GITHUB_SHA" ]]; then
+            echo "A newer commit is on main. Skipping this deployment."
+            exit 0
+          fi
+
+          vercel_api() {
+            curl --fail-with-body --silent --show-error --max-time 20 \
+              --config - "$@" <<< "header = \"Authorization: Bearer $VERCEL_TOKEN\""
+          }
+
+          api=https://api.vercel.com
+          deployment_id=
+          for attempt in {1..12}; do
+            deployments="$(vercel_api --get "$api/v6/deployments" \
+              --data-urlencode "teamId=$VERCEL_TEAM_ID" \
+              --data-urlencode "projectId=$VERCEL_PROJECT_ID" \
+              --data-urlencode "target=production" \
+              --data-urlencode "sha=$GITHUB_SHA" \
+              --data-urlencode "limit=10")"
+            deployment="$(jq -c --arg sha "$GITHUB_SHA" \
+              '[.deployments[] | select(.meta.githubCommitSha == $sha)] | first // empty' <<< "$deployments")"
+            if [[ -n "$deployment" ]]; then
+              state="$(jq -er '.readyState // .state' <<< "$deployment")"
+              deployment_id="$(jq -er '.uid // .id' <<< "$deployment")"
+              break
+            fi
+            sleep 5
+          done
+
+          if [[ -z "$deployment_id" ]]; then
+            echo "::error::Vercel did not report a Git deployment for this commit."
+            exit 1
+          fi
+
+          if [[ "$state" == BLOCKED ]]; then
+            current_sha="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')"
+            if [[ "$current_sha" != "$GITHUB_SHA" ]]; then
+              echo "A newer commit is on main. Skipping this deployment."
+              exit 0
+            fi
+
+            payload="$(jq -n --arg project "$VERCEL_PROJECT_ID" --argjson repoId "$VERCEL_GIT_REPO_ID" \
+              --arg sha "$GITHUB_SHA" \
+              '{name:"springfest", project:$project, target:"production", gitSource:{type:"github", repoId:$repoId, ref:"main", sha:$sha}}')"
+            deployment="$(vercel_api --request POST "$api/v13/deployments?teamId=$VERCEL_TEAM_ID&forceNew=1" \
+              --header 'Content-Type: application/json' --data "$payload")"
+            deployment_id="$(jq -er '.id' <<< "$deployment")"
+          fi
+
+          for attempt in {1..75}; do
+            deployment="$(vercel_api "$api/v13/deployments/$deployment_id?teamId=$VERCEL_TEAM_ID")"
+            state="$(jq -er '.readyState // .state' <<< "$deployment")"
+            case "$state" in
+              READY)
+                url="$(jq -er '.url' <<< "$deployment")"
+                printf 'Vercel production deployment: https://%s\n' "$url" >> "$GITHUB_STEP_SUMMARY"
+                exit 0
+                ;;
+              ERROR|CANCELED|BLOCKED)
+                echo "::error::Vercel deployment $deployment_id ended in $state."
+                exit 1
+                ;;
+            esac
+            sleep 10
+          done
+          echo "::error::Timed out waiting for Vercel deployment $deployment_id."
+          exit 1
