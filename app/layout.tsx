@@ -43,7 +43,6 @@ const links = [
   ["/", "Home"],
   ["/events", "Events"],
   ["/schedule", "Schedule"],
-  ["/maps", "Maps"],
   ["/gallery", "Gallery"],
   ["/aftermovie", "Aftermovie"],
   ["/accommodation", "Accommodation"],
