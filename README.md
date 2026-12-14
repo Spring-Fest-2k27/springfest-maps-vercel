@@ -1,36 +1,34 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Spring Fest website
 
-## Getting Started
+This is the Spring Fest Next.js website. The campus Maps implementation lives in [`Maps Page`](Maps%20Page/README.md); the root `app/maps`, `app/admin`, and `app/api` entries connect it to this website. Other page routes remain in `app/`.
 
-First, run the development server:
+## Run locally
 
 ```bash
+npm ci
+cp .env.example .env.local
+# Edit .env.local with your own PostgreSQL/PostGIS and administrator credentials.
+npm run maps:db:migrate
+npm run maps:db:check
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open `http://localhost:3000/maps` for the map and `http://localhost:3000/admin` for venue and event management. The campus map uses checked-in, locally served OpenStreetMap-derived GeoJSON. Event listings require a reachable database and published events. The app displays an empty schedule when none are published.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+To check the full app before deployment:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run lint -- --quiet
+npx tsc --noEmit
+npm run build
+```
 
-## Learn More
+## Maps setup and data
 
-To learn more about Next.js, take a look at the following resources:
+The Maps database migrations are in `Maps Page/db/migrations`. `npm run maps:db:migrate` reads the root `.env.local` and applies them in order. The Maps source has its own `.gitignore`, and `.env.local` must never be committed.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+After reviewing or editing venue locations, run `npm run maps:geo:landmarks` to regenerate the local map caches. Commit the changed GeoJSON files under both `Maps Page/public/data` and root `public/data` together. Do not run online venue lookups as part of a public request.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+The four-day demo schedule is **fictional** and for local development only. Official event data must be entered or imported by administrators before launch. The route engine requires a verified pedestrian graph before it can provide trustworthy directions. Source-imported OSM geometry still needs campus verification. See [`Maps Page/docs/PRODUCTION_READINESS.md`](Maps%20Page/docs/PRODUCTION_READINESS.md) and [`Maps Page/docs/VENUE_RESOLUTION.md`](Maps%20Page/docs/VENUE_RESOLUTION.md).
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+For hosted deployment, configure `DATABASE_URL`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and `ADMIN_SESSION_SECRET` in the hosting platform. `localhost` in `DATABASE_URL` only works when the database is on the same machine as the server; the hosted website needs a reachable PostgreSQL/PostGIS service. Run migrations against that database before opening the Maps page to attendees. The current SSE broadcaster is local to one server process; multi-instance deployment needs a shared realtime channel for immediate cross-instance updates.

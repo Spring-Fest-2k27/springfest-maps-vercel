@@ -1,0 +1,6 @@
+import { NextResponse } from "next/server";
+import { eventQuerySchema, parseSearchParams } from "@maps/server/contracts";
+import { apiError } from "@maps/server/http";
+import { listEvents } from "@maps/server/maps-repository";
+
+export async function GET(request: Request) { try { const input = parseSearchParams(new URL(request.url).searchParams, eventQuerySchema); const result = await listEvents(input); return NextResponse.json({ items: result.items, total: result.total }); } catch (error) { return apiError(error); } }

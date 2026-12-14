@@ -2,4 +2,4 @@
 body { font-family: sans-serif; background: #111; color: #ddd; }
 nav { display: flex; flex-wrap: wrap; gap: 1rem; padding: 1rem; }
 nav a { color: #ccc; text-decoration: none; text-transform: uppercase; }
-main { padding: 1rem; }
+body > main { padding: 1rem; }
