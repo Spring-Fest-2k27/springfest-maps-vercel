@@ -1,13 +1,83 @@
-// This legacy homepage layout is still JavaScript-style code; keep type checking
-// enabled for the rest of the project until this file is migrated to TypeScript.
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-nocheck
 "use client";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-const links = [
+declare global {
+  interface Window {
+    google?: any;
+  }
+}
+
+/* ======================= CONFIG ======================= */
+const API_BASE = process.env.NEXT_PUBLIC_API_BASE || "https://masterapi.springfest.in";
+const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || "";
+const SESSION_KEY = "sf_session";
+
+/* ======================= TYPES ======================= */
+type User = {
+  sfId: string; id: number; email: string; mobile: string; college: string; city: string; name: string;
+  dob: string; yop: number; addr: string; state: string; gender: string; is_ca: number;
+};
+type Session = { token: string; user: User };
+type View = "home" | "signin" | "signup" | "dashboard";
+type Go = (v: View, flash?: string) => void;
+type Errs = Record<string, string>;
+type Idea = { id: number; title: string; idea: string; category: string; graded: number; createdAt: string };
+type Complaint = { id: number; type: string; issue: string; status: string; created_at: string; remarks?: string };
+type FieldEvt = React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>;
+
+/* ======================= API LAYER ======================= */
+class ApiError extends Error {
+  status: number;
+  constructor(message: string, status = 0) { super(message); this.status = status; }
+}
+
+async function post(path: string, body: Record<string, unknown>): Promise<any> {
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}/api/user/${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError("Network error. Please check your connection and try again.");
+  }
+  let data: any = null;
+  try { data = await res.json(); } catch { /* non-JSON response */ }
+  const badCode = data && typeof data.code === "number" && data.code !== 0;
+  if (!res.ok || badCode) {
+    throw new ApiError((data && (data.message || data.error)) || "Something went wrong. Please try again.", res.status);
+  }
+  return data;
+}
+
+const api = {
+  register: (b: Record<string, unknown>) => post("register_user", b),
+  login: (email: string, password: string) => post("login", { email, password }),
+  googleLogin: (token: string) => post("login/google", { token }),
+  changePassword: (token: string, email: string, password: string) => post("changePassword", { token, email, password }),
+  submitIdea: (token: string, title: string, idea: string, category: string) => post("ideas/submitIdeas", { token, title, idea, category }),
+  fetchIdeas: (token: string) => post("ideas/fetchIdeas", { token }),
+  submitComplaint: (token: string, type: string, issue: string) => post("complaints/submitComplaints", { token, type, issue }),
+  fetchComplaints: (token: string) => post("complaints/fetchComplaints", { token }),
+  cancelComplaint: (token: string, id: number) => post("complaints/cancelComplaints", { id, token }),
+  requestOtp: (email: string, security_question: string, security_answer: string) =>
+    post("forgotPassword/requestOtp", { email, security_question, security_answer }),
+  requestOtpNoQA: (email: string) => post("forgotPassword/otpRemoveQA", { email }),
+  verifyOtp: (email: string, otp: string, password: string) => post("forgotPassword/verifyOtp", { email, otp, password }),
+};
+
+const sessionFromLogin = (data: any): Session => {
+  const token = data?.data?.token;
+  const user = data?.data?.data;
+  if (!token || !user) throw new ApiError("Unexpected response from server.");
+  return { token, user };
+};
+
+/* ======================= CONSTANTS ======================= */
+const links: [string, string, boolean?][] = [
   ["/", "Home"],
   ["/events", "Events"],
   ["/schedule", "Schedule"],
@@ -22,10 +92,13 @@ const links = [
 
 const STATES = ["Andaman and Nicobar Islands","Andhra Pradesh","Arunachal Pradesh","Assam","Bihar","Chandigarh","Chhattisgarh","Dadra and Nagar Haveli and Daman and Diu","Delhi","Goa","Gujarat","Haryana","Himachal Pradesh","Jammu and Kashmir","Jharkhand","Karnataka","Kerala","Ladakh","Lakshadweep","Madhya Pradesh","Maharashtra","Manipur","Meghalaya","Mizoram","Nagaland","Odisha","Puducherry","Punjab","Rajasthan","Sikkim","Tamil Nadu","Telangana","Tripura","Uttar Pradesh","Uttarakhand","West Bengal"];
 const SECURITY_QS = ["What was the name of your first pet?","What is your mother's maiden name?","What was the name of your primary school?","What is your favourite childhood nickname?","In which city were you born?"];
-const isEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
+const GENDER_CODE: Record<string, string> = { Male: "M", Female: "F", Other: "O", "Prefer not to say": "O" };
+const COMPLAINT_STATUSES = ["In Progress", "Resolved", "Closed"];
+const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
+const fmtDate = (s?: string) => (s ? new Date(s).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "");
 
 /* ======================= ICONS ======================= */
-const EyeIcon = ({ off }) =>
+const EyeIcon = ({ off }: { off: boolean }) =>
   off ? (
     <svg viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.5 6.6A17 17 0 0 0 2 12s3.6 7 10 7c1.7 0 3.2-.4 4.5-1M9.9 9.9a3 3 0 0 0 4.2 4.2" /></svg>
   ) : (
@@ -33,17 +106,18 @@ const EyeIcon = ({ off }) =>
   );
 
 /* ======================= TOP BAR ======================= */
-function Topbar({ pathname, onHome }) {
+function Topbar({ pathname, onHome, onAccount, loggedIn }: { pathname: string; onHome: () => void; onAccount: () => void; loggedIn: boolean }) {
   const [open, setOpen] = useState(false);
-  const navRef = useRef(null);
-  const btnRef = useRef(null);
+  const navRef = useRef<HTMLElement>(null);
+  const btnRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    const onClick = (e) => {
+    const onClick = (e: MouseEvent) => {
       if (!open) return;
-      if (navRef.current && !navRef.current.contains(e.target) && btnRef.current && !btnRef.current.contains(e.target)) setOpen(false);
+      const t = e.target as Node;
+      if (navRef.current && !navRef.current.contains(t) && btnRef.current && !btnRef.current.contains(t)) setOpen(false);
     };
-    const onKey = (e) => { if (e.key === "Escape") setOpen(false); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
     document.addEventListener("click", onClick);
     document.addEventListener("keydown", onKey);
     return () => { document.removeEventListener("click", onClick); document.removeEventListener("keydown", onKey); };
@@ -61,13 +135,16 @@ function Topbar({ pathname, onHome }) {
         ) : (
           <Link key={href} href={href} className={"nav-link" + (pathname === href ? " active" : "")} onClick={href === "/" ? onHome : undefined}>{label}</Link>
         ))}
+        {loggedIn && (
+          <Link href="/" className="nav-link" onClick={onAccount}>Dashboard</Link>
+        )}
       </nav>
     </header>
   );
 }
 
 /* ======================= SIGN IN BUTTON (SVG) ======================= */
-function SignInButton({ onClick }) {
+function SignInButton({ onClick, label }: { onClick?: () => void; label: string }) {
   const [clicked, setClicked] = useState(false);
   const handle = () => {
     setClicked(false);
@@ -77,9 +154,9 @@ function SignInButton({ onClick }) {
     });
     onClick && onClick();
   };
-  const dots = (n) => Array.from({ length: n }).map((_, i) => <i key={i} />);
+  const dots = (n: number) => Array.from({ length: n }).map((_, i) => <i key={i} />);
   return (
-    <button className={"rb-btn" + (clicked ? " rb-clicked" : "")} type="button" aria-label="Sign in" onClick={handle}>
+    <button className={"rb-btn" + (clicked ? " rb-clicked" : "")} type="button" aria-label={label} onClick={handle}>
       <svg className="rb-frame" viewBox="0 0 680 170" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
         <defs>
           <linearGradient id="rbGold" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="680" y2="170">
@@ -214,7 +291,7 @@ function SignInButton({ onClick }) {
 
       <span className="rb-streak rb-top" />
       <span className="rb-streak rb-bot" />
-      <span className="rb-label">Sign In</span>
+      <span className="rb-label">{label}</span>
       <span className="rb-fx rb-float">{dots(12)}</span>
       <span className="rb-fx rb-burst">{dots(16)}</span>
     </button>
@@ -222,8 +299,8 @@ function SignInButton({ onClick }) {
 }
 
 /* ======================= HOME ======================= */
-function Home({ onSignIn }) {
-  const videoRef = useRef(null);
+function Home({ onSignIn, loggedIn }: { onSignIn: () => void; loggedIn: boolean }) {
+  const videoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
     const v = videoRef.current;
@@ -260,7 +337,7 @@ function Home({ onSignIn }) {
       <div className="divider" aria-hidden="true"><i /></div>
 
       <div className="bottom-area">
-        <SignInButton onClick={() => setTimeout(onSignIn, 350)} />
+        <SignInButton label={loggedIn ? "Dashboard" : "Sign In"} onClick={() => setTimeout(onSignIn, 350)} />
         <div className="socials" aria-label="Social media links">
           <a href="#" aria-label="Facebook" title="Facebook"><svg viewBox="0 0 24 24"><path d="M13.7 21v-8h2.7l.4-3.1h-3.1v-2c0-.9.3-1.5 1.6-1.5H17V3.6c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2.1H7.5V13h2.8v8h3.4z" /></svg></a>
           <a href="#" aria-label="Instagram" title="Instagram"><svg viewBox="0 0 24 24" className="stroke"><rect x="3.2" y="3.2" width="17.6" height="17.6" rx="5" /><circle cx="12" cy="12" r="4.1" /><circle cx="17.7" cy="6.6" r=".9" className="fill" /></svg></a>
@@ -273,8 +350,8 @@ function Home({ onSignIn }) {
   );
 }
 
-/* ======================= AUTH PIECES ======================= */
-function Field({ label, req, error, full, children }) {
+/* ======================= SHARED FORM PIECES ======================= */
+function Field({ label, req, error, full, children }: { label?: string; req?: boolean; error?: string; full?: boolean; children: React.ReactNode }) {
   return (
     <div className={"field" + (full ? " full" : "") + (error ? " invalid" : "")}>
       {label && <label>{label} {req && <span className="req">*</span>}</label>}
@@ -284,7 +361,7 @@ function Field({ label, req, error, full, children }) {
   );
 }
 
-function PasswordInput({ value, onChange, placeholder, autoComplete }) {
+function PasswordInput({ value, onChange, placeholder, autoComplete }: { value: string; onChange: (e: FieldEvt) => void; placeholder?: string; autoComplete?: string }) {
   const [show, setShow] = useState(false);
   return (
     <div className="pw">
@@ -296,18 +373,22 @@ function PasswordInput({ value, onChange, placeholder, autoComplete }) {
   );
 }
 
-function Captcha({ apiRef, value, onChange }) {
-  const cv = useRef(null);
+type CapApi = { refresh?: () => void; matches?: (v: string) => boolean };
+
+function Captcha({ apiRef, value, onChange }: { apiRef: React.MutableRefObject<CapApi>; value: string; onChange: (e: FieldEvt) => void }) {
+  const cv = useRef<HTMLCanvasElement>(null);
   const code = useRef("");
 
   const draw = () => {
     const el = cv.current;
     if (!el) return;
+    const c = el.getContext("2d");
+    if (!c) return;
     const ch = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     let s = "";
     for (let i = 0; i < 5; i++) s += ch[Math.floor(Math.random() * ch.length)];
     code.current = s;
-    const dpr = window.devicePixelRatio || 1, w = 150, h = 44, c = el.getContext("2d");
+    const dpr = window.devicePixelRatio || 1, w = 150, h = 44;
     el.width = w * dpr; el.height = h * dpr; c.setTransform(dpr, 0, 0, dpr, 0, 0);
     const g = c.createLinearGradient(0, 0, w, h); g.addColorStop(0, "#3a0000"); g.addColorStop(1, "#1a0000");
     c.fillStyle = g; c.fillRect(0, 0, w, h);
@@ -344,7 +425,7 @@ function Captcha({ apiRef, value, onChange }) {
   );
 }
 
-function AuthHeader({ title }) {
+function AuthHeader({ title }: { title: string }) {
   return (
     <>
       <img className="alogo" src="/assets/springfest-logo.webp" alt="Spring Fest — 68th Edition" />
@@ -354,68 +435,221 @@ function AuthHeader({ title }) {
   );
 }
 
-/* ---------- SIGN IN + FORGOT PASSWORD ---------- */
-function SignIn({ go }) {
+/* ---------- GOOGLE BUTTON (Google Identity Services) ---------- */
+function GoogleButton({ onCredential }: { onCredential: (credential: string) => void }) {
+  const box = useRef<HTMLDivElement>(null);
+  const cb = useRef(onCredential);
+  cb.current = onCredential;
+
+  useEffect(() => {
+    if (!GOOGLE_CLIENT_ID) return;
+    const init = () => {
+      const g = window.google?.accounts?.id;
+      if (!g || !box.current) return;
+      g.initialize({ client_id: GOOGLE_CLIENT_ID, callback: (r: any) => r?.credential && cb.current(r.credential) });
+      box.current.innerHTML = "";
+      g.renderButton(box.current, { theme: "filled_black", size: "large", text: "continue_with", shape: "rectangular", width: Math.min(400, box.current.offsetWidth || 320) });
+    };
+    if (window.google?.accounts?.id) { init(); return; }
+    let s = document.getElementById("gsi-script") as HTMLScriptElement | null;
+    if (!s) {
+      s = document.createElement("script");
+      s.id = "gsi-script"; s.src = "https://accounts.google.com/gsi/client"; s.async = true; s.defer = true;
+      document.head.appendChild(s);
+    }
+    s.addEventListener("load", init);
+    return () => s?.removeEventListener("load", init);
+  }, []);
+
+  if (!GOOGLE_CLIENT_ID) {
+    return <button className="btn google" type="button" disabled title="Set NEXT_PUBLIC_GOOGLE_CLIENT_ID">Google sign-in not configured</button>;
+  }
+  return <div className="gbtn" ref={box} />;
+}
+
+/* ---------- FORGOT PASSWORD ---------- */
+function ForgotPassword({ onBack, onDone, initialEmail }: { onBack: () => void; onDone: (msg: string) => void; initialEmail: string }) {
+  const [mode, setMode] = useState<"qa" | "otp">("qa"); // qa = with security question, otp = email OTP only
+  const [step, setStep] = useState<"request" | "verify">("request");
+  const [f, setF] = useState({ email: initialEmail, sq: "", sa: "", otp: "", pw: "", confirm: "" });
+  const [err, setErr] = useState<Errs>({});
+  const [notice, setNotice] = useState("");
+  const [fail, setFail] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const set = (k: keyof typeof f) => (e: FieldEvt) => {
+    const v = k === "otp" ? e.target.value.replace(/\D/g, "") : e.target.value;
+    setF((x) => ({ ...x, [k]: v }));
+    setErr((x) => ({ ...x, [k]: "" }));
+  };
+
+  const request = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const n: Errs = {};
+    const email = f.email.trim();
+    n.email = !email ? "Email is required" : !isEmail(email) ? "Enter a valid email" : "";
+    if (mode === "qa") {
+      n.sq = f.sq ? "" : "Select your security question";
+      n.sa = f.sa.trim() ? "" : "Security answer is required";
+    }
+    setErr(n);
+    if (Object.values(n).some(Boolean)) return;
+    setBusy(true); setFail(""); setNotice("");
+    try {
+      const res = mode === "qa" ? await api.requestOtp(email, f.sq, f.sa.trim()) : await api.requestOtpNoQA(email);
+      setNotice(res?.message || "OTP sent to your email.");
+      setF((x) => ({ ...x, otp: "", pw: "", confirm: "" }));
+      setStep("verify");
+    } catch (ex: any) {
+      setFail(ex.message);
+    } finally { setBusy(false); }
+  };
+
+  const verify = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const n: Errs = {};
+    n.otp = !f.otp ? "Enter the OTP from your email" : "";
+    n.pw = !f.pw ? "New password is required" : (f.pw.length < 8 || !/[A-Za-z]/.test(f.pw) || !/\d/.test(f.pw)) ? "At least 8 characters with letters and numbers" : "";
+    n.confirm = !f.confirm ? "Confirm your password" : f.confirm !== f.pw ? "Passwords do not match" : "";
+    setErr(n);
+    if (Object.values(n).some(Boolean)) return;
+    setBusy(true); setFail("");
+    try {
+      await api.verifyOtp(f.email.trim(), f.otp, f.pw);
+      onDone("Password updated. Please sign in with your new password.");
+    } catch (ex: any) {
+      // A wrong OTP invalidates it: the user must request a fresh one.
+      setStep("request");
+      setNotice("");
+      setFail((ex.message || "OTP verification failed.") + " Please request a new OTP.");
+    } finally { setBusy(false); }
+  };
+
+  return (
+    <section className="acard">
+      <AuthHeader title="Forgot Password" />
+      {step === "request" ? (
+        <>
+          <p className="note">
+            {mode === "qa"
+              ? "Enter your email and security answer and we'll send you an OTP."
+              : "Enter your registered email and we'll send you an OTP."}
+          </p>
+          <form onSubmit={request} noValidate>
+            <Field label="Email" req error={err.email}>
+              <input type="email" autoComplete="email" placeholder="you@example.com" value={f.email} onChange={set("email")} />
+            </Field>
+            {mode === "qa" && (
+              <>
+                <Field label="Security Question" req error={err.sq}>
+                  <select value={f.sq} onChange={set("sq")}>
+                    <option value="">Select a question</option>
+                    {SECURITY_QS.map((v) => <option key={v}>{v}</option>)}
+                  </select>
+                </Field>
+                <Field label="Security Answer" req error={err.sa}>
+                  <input type="text" autoComplete="off" placeholder="Your answer" value={f.sa} onChange={set("sa")} />
+                </Field>
+              </>
+            )}
+            {fail && <div className="bad">{fail}</div>}
+            <p className="hint">You can request up to 5 OTPs per hour.</p>
+            <button className="btn" type="submit" disabled={busy}>{busy ? "Sending…" : "Send OTP"}</button>
+          </form>
+          <div className="foot">
+            <a href="#" style={{ margin: 0 }} onClick={(e) => { e.preventDefault(); setMode(mode === "qa" ? "otp" : "qa"); setErr({}); setFail(""); }}>
+              {mode === "qa" ? "Forgot your security question? Use email OTP only" : "Use my security question instead"}
+            </a>
+          </div>
+        </>
+      ) : (
+        <>
+          <p className="note">Enter the OTP sent to {f.email.trim()} and choose a new password.</p>
+          <form onSubmit={verify} noValidate>
+            {notice && <div className="ok">{notice}</div>}
+            <Field label="OTP" req error={err.otp}>
+              <input type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={8} placeholder="Enter OTP" value={f.otp} onChange={set("otp")} />
+            </Field>
+            <Field label="New Password" req error={err.pw}>
+              <PasswordInput value={f.pw} autoComplete="new-password" placeholder="Min 8 chars, letters & numbers" onChange={set("pw")} />
+            </Field>
+            <Field label="Confirm Password" req error={err.confirm}>
+              <PasswordInput value={f.confirm} autoComplete="new-password" placeholder="Re-enter password" onChange={set("confirm")} />
+            </Field>
+            {fail && <div className="bad">{fail}</div>}
+            <button className="btn" type="submit" disabled={busy}>{busy ? "Updating…" : "Reset Password"}</button>
+          </form>
+          <div className="foot">
+            <a href="#" style={{ margin: 0 }} onClick={(e) => { e.preventDefault(); setStep("request"); setFail(""); }}>Didn&apos;t get it? Request a new OTP</a>
+          </div>
+        </>
+      )}
+      <div className="foot"><a href="#" style={{ margin: 0 }} onClick={(e) => { e.preventDefault(); onBack(); }}>&larr; Back to Sign in</a></div>
+    </section>
+  );
+}
+
+/* ---------- SIGN IN ---------- */
+function SignIn({ go, flash, onLogin }: { go: Go; flash: string; onLogin: (s: Session) => void }) {
   const [forgot, setForgot] = useState(false);
   const [email, setEmail] = useState("");
   const [pw, setPw] = useState("");
-  const [fpEmail, setFpEmail] = useState("");
-  const [fpOk, setFpOk] = useState(false);
-  const [err, setErr] = useState({});
+  const [err, setErr] = useState<Errs>({});
+  const [fail, setFail] = useState("");
+  const [msg, setMsg] = useState(flash);
+  const [busy, setBusy] = useState(false);
 
-  const submit = (e) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const n = {};
+    const n: Errs = {};
     if (!email.trim()) n.email = "Email is required"; else if (!isEmail(email.trim())) n.email = "Enter a valid email";
     if (!pw) n.pw = "Password is required";
-    setErr(n);
+    setErr(n); setFail(""); setMsg("");
     if (Object.keys(n).length) return;
-    // TODO: connect to your backend, e.g. fetch('/api/login', { method:'POST', body: JSON.stringify({ email, password: pw }) })
-    alert("Signed in (demo). Connect this form to your login API.");
+    setBusy(true);
+    try {
+      const res = await api.login(email.trim(), pw);
+      onLogin(sessionFromLogin(res));
+    } catch (ex: any) {
+      setFail(ex.message);
+    } finally { setBusy(false); }
   };
-  const submitForgot = (e) => {
-    e.preventDefault();
-    const v = fpEmail.trim();
-    const m = !v ? "Email is required" : !isEmail(v) ? "Enter a valid email" : "";
-    setErr({ fp: m });
-    if (m) return;
-    // TODO: call your password-reset API
-    setFpOk(true);
+
+  const google = async (credential: string) => {
+    setFail(""); setMsg(""); setBusy(true);
+    try {
+      const res = await api.googleLogin(credential);
+      onLogin(sessionFromLogin(res));
+    } catch (ex: any) {
+      setFail(ex.message);
+    } finally { setBusy(false); }
   };
 
   if (forgot)
     return (
-      <section className="acard">
-        <AuthHeader title="Forgot Password" />
-        <p className="note">Enter your registered email and we&apos;ll send you a reset link.</p>
-        <form onSubmit={submitForgot} noValidate>
-          <Field label="Email" req error={err.fp}>
-            <input type="email" autoComplete="email" placeholder="you@example.com" value={fpEmail} onChange={(e) => { setFpEmail(e.target.value); setErr({}); }} />
-          </Field>
-          {fpOk && <div className="ok">If this email is registered, a reset link is on its way.</div>}
-          <button className="btn" type="submit">Send Reset Link</button>
-        </form>
-        <div className="foot"><a href="#" style={{ margin: 0 }} onClick={(e) => { e.preventDefault(); setForgot(false); setFpOk(false); }}>&larr; Back to Sign in</a></div>
-      </section>
+      <ForgotPassword
+        initialEmail={email}
+        onBack={() => setForgot(false)}
+        onDone={(m) => { setForgot(false); setMsg(m); setPw(""); }}
+      />
     );
 
   return (
     <section className="acard">
       <AuthHeader title="Sign In" />
       <form onSubmit={submit} noValidate>
+        {msg && <div className="ok">{msg}</div>}
         <Field label="Email" req error={err.email}>
           <input type="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => { setEmail(e.target.value); setErr((x) => ({ ...x, email: "" })); }} />
         </Field>
         <Field label="Password" req error={err.pw}>
           <PasswordInput value={pw} autoComplete="current-password" placeholder="Enter your password" onChange={(e) => { setPw(e.target.value); setErr((x) => ({ ...x, pw: "" })); }} />
         </Field>
-        <div className="row"><a className="lnk" href="#" onClick={(e) => { e.preventDefault(); setForgot(true); setFpEmail(email); }}>Forgot password?</a></div>
-        <button className="btn" type="submit">Sign In</button>
+        <div className="row"><a className="lnk" href="#" onClick={(e) => { e.preventDefault(); setForgot(true); }}>Forgot password?</a></div>
+        {fail && <div className="bad">{fail}</div>}
+        <button className="btn" type="submit" disabled={busy}>{busy ? "Please wait…" : "Sign In"}</button>
         <div className="or">OR</div>
-        <button className="btn google" type="button" onClick={() => alert("Connect Google OAuth here.")}>
-          <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z" /><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z" /><path fill="#FBBC05" d="M10.5 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7l-7.9-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.9-6.1z" /><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z" /></svg>
-          Continue with Google
-        </button>
+        <GoogleButton onCredential={google} />
       </form>
       <div className="foot">New here? <a href="#" onClick={(e) => { e.preventDefault(); go("signup"); }}>Create new account</a></div>
     </section>
@@ -423,13 +657,15 @@ function SignIn({ go }) {
 }
 
 /* ---------- SIGN UP ---------- */
-const EMPTY = { name: "", email: "", password: "", confirm: "", gender: "", dob: "", mobile: "", year: "", college: "", state: "", city: "", sq: "", sa: "", captcha: "" };
+const EMPTY = { name: "", email: "", password: "", confirm: "", gender: "", dob: "", mobile: "", year: "", college: "", addr: "", state: "", city: "", sq: "", sa: "", captcha: "" };
 
-function SignUp({ go }) {
+function SignUp({ go }: { go: Go }) {
   const [f, setF] = useState(EMPTY);
-  const [err, setErr] = useState({});
-  const capApi = useRef({});
-  const set = (k) => (e) => {
+  const [err, setErr] = useState<Errs>({});
+  const [fail, setFail] = useState("");
+  const [busy, setBusy] = useState(false);
+  const capApi = useRef<CapApi>({});
+  const set = (k: keyof typeof EMPTY) => (e: FieldEvt) => {
     let v = e.target.value;
     if (k === "mobile") v = v.replace(/\D/g, "");
     setF((x) => ({ ...x, [k]: v }));
@@ -437,41 +673,65 @@ function SignUp({ go }) {
   };
 
   const y = new Date().getFullYear();
-  const years = [];
+  const years: number[] = [];
   for (let i = y - 5; i <= y + 8; i++) years.push(i);
 
   let s = 0; const p = f.password;
   if (p.length >= 8) s++; if (/[a-z]/.test(p) && /[A-Z]/.test(p)) s++; if (/\d/.test(p)) s++; if (/[^A-Za-z0-9]/.test(p)) s++;
   const strColor = ["#e53a36", "#e53a36", "#f3a94d", "#d9c84a", "#6fd08c"][s];
 
-  const submit = (e) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const t = (k) => f[k].trim();
-    const n = {};
+    const t = (k: keyof typeof EMPTY) => f[k].trim();
+    const n: Errs = {};
     n.name = !t("name") ? "Full name is required" : t("name").length < 2 ? "Enter your full name" : "";
     n.email = !t("email") ? "Email is required" : !isEmail(t("email")) ? "Enter a valid email" : "";
     n.password = !p ? "Password is required" : (p.length < 8 || !/[A-Za-z]/.test(p) || !/\d/.test(p)) ? "At least 8 characters with letters and numbers" : "";
     n.confirm = !f.confirm ? "Confirm your password" : f.confirm !== p ? "Passwords do not match" : "";
     n.gender = f.gender ? "" : "Select your gender";
-    const age = f.dob ? (Date.now() - new Date(f.dob)) / 31557600000 : 0;
+    const age = f.dob ? (Date.now() - new Date(f.dob).getTime()) / 31557600000 : 0;
     n.dob = !f.dob ? "Date of birth is required" : age < 10 || age > 80 ? "Enter a valid date of birth" : "";
     n.mobile = !t("mobile") ? "Mobile number is required" : !/^[6-9]\d{9}$/.test(t("mobile")) ? "Enter a valid 10-digit mobile number" : "";
     n.year = f.year ? "" : "Select year of passing";
     n.college = t("college") ? "" : "College / University is required";
+    n.addr = t("addr") ? "" : "Address is required";
     n.state = f.state ? "" : "Select your state";
     n.city = t("city") ? "" : "City is required";
     n.sq = f.sq ? "" : "Select a security question";
     n.sa = t("sa") ? "" : "Security answer is required";
     if (!t("captcha")) n.captcha = "Enter the captcha";
-    else if (!capApi.current.matches(f.captcha)) {
+    else if (!capApi.current.matches?.(f.captcha)) {
       n.captcha = "Captcha does not match";
       setF((x) => ({ ...x, captcha: "" }));
-      capApi.current.refresh();
+      capApi.current.refresh?.();
     } else n.captcha = "";
-    setErr(n);
+    setErr(n); setFail("");
     if (Object.values(n).some(Boolean)) return;
-    // TODO: POST the form to your backend (never store the security answer in plain text).
-    alert("Account created (demo). Connect this form to your sign-up API.");
+
+    setBusy(true);
+    try {
+      await api.register({
+        name: t("name"),
+        password: p,
+        gender: GENDER_CODE[f.gender] || "O",
+        email: t("email"),
+        dob: f.dob,
+        mobile: t("mobile"),
+        yop: Number(f.year),
+        college: t("college"),
+        addr: t("addr"),
+        city: t("city"),
+        state: f.state,
+        security_question: f.sq,
+        security_answer: t("sa"),
+        captcha: t("captcha"),
+      });
+      go("signin", "Account created successfully. Please sign in.");
+    } catch (ex: any) {
+      setFail(ex.message);
+      capApi.current.refresh?.();
+      setF((x) => ({ ...x, captcha: "" }));
+    } finally { setBusy(false); }
   };
 
   return (
@@ -514,6 +774,9 @@ function SignUp({ go }) {
           <Field label="College / University" req full error={err.college}>
             <input type="text" autoComplete="organization" placeholder="e.g. IIT Kharagpur" value={f.college} onChange={set("college")} />
           </Field>
+          <Field label="Address" req full error={err.addr}>
+            <input type="text" autoComplete="street-address" placeholder="Your address" value={f.addr} onChange={set("addr")} />
+          </Field>
           <Field label="State" req error={err.state}>
             <select value={f.state} onChange={set("state")}>
               <option value="">Select state</option>
@@ -536,22 +799,320 @@ function SignUp({ go }) {
             <Captcha apiRef={capApi} value={f.captcha} onChange={set("captcha")} />
           </Field>
         </div>
-        <button className="btn" type="submit">Sign Up</button>
+        {fail && <div className="bad">{fail}</div>}
+        <button className="btn" type="submit" disabled={busy}>{busy ? "Creating account…" : "Sign Up"}</button>
       </form>
       <div className="foot">Already registered? <a href="#" onClick={(e) => { e.preventDefault(); go("signin"); }}>Sign in</a></div>
     </section>
   );
 }
 
+/* ======================= DASHBOARD ======================= */
+type Tab = "profile" | "ideas" | "complaints" | "password";
+type PanelProps = { session: Session; onAuthFail: () => void };
+
+const isAuthFailure = (e: any) => e instanceof ApiError && (e.status === 401 || e.status === 403);
+
+function Profile({ user }: { user: User }) {
+  const rows: [string, string][] = [
+    ["SF ID", user.sfId], ["Name", user.name], ["Email", user.email], ["Mobile", user.mobile],
+    ["College", user.college], ["Year of Passing", String(user.yop)], ["City", user.city], ["State", user.state],
+    ["Address", user.addr], ["Gender", user.gender], ["Date of Birth", user.dob ? user.dob.slice(0, 10) : ""],
+    ["Campus Ambassador", user.is_ca ? "Yes" : "No"],
+  ];
+  return (
+    <dl className="profile">
+      {rows.map(([k, v]) => (
+        <div key={k}><dt>{k}</dt><dd>{v || "—"}</dd></div>
+      ))}
+    </dl>
+  );
+}
+
+function Ideas({ session, onAuthFail }: PanelProps) {
+  const [list, setList] = useState<Idea[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [f, setF] = useState({ title: "", category: "", idea: "" });
+  const [err, setErr] = useState<Errs>({});
+  const [busy, setBusy] = useState(false);
+  const [fail, setFail] = useState("");
+  const [ok, setOk] = useState("");
+
+  const load = useCallback(async () => {
+    try {
+      const res = await api.fetchIdeas(session.token);
+      setList(Array.isArray(res?.data) ? res.data : []);
+    } catch (ex: any) {
+      if (isAuthFailure(ex)) onAuthFail(); else setFail(ex.message);
+    } finally { setLoading(false); }
+  }, [session.token]); // eslint-disable-line
+
+  useEffect(() => { load(); }, [load]);
+
+  const set = (k: keyof typeof f) => (e: FieldEvt) => { setF((x) => ({ ...x, [k]: e.target.value })); setErr((x) => ({ ...x, [k]: "" })); };
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const n: Errs = {
+      title: f.title.trim() ? "" : "Title is required",
+      category: f.category.trim() ? "" : "Category is required",
+      idea: f.idea.trim() ? "" : "Describe your idea",
+    };
+    setErr(n); setFail(""); setOk("");
+    if (Object.values(n).some(Boolean)) return;
+    setBusy(true);
+    try {
+      await api.submitIdea(session.token, f.title.trim(), f.idea.trim(), f.category.trim());
+      setF({ title: "", category: "", idea: "" });
+      setOk("Idea submitted successfully.");
+      await load();
+    } catch (ex: any) {
+      if (isAuthFailure(ex)) onAuthFail(); else setFail(ex.message);
+    } finally { setBusy(false); }
+  };
+
+  return (
+    <div>
+      <form onSubmit={submit} noValidate>
+        <div className="grid">
+          <Field label="Title" req error={err.title}>
+            <input type="text" placeholder="Idea title" value={f.title} onChange={set("title")} />
+          </Field>
+          <Field label="Category" req error={err.category}>
+            <input type="text" placeholder="e.g. Technology" value={f.category} onChange={set("category")} />
+          </Field>
+          <Field label="Your Idea" req full error={err.idea}>
+            <textarea placeholder="Describe your idea" value={f.idea} onChange={set("idea")} />
+          </Field>
+        </div>
+        {ok && <div className="ok">{ok}</div>}
+        {fail && <div className="bad">{fail}</div>}
+        <button className="btn" type="submit" disabled={busy}>{busy ? "Submitting…" : "Submit Idea"}</button>
+      </form>
+
+      <h2 className="sub">My Ideas</h2>
+      {loading ? <p className="note">Loading…</p> : list.length === 0 ? <p className="note">You haven&apos;t submitted any ideas yet.</p> : (
+        <ul className="items">
+          {list.map((i) => (
+            <li key={i.id} className="item">
+              <div className="item-head">
+                <strong>{i.title}</strong>
+                <span className={"badge " + (i.graded ? "good" : "wait")}>{i.graded ? "Graded" : "Pending"}</span>
+              </div>
+              <p>{i.idea}</p>
+              <small>{i.category} · {fmtDate(i.createdAt)}</small>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function ComplaintGroup({ status, items, cancellingId, onCancel }: { status: string; items: Complaint[]; cancellingId: number | null; onCancel: (id: number) => void }) {
+  const cls = status === "Resolved" ? "good" : status === "Closed" ? "closed" : "wait";
+  return (
+    <section className="cgroup">
+      <h3><span className={"badge " + cls}>{status}</span> <em>{items.length}</em></h3>
+      {items.length === 0 ? <p className="note small">Nothing here.</p> : (
+        <ul className="items">
+          {items.map((c) => (
+            <li key={c.id} className="item">
+              <div className="item-head">
+                <strong>{c.type}</strong>
+                {status === "In Progress" && (
+                  <button className="btn small" type="button" disabled={cancellingId === c.id} onClick={() => onCancel(c.id)}>
+                    {cancellingId === c.id ? "Cancelling…" : "Cancel"}
+                  </button>
+                )}
+              </div>
+              <p>{c.issue}</p>
+              {c.remarks && <p className="remark">Remarks: {c.remarks}</p>}
+              <small>{fmtDate(c.created_at)}</small>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function Complaints({ session, onAuthFail }: PanelProps) {
+  const [list, setList] = useState<Complaint[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [f, setF] = useState({ type: "", issue: "" });
+  const [err, setErr] = useState<Errs>({});
+  const [busy, setBusy] = useState(false);
+  const [cancelling, setCancelling] = useState<number | null>(null);
+  const [fail, setFail] = useState("");
+  const [ok, setOk] = useState("");
+
+  const load = useCallback(async () => {
+    try {
+      const res = await api.fetchComplaints(session.token);
+      setList(Array.isArray(res?.data) ? res.data : []);
+    } catch (ex: any) {
+      if (isAuthFailure(ex)) onAuthFail(); else setFail(ex.message);
+    } finally { setLoading(false); }
+  }, [session.token]); // eslint-disable-line
+
+  useEffect(() => { load(); }, [load]);
+
+  const set = (k: keyof typeof f) => (e: FieldEvt) => { setF((x) => ({ ...x, [k]: e.target.value })); setErr((x) => ({ ...x, [k]: "" })); };
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const n: Errs = { type: f.type.trim() ? "" : "Complaint type is required", issue: f.issue.trim() ? "" : "Describe the issue" };
+    setErr(n); setFail(""); setOk("");
+    if (Object.values(n).some(Boolean)) return;
+    setBusy(true);
+    try {
+      await api.submitComplaint(session.token, f.type.trim(), f.issue.trim());
+      setF({ type: "", issue: "" });
+      setOk("Complaint submitted.");
+      await load();
+    } catch (ex: any) {
+      if (isAuthFailure(ex)) onAuthFail(); else setFail(ex.message);
+    } finally { setBusy(false); }
+  };
+
+  const cancel = async (id: number) => {
+    if (!window.confirm("Cancel this complaint?")) return;
+    setCancelling(id); setFail(""); setOk("");
+    try {
+      await api.cancelComplaint(session.token, id);
+      await load();
+    } catch (ex: any) {
+      if (isAuthFailure(ex)) onAuthFail(); else setFail(ex.message);
+    } finally { setCancelling(null); }
+  };
+
+  return (
+    <div>
+      <form onSubmit={submit} noValidate>
+        <div className="grid">
+          <Field label="Type" req full error={err.type}>
+            <input type="text" placeholder="What is this about?" value={f.type} onChange={set("type")} />
+          </Field>
+          <Field label="Issue" req full error={err.issue}>
+            <textarea placeholder="Describe your issue" value={f.issue} onChange={set("issue")} />
+          </Field>
+        </div>
+        {ok && <div className="ok">{ok}</div>}
+        {fail && <div className="bad">{fail}</div>}
+        <button className="btn" type="submit" disabled={busy}>{busy ? "Submitting…" : "Submit Complaint"}</button>
+      </form>
+
+      <h2 className="sub">My Complaints</h2>
+      {loading ? <p className="note">Loading…</p> : COMPLAINT_STATUSES.map((s) => (
+        <ComplaintGroup key={s} status={s} items={list.filter((c) => c.status === s)} cancellingId={cancelling} onCancel={cancel} />
+      ))}
+    </div>
+  );
+}
+
+function ChangePassword({ session, onAuthFail }: PanelProps) {
+  const [f, setF] = useState({ pw: "", confirm: "" });
+  const [err, setErr] = useState<Errs>({});
+  const [busy, setBusy] = useState(false);
+  const [fail, setFail] = useState("");
+  const [ok, setOk] = useState("");
+  const set = (k: keyof typeof f) => (e: FieldEvt) => { setF((x) => ({ ...x, [k]: e.target.value })); setErr((x) => ({ ...x, [k]: "" })); };
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const n: Errs = {
+      pw: !f.pw ? "New password is required" : (f.pw.length < 8 || !/[A-Za-z]/.test(f.pw) || !/\d/.test(f.pw)) ? "At least 8 characters with letters and numbers" : "",
+      confirm: !f.confirm ? "Confirm your password" : f.confirm !== f.pw ? "Passwords do not match" : "",
+    };
+    setErr(n); setFail(""); setOk("");
+    if (Object.values(n).some(Boolean)) return;
+    setBusy(true);
+    try {
+      const res = await api.changePassword(session.token, session.user.email, f.pw);
+      setOk(res?.message || "Password updated successfully.");
+      setF({ pw: "", confirm: "" });
+    } catch (ex: any) {
+      if (isAuthFailure(ex)) onAuthFail(); else setFail(ex.message);
+    } finally { setBusy(false); }
+  };
+
+  return (
+    <form onSubmit={submit} noValidate>
+      <Field label="New Password" req error={err.pw}>
+        <PasswordInput value={f.pw} autoComplete="new-password" placeholder="Min 8 chars, letters & numbers" onChange={set("pw")} />
+      </Field>
+      <Field label="Confirm Password" req error={err.confirm}>
+        <PasswordInput value={f.confirm} autoComplete="new-password" placeholder="Re-enter password" onChange={set("confirm")} />
+      </Field>
+      {ok && <div className="ok">{ok}</div>}
+      {fail && <div className="bad">{fail}</div>}
+      <button className="btn" type="submit" disabled={busy}>{busy ? "Updating…" : "Change Password"}</button>
+    </form>
+  );
+}
+
+function Dashboard({ session, onLogout }: { session: Session; onLogout: (expired?: boolean) => void }) {
+  const [tab, setTab] = useState<Tab>("profile");
+  const tabs: [Tab, string][] = [["profile", "Profile"], ["ideas", "Ideas"], ["complaints", "Complaints"], ["password", "Password"]];
+  const expire = () => onLogout(true);
+
+  return (
+    <section className="acard dash">
+      <AuthHeader title={"Welcome, " + (session.user.name || "Guest")} />
+      <div className="tabs" role="tablist">
+        {tabs.map(([k, label]) => (
+          <button key={k} type="button" role="tab" aria-selected={tab === k} className={"tab" + (tab === k ? " on" : "")} onClick={() => setTab(k)}>{label}</button>
+        ))}
+        <button type="button" className="tab out" onClick={() => onLogout()}>Sign Out</button>
+      </div>
+      {tab === "profile" && <Profile user={session.user} />}
+      {tab === "ideas" && <Ideas session={session} onAuthFail={expire} />}
+      {tab === "complaints" && <Complaints session={session} onAuthFail={expire} />}
+      {tab === "password" && <ChangePassword session={session} onAuthFail={expire} />}
+    </section>
+  );
+}
+
 /* ======================= ROOT LAYOUT ======================= */
-export default function RootLayout({ children }) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const [view, setView] = useState("home"); // home | signin | signup
+  const [view, setView] = useState<View>("home");
+  const [flash, setFlash] = useState("");
+  const [session, setSession] = useState<Session | null>(null);
   const isHome = pathname === "/";
+
+  // restore session
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(SESSION_KEY);
+      if (raw) {
+        const s = JSON.parse(raw);
+        if (s?.token && s?.user) setSession(s);
+      }
+    } catch { /* ignore */ }
+  }, []);
 
   useEffect(() => { window.scrollTo(0, 0); }, [view]);
 
+  const go: Go = (v, msg = "") => { setFlash(msg); setView(v); };
+
+  const login = (s: Session) => {
+    try { localStorage.setItem(SESSION_KEY, JSON.stringify(s)); } catch { /* ignore */ }
+    setSession(s);
+    go("dashboard");
+  };
+
+  const logout = (expired?: boolean) => {
+    try { localStorage.removeItem(SESSION_KEY); } catch { /* ignore */ }
+    setSession(null);
+    go("signin", expired ? "Your session has expired. Please sign in again." : "");
+  };
+
+  const openAccount = () => go(session ? "dashboard" : "signin");
+
   const mode = !isHome ? "page" : view === "home" ? "home" : "auth";
+  const authView: View = view === "dashboard" && !session ? "signin" : view;
 
   return (
     <html lang="en">
@@ -565,15 +1126,17 @@ export default function RootLayout({ children }) {
       </head>
       <body>
         <div className={"sf-shell sf-" + mode}>
-          <Topbar pathname={pathname} onHome={() => setView("home")} />
+          <Topbar pathname={pathname} onHome={() => go("home")} onAccount={openAccount} loggedIn={!!session} />
           {mode === "home" && (
-            <div className="sf-home"><div className="frame"><Home onSignIn={() => setView("signin")} /></div></div>
+            <div className="sf-home"><div className="frame"><Home loggedIn={!!session} onSignIn={openAccount} /></div></div>
           )}
           {mode === "auth" && (
             <div className="sf-auth">
               <div className="shade" aria-hidden="true" />
               <main className="wrap">
-                {view === "signin" ? <SignIn go={setView} /> : <SignUp go={setView} />}
+                {authView === "signup" ? <SignUp go={go} />
+                  : authView === "dashboard" && session ? <Dashboard session={session} onLogout={logout} />
+                  : <SignIn key={flash} go={go} flash={flash} onLogin={login} />}
               </main>
             </div>
           )}
@@ -731,12 +1294,13 @@ body:has(.sf-home) { overflow:hidden; }
 .sf-home .socials svg .fill { fill:currentColor; stroke:none; }
 .sf-home .socials .x-icon { font-family:Arial,sans-serif; font-size:31px; font-weight:300; }
 
-/* ---------- AUTH (sign in / sign up) ---------- */
+/* ---------- AUTH (sign in / sign up / dashboard) ---------- */
 .sf-auth .shade { position:fixed; inset:0; z-index:0; pointer-events:none; background:radial-gradient(ellipse at 50% 45%, rgba(20,0,0,.35) 0%, rgba(20,0,0,.72) 100%); }
 .sf-auth .wrap { position:relative; z-index:1; display:flex; justify-content:center; padding:96px 16px 48px; }
 .sf-auth .acard { width:100%; max-width:440px; padding:30px 30px 26px; background:var(--glass); border:1px solid var(--line); border-radius:16px;
   backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); box-shadow:0 10px 40px rgba(0,0,0,.5), inset 0 0 0 1px rgba(255,180,130,.06); }
 .sf-auth .acard.wide { max-width:760px; }
+.sf-auth .acard.dash { max-width:900px; }
 .sf-auth .alogo { display:block; width:190px; max-width:60%; margin:0 auto 6px; filter:drop-shadow(0 0 5px rgba(245,133,45,.2)); }
 .sf-auth h1 { margin:0; text-align:center; font-weight:500; font-size:26px; letter-spacing:2.2px; text-transform:uppercase; color:var(--gold-bright); }
 .sf-auth .divider { display:flex; align-items:center; gap:10px; margin:12px auto 20px; width:70%; }
@@ -750,10 +1314,12 @@ body:has(.sf-home) { overflow:hidden; }
 .sf-auth .field label .req { color:var(--red-hot); }
 .sf-auth .field input, .sf-auth .field select { width:100%; height:44px; padding:0 14px; color:var(--gold-bright); font:400 16px "Oswald",sans-serif; letter-spacing:.4px;
   background:var(--field); border:1px solid var(--line); border-radius:10px; outline:none; transition:border-color .2s, box-shadow .2s; color-scheme:dark; }
-.sf-auth .field input::placeholder { color:rgba(243,199,126,.4); }
+.sf-auth .field textarea { width:100%; min-height:96px; padding:10px 14px; resize:vertical; color:var(--gold-bright); font:400 16px "Oswald",sans-serif; letter-spacing:.4px;
+  background:var(--field); border:1px solid var(--line); border-radius:10px; outline:none; transition:border-color .2s, box-shadow .2s; color-scheme:dark; }
+.sf-auth .field input::placeholder, .sf-auth .field textarea::placeholder { color:rgba(243,199,126,.4); }
 .sf-auth .field select option { background:#2a0000; color:var(--gold-bright); }
-.sf-auth .field input:focus, .sf-auth .field select:focus { border-color:var(--red-hot); box-shadow:0 0 10px rgba(255,40,35,.45); }
-.sf-auth .field.invalid input, .sf-auth .field.invalid select { border-color:var(--err); }
+.sf-auth .field input:focus, .sf-auth .field select:focus, .sf-auth .field textarea:focus { border-color:var(--red-hot); box-shadow:0 0 10px rgba(255,40,35,.45); }
+.sf-auth .field.invalid input, .sf-auth .field.invalid select, .sf-auth .field.invalid textarea { border-color:var(--err); }
 .sf-auth .msg { min-height:0; margin-top:4px; font-size:12.5px; letter-spacing:.4px; color:var(--err); }
 .sf-auth .pw { position:relative; } .sf-auth .pw input { padding-right:46px; }
 .sf-auth .eye { position:absolute; right:4px; top:4px; width:36px; height:36px; display:grid; place-items:center; background:none; border:0; color:var(--gold); cursor:pointer; border-radius:8px; }
@@ -772,10 +1338,13 @@ body:has(.sf-home) { overflow:hidden; }
 .sf-auth .btn { height:48px; width:100%; cursor:pointer; text-transform:uppercase; letter-spacing:2.4px; font:500 17px "Oswald",sans-serif; color:#ffe9b8;
   background:radial-gradient(ellipse at 50% 35%, #c8171c, #8a0d12 75%); border:1px solid #f3c77e; border-radius:10px;
   box-shadow:0 0 0 3px rgba(243,199,126,.12), 0 6px 18px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.2); transition:.2s; }
-.sf-auth .btn:hover { box-shadow:0 0 16px rgba(255,60,40,.6), 0 6px 18px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.25); transform:translateY(-1px); color:#fff; }
+.sf-auth .btn:hover:not(:disabled) { box-shadow:0 0 16px rgba(255,60,40,.6), 0 6px 18px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.25); transform:translateY(-1px); color:#fff; }
+.sf-auth .btn:disabled { opacity:.6; cursor:not-allowed; }
+.sf-auth .btn.small { height:34px; width:auto; padding:0 16px; font-size:13px; letter-spacing:1.4px; }
 .sf-auth .btn.google { display:flex; align-items:center; justify-content:center; gap:12px; background:var(--field); letter-spacing:1.2px; font-size:15px; border-color:var(--line); box-shadow:none; color:var(--gold-bright); }
 .sf-auth .btn.google:hover { border-color:var(--red-hot); box-shadow:0 0 12px rgba(255,40,35,.4); }
 .sf-auth .btn.google svg { width:20px; height:20px; flex:none; }
+.sf-auth .gbtn { display:flex; justify-content:center; min-height:44px; color-scheme:normal; }
 .sf-auth .or { display:flex; align-items:center; gap:12px; font-size:13px; letter-spacing:2px; color:rgba(243,199,126,.7); }
 .sf-auth .or::before, .sf-auth .or::after { content:""; flex:1; height:1px; background:var(--line); }
 .sf-auth .row { display:flex; justify-content:flex-end; margin-top:-6px; }
@@ -785,7 +1354,35 @@ body:has(.sf-home) { overflow:hidden; }
 .sf-auth .foot a { color:var(--gold-bright); font-weight:500; margin-left:4px; text-decoration:none; border-bottom:1px solid var(--red-hot); }
 .sf-auth .foot a:hover { color:#fff; }
 .sf-auth .note { text-align:center; font-size:14px; letter-spacing:.5px; color:var(--gold); margin:-6px 0 14px; }
+.sf-auth .note.small { font-size:13px; margin:4px 0 10px; opacity:.8; }
+.sf-auth .hint { margin:-6px 0 0; text-align:center; font-size:12.5px; letter-spacing:.4px; color:rgba(243,199,126,.7); }
 .sf-auth .ok { text-align:center; color:#9be7a6; font-size:14px; letter-spacing:.5px; }
+.sf-auth .bad { text-align:center; color:var(--err); font-size:14px; letter-spacing:.5px; padding:8px 12px; border:1px solid rgba(255,138,128,.4); border-radius:10px; background:rgba(120,0,0,.25); }
+
+/* ---------- DASHBOARD ---------- */
+.sf-auth .tabs { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin:0 0 20px; }
+.sf-auth .tab { height:38px; padding:0 18px; cursor:pointer; text-transform:uppercase; letter-spacing:1.6px; font:500 14px "Oswald",sans-serif; color:var(--gold);
+  background:var(--field); border:1px solid var(--line); border-radius:999px; transition:.2s; }
+.sf-auth .tab:hover { border-color:var(--red-hot); color:var(--gold-bright); }
+.sf-auth .tab.on { color:#3a0000; border-color:var(--gold-bright); background:linear-gradient(160deg,#ffe7ae,#e3a94f 60%,#b9772a); }
+.sf-auth .tab.out { margin-left:auto; border-color:rgba(255,138,128,.5); }
+.sf-auth .profile { display:grid; grid-template-columns:1fr 1fr; gap:12px 18px; margin:0; }
+.sf-auth .profile div { padding:10px 14px; border:1px solid var(--line); border-radius:10px; background:var(--field); min-width:0; }
+.sf-auth .profile dt { font-size:12px; letter-spacing:1.4px; text-transform:uppercase; opacity:.75; }
+.sf-auth .profile dd { margin:4px 0 0; font-size:16px; color:var(--gold-bright); overflow-wrap:anywhere; }
+.sf-auth h2.sub { margin:26px 0 12px; font-weight:500; font-size:18px; letter-spacing:2px; text-transform:uppercase; color:var(--gold-bright); }
+.sf-auth .items { list-style:none; margin:0; padding:0; display:grid; gap:12px; }
+.sf-auth .item { padding:12px 16px; border:1px solid var(--line); border-radius:12px; background:var(--field); }
+.sf-auth .item-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.sf-auth .item-head strong { font-weight:500; font-size:17px; color:var(--gold-bright); letter-spacing:.5px; }
+.sf-auth .item p { margin:8px 0; font-size:15px; letter-spacing:.3px; overflow-wrap:anywhere; }
+.sf-auth .item .remark { color:#9be7a6; }
+.sf-auth .item small { font-size:12.5px; letter-spacing:.5px; opacity:.7; }
+.sf-auth .badge { display:inline-block; padding:3px 12px; font-size:12px; letter-spacing:1.2px; text-transform:uppercase; border-radius:999px; border:1px solid currentColor; }
+.sf-auth .badge.wait { color:#f3c77e; } .sf-auth .badge.good { color:#9be7a6; } .sf-auth .badge.closed { color:#b9b0a6; }
+.sf-auth .cgroup { margin-bottom:18px; }
+.sf-auth .cgroup h3 { margin:0 0 10px; display:flex; align-items:center; gap:10px; font-weight:500; }
+.sf-auth .cgroup h3 em { font-style:normal; font-size:14px; opacity:.7; }
 
 /* ---------- RESPONSIVE: tablets & phones (full-screen menu) ---------- */
 @media (max-width:1180px) {
@@ -826,7 +1423,7 @@ body:has(.sf-home) { overflow:hidden; }
   .sf-shell .topnav.open .nav-link:nth-child(4){transition-delay:.09s;} .sf-shell .topnav.open .nav-link:nth-child(5){transition-delay:.12s;}
   .sf-shell .topnav.open .nav-link:nth-child(6){transition-delay:.15s;} .sf-shell .topnav.open .nav-link:nth-child(7){transition-delay:.18s;}
   .sf-shell .topnav.open .nav-link:nth-child(8){transition-delay:.21s;} .sf-shell .topnav.open .nav-link:nth-child(9){transition-delay:.24s;}
-  .sf-shell .topnav.open .nav-link:nth-child(10){transition-delay:.27s;}
+  .sf-shell .topnav.open .nav-link:nth-child(10){transition-delay:.27s;} .sf-shell .topnav.open .nav-link:nth-child(11){transition-delay:.3s;}
   body:has(.topnav.open) { overflow:hidden !important; }
 }
 @media (max-height:500px) and (max-width:1180px) {
@@ -864,8 +1461,9 @@ body:has(.sf-home) { overflow:hidden; }
   .sf-home .socials .x-icon { font-size:27px; }
 
   .sf-auth .acard { padding:24px 18px 22px; }
-  .sf-auth .grid { grid-template-columns:1fr; }
+  .sf-auth .grid, .sf-auth .profile { grid-template-columns:1fr; }
   .sf-auth h1 { font-size:22px; }
+  .sf-auth .tab.out { margin-left:0; }
 }
 @media (max-width:760px) and (orientation:portrait) { .sf-home .hero-mark { width:min(64vw,380px); } }
 @media (max-height:500px) and (max-width:1180px) {
