@@ -71,72 +71,13 @@
 
 
 
-:where(.sf-schedule) .header {
-  height: 76px;
-  padding: 0 5.3%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  position: relative;
-  z-index: 5;
-  background: rgba(15, 13, 19, 0.72);
-  backdrop-filter: blur(16px) saturate(130%);
-  -webkit-backdrop-filter: blur(16px) saturate(130%);
-  border-bottom: 1px solid rgba(235, 215, 222, 0.08);
-}
-
-
-:where(.sf-schedule) .brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  white-space: nowrap;
-}
-
-
-:where(.sf-schedule) .brand > span { font-size: 15px; font-weight: 700; letter-spacing: 1.4px; }
-
-
-:where(.sf-schedule) .brand small { display: block; font-size: 9px; letter-spacing: 1.8px; color: var(--muted); font-weight: 500; }
 
 
 
-:where(.sf-schedule) .header nav { display: flex; gap: clamp(16px, 3vw, 40px); align-items: center; }
-
-
-:where(.sf-schedule) .header nav a {
-  position: relative;
-  color: #dcd5db;
-  font-size: 14px;
-  font-weight: 500;
-  padding: 12px 0;
-  transition: color 0.2s ease;
-}
-
-
-:where(.sf-schedule) .header nav a:hover, :where(.sf-schedule) .header nav a[aria-current] { color: #fff; }
-
-
-:where(.sf-schedule) .header nav a:after {
-  content: "";
-  position: absolute;
-  bottom: 5px;
-  left: 0;
-  right: 0;
-  height: 2px;
-  background: var(--accent);
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-
-:where(.sf-schedule) .header nav a:hover:after, :where(.sf-schedule) .header nav a[aria-current]:after { transform: scaleX(1); }
 
 
 
-:where(.sf-schedule) .header-actions { display: flex; align-items: center; gap: 8px; }
+
 
 
 :where(.sf-schedule) .icon {
@@ -170,8 +111,6 @@
   stroke-linejoin: round;
 }
 
-
-:where(.sf-schedule) .menu { display: none; }
 
 
 :where(.sf-schedule) .skip { position: fixed; top: -80px; left: 10px; padding: 10px; background: #222; z-index: 20; }
@@ -320,23 +259,10 @@
 /* Schedule Panel & Premium Event Menu */
 
 
-:where(.sf-schedule) .section-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 10px 4px 14px;
-  border-bottom: 1px solid rgba(235, 215, 222, 0.12);
-}
 
 
-:where(.sf-schedule) .section-head h2 {
-  font-size: 25px;
-  line-height: 1.15;
-  font-weight: 650;
-  letter-spacing: -0.025em;
-  margin: 0 0 3px;
-}
+
+
 
 
 :where(.sf-schedule) #count { font-size: 12px; color: var(--muted); font-weight: 500; }
@@ -559,19 +485,6 @@
 
 
 
-:where(.sf-schedule) footer {
-  display: flex;
-  justify-content: space-between;
-  color: #9f969e;
-  font-size: 10.5px;
-  letter-spacing: 0.9px;
-  padding: 20px 0 12px;
-  gap: 8px;
-}
-
-
-:where(.sf-schedule) footer > span:last-child { letter-spacing: 0; }
-
 
 
 /* Event Detail Modal */
@@ -687,11 +600,7 @@
   
 :where(.sf-schedule) .programme { width: 72%; }
 
-  
-:where(.sf-schedule) .header { padding: 0 4%; }
 
-  
-:where(.sf-schedule) .header nav { gap: 17px; }
 
   
 :where(.sf-schedule) .filters { grid-template-columns: 1fr 1fr; }
@@ -705,32 +614,10 @@
 
 @media (max-width: 700px)  {
 
-  
-:where(.sf-schedule) .header { height: 63px; padding: 0 5%; }
 
-  
-:where(.sf-schedule) .header nav {
-    display: none;
-    position: absolute;
-    top: 63px;
-    left: 0;
-    right: 0;
-    background: rgba(20, 18, 25, 0.96);
-    padding: 12px 5%;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0;
-    border-bottom: 1px solid rgba(235, 215, 222, 0.16);
-  }
 
-  
-:where(.sf-schedule) .header nav.open { display: flex; }
 
-  
-:where(.sf-schedule) .header nav a { width: 100%; }
 
-  
-:where(.sf-schedule) .menu { display: inline-grid; }
 
   
 :where(.sf-schedule) .world { background-position: right top; background-size: auto 54vh; background-color: #141118; }
@@ -766,7 +653,7 @@
 :where(.sf-schedule) .date-card[aria-selected=true] { transform: translateY(-5px) scale(1.02); }
 
   
-:where(.sf-schedule) .section-head h2 { font-size: 22px; }
+
 
   
 :where(.sf-schedule) .event { grid-template-columns: 66px minmax(0, 1fr) 32px; gap: 8px; padding: 12px 11px; min-height: 74px; }
@@ -792,8 +679,6 @@
   
 :where(.sf-schedule) .arrow svg { width: 15px; height: 15px; }
 
-  
-:where(.sf-schedule) footer { font-size: 9px; flex-wrap: wrap; }
 
 
 }
@@ -863,17 +748,33 @@
 
 
 /* Route-local shell: the project's navbar remains unchanged on every other page. */
-body:has(> main > .sf-schedule) > nav { display: none; }
+
 body:has(> main > .sf-schedule) > main { padding: 0; }
 .sf-schedule { position: relative; isolation: isolate; min-width: 0; min-height: 100vh; scroll-behavior: smooth; }
 :where(.sf-schedule) dialog { margin: auto; }
-:where(.sf-schedule) .header nav { padding: 0; gap: clamp(12px, 1.5vw, 25px); flex-wrap: nowrap; }
-:where(.sf-schedule) .header nav a { text-transform: none; white-space: nowrap; }
+
+
 :where(.sf-schedule) .date-card { padding: 2px 6px; }
 /* Ten current routes need a menu earlier than the five-link standalone design. */
 @media (max-width: 1250px) {
-  :where(.sf-schedule) .header nav { display: none; position: absolute; top: 100%; left: 0; right: 0; background: rgba(20,18,25,.96); padding: 12px 5%; flex-direction: column; align-items: flex-start; gap: 0; border-bottom: 1px solid rgba(235,215,222,.16); max-height: calc(100dvh - 80px); overflow-y: auto; }
-  :where(.sf-schedule) .header nav.open { display: flex; }
-  :where(.sf-schedule) .header nav a { width: 100%; padding: 10px 0; }
-  :where(.sf-schedule) .menu { display: inline-grid; }
+
+
+
+
 }
+
+/* Temporary programme notice; the original date deck and artwork are unchanged. */
+.sf-schedule .coming-soon { margin:0; padding: 24px 0 30px; text-align:center; font-size:clamp(24px,3vw,38px); font-weight:700; letter-spacing:-.02em; color:var(--ink); }
+/* Preserve the original route-local shell under the newer shared layout. */
+
+.sf-shell > .sf-content:has(> .sf-schedule) { padding:0; }
+
+/* Shared navigation remains in the root layout. Reserve the old header height
+   to keep the original Schedule content at the exact same vertical position. */
+body:has(.sf-schedule) .sf-shell > .topbar .brand { display:none; }
+body:has(.sf-schedule) .sf-shell > .topbar { justify-content:center; }
+.sf-shell > .sf-content:has(> .sf-schedule), body:has(> main > .sf-schedule) > main { padding:0; margin:0; width:100%; max-width:none; }
+.sf-schedule { padding-top:76px; }
+
+@media(max-width:1180px) { body:has(.sf-schedule) .sf-shell > .topbar { justify-content:flex-end; } }
+@media(max-width:700px) { .sf-schedule { padding-top:63px; } }
