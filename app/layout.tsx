@@ -628,8 +628,14 @@ body:has(.sf-home) { overflow:hidden; }
   width:100%; height:100vh; min-height:100%; position:relative; display:block; overflow:hidden;
   background:#1a0000; isolation:isolate; box-shadow:inset 0 0 0 1px rgba(255,180,130,.07), 0 0 18px rgba(0,0,0,.16);
 }
-.sf-home .main-panel { --temple-x:45%; position:absolute; inset:0; z-index:1; }
+.sf-home .main-panel { --temple-x:50%; --tower:45; position:absolute; inset:0; z-index:1; }
 .sf-home .bg-video { position:fixed; top:0; left:0; width:100vw; height:100vh; object-fit:cover; z-index:-1; }
+@media (min-width:1181px), (orientation:landscape) {
+  .sf-home .bg-video {
+    transform-origin: calc(var(--tower) * 1%) 50%;
+    transform: translateX(calc((50 - var(--tower)) * 1vw)) scale(1.12);
+  }
+}
 .sf-home .bg-shade { position:absolute; inset:0; z-index:0; pointer-events:none;
   background:radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 55%, rgba(20,0,0,.45) 100%), linear-gradient(to top, rgba(20,0,0,.35) 0%, rgba(20,0,0,0) 30%); }
 .sf-home .hero-mark { position:absolute; left:var(--temple-x); top:38%; transform:translate(-50%,-50%); width:min(35vw,500px); min-width:330px; z-index:2; }
