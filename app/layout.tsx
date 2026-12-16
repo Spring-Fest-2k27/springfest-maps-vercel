@@ -4,6 +4,23 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import ReCAPTCHA from "react-google-recaptcha";
 
+type View = "home" | "signin" | "signup" | "account";
+type Errors = Record<string, string>;
+type FormEvent = React.FormEvent<HTMLFormElement>;
+type FormChange = React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>;
+type Go = (view: View, notice?: string) => void;
+type User = {
+  sfId?: string; name?: string; email?: string; mobile?: string; college?: string;
+  yop?: number | string; city?: string; state?: string; gender?: string; dob?: string;
+  is_ca?: number | boolean;
+};
+type Session = { token: string; user: User };
+type ApiPayload = { code?: number; message?: string; data?: unknown };
+type ApiResult = { ok: boolean; status: number; message: string; data: ApiPayload | null };
+type ApiCall = (path: string, body?: Record<string, unknown>) => Promise<ApiResult>;
+type Idea = { id: number; title: string; idea: string; category: string; graded: number | boolean; createdAt?: string };
+type Complaint = { id: number; type: string; issue: string; status: string; remarks?: string; created_at?: string };
+
 /* ======================= CONFIG ======================= */
 // Base URL for every endpoint (override in .env.local with NEXT_PUBLIC_API_BASE if needed)
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE || "https://masterapi.springfest.in/api/user";
@@ -11,7 +28,7 @@ const API_BASE = process.env.NEXT_PUBLIC_API_BASE || "https://masterapi.springfe
 const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || "";
 const SESSION_KEY = "sf_session";
 
-const links = [
+const links: [string, string, boolean?][] = [
   ["/", "Home"],
   ["/events", "Events"],
   ["/schedule", "Schedule"],
@@ -26,21 +43,21 @@ const links = [
 
 const STATES = ["Andaman and Nicobar Islands","Andhra Pradesh","Arunachal Pradesh","Assam","Bihar","Chandigarh","Chhattisgarh","Dadra and Nagar Haveli and Daman and Diu","Delhi","Goa","Gujarat","Haryana","Himachal Pradesh","Jammu and Kashmir","Jharkhand","Karnataka","Kerala","Ladakh","Lakshadweep","Madhya Pradesh","Maharashtra","Manipur","Meghalaya","Mizoram","Nagaland","Odisha","Puducherry","Punjab","Rajasthan","Sikkim","Tamil Nadu","Telangana","Tripura","Uttar Pradesh","Uttarakhand","West Bengal"];
 const SECURITY_QS = ["What was the name of your first pet?","What is your mother's maiden name?","What was the name of your primary school?","What is your favourite childhood nickname?","In which city were you born?"];
-const GENDER_CODE = { Male: "M", Female: "F", Other: "O", "Prefer not to say": "N" };
-const isEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
-const fmtDate = (d) => { try { return d ? new Date(d).toLocaleString() : ""; } catch (e) { return ""; } };
+const GENDER_CODE: Record<string, string> = { Male: "M", Female: "F", Other: "O", "Prefer not to say": "N" };
+const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
+const fmtDate = (d?: string) => { try { return d ? new Date(d).toLocaleString() : ""; } catch (e) { return ""; } };
 
 /* ======================= API LAYER ======================= */
 // Every endpoint is a POST with a JSON body. Resolves to { ok, status, message, data }.
 // The server answers { code: 0, ... } on success; any other code (or a non-2xx status) is a failure.
-async function api(path, body) {
+async function api(path: string, body?: Record<string, unknown>): Promise<ApiResult> {
   try {
     const res = await fetch(API_BASE + path, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body || {}),
     });
-    let json = null;
+    let json: ApiPayload | null = null;
     try { json = await res.json(); } catch (e) { /* non-JSON response */ }
     const bad = !res.ok || (json && json.code !== undefined && json.code !== 0);
     if (bad) return { ok: false, status: res.status, message: (json && json.message) || "Something went wrong. Please try again.", data: json };
@@ -51,14 +68,15 @@ async function api(path, body) {
 }
 
 // Login and Google login both return { data: { token, data: {...user} } }
-function toSession(json) {
-  const d = json && json.data;
-  if (!d || !d.token) return null;
-  return { token: d.token, user: d.data || {} };
+function toSession(json: ApiPayload | null): Session | null {
+  const d = json?.data;
+  if (!d || typeof d !== "object" || !("token" in d) || typeof d.token !== "string") return null;
+  const user = "data" in d && d.data && typeof d.data === "object" ? d.data as User : {};
+  return { token: d.token, user };
 }
 
 /* ======================= ICONS ======================= */
-const EyeIcon = ({ off }) =>
+const EyeIcon = ({ off }: { off: boolean }) =>
   off ? (
     <svg viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.5 6.6A17 17 0 0 0 2 12s3.6 7 10 7c1.7 0 3.2-.4 4.5-1M9.9 9.9a3 3 0 0 0 4.2 4.2" /></svg>
   ) : (
@@ -66,17 +84,17 @@ const EyeIcon = ({ off }) =>
   );
 
 /* ======================= TOP BAR ======================= */
-function Topbar({ pathname, onHome }) {
+function Topbar({ pathname, onHome }: { pathname: string; onHome: () => void }) {
   const [open, setOpen] = useState(false);
-  const navRef = useRef(null);
-  const btnRef = useRef(null);
+  const navRef = useRef<HTMLElement>(null);
+  const btnRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    const onClick = (e) => {
+    const onClick = (e: MouseEvent) => {
       if (!open) return;
-      if (navRef.current && !navRef.current.contains(e.target) && btnRef.current && !btnRef.current.contains(e.target)) setOpen(false);
+      if (e.target instanceof Node && navRef.current && !navRef.current.contains(e.target) && btnRef.current && !btnRef.current.contains(e.target)) setOpen(false);
     };
-    const onKey = (e) => { if (e.key === "Escape") setOpen(false); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
     document.addEventListener("click", onClick);
     document.addEventListener("keydown", onKey);
     return () => { document.removeEventListener("click", onClick); document.removeEventListener("keydown", onKey); };
@@ -107,7 +125,7 @@ function Topbar({ pathname, onHome }) {
 }
 
 /* ======================= SIGN IN BUTTON (SVG) ======================= */
-function SignInButton({ onClick, label = "Sign In" }) {
+function SignInButton({ onClick, label = "Sign In" }: { onClick?: () => void; label?: string }) {
   const [clicked, setClicked] = useState(false);
   const handle = () => {
     setClicked(false);
@@ -117,7 +135,7 @@ function SignInButton({ onClick, label = "Sign In" }) {
     });
     onClick && onClick();
   };
-  const dots = (n) => Array.from({ length: n }).map((_, i) => <i key={i} />);
+  const dots = (n: number) => Array.from({ length: n }).map((_, i) => <i key={i} />);
   return (
     <button className={"rb-btn" + (clicked ? " rb-clicked" : "")} type="button" aria-label={label} onClick={handle}>
       <svg className="rb-frame" viewBox="0 0 680 170" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
@@ -262,8 +280,8 @@ function SignInButton({ onClick, label = "Sign In" }) {
 }
 
 /* ======================= HOME ======================= */
-function Home({ onSignIn, loggedIn }) {
-  const videoRef = useRef(null);
+function Home({ onSignIn, loggedIn }: { onSignIn: () => void; loggedIn: boolean }) {
+  const videoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
     const v = videoRef.current;
@@ -314,7 +332,7 @@ function Home({ onSignIn, loggedIn }) {
 }
 
 /* ======================= SHARED FORM PIECES ======================= */
-function Field({ label, req, error, full, children }) {
+function Field({ label, req, error, full, children }: { label: string; req?: boolean; error?: string; full?: boolean; children: React.ReactNode }) {
   return (
     <div className={"field" + (full ? " full" : "") + (error ? " invalid" : "")}>
       {label && <label>{label} {req && <span className="req">*</span>}</label>}
@@ -324,7 +342,7 @@ function Field({ label, req, error, full, children }) {
   );
 }
 
-function PasswordInput({ value, onChange, placeholder, autoComplete }) {
+function PasswordInput({ value, onChange, placeholder, autoComplete }: { value: string; onChange: React.ChangeEventHandler<HTMLInputElement>; placeholder?: string; autoComplete?: string }) {
   const [show, setShow] = useState(false);
   return (
     <div className="pw">
@@ -336,7 +354,7 @@ function PasswordInput({ value, onChange, placeholder, autoComplete }) {
   );
 }
 
-function AuthHeader({ title }) {
+function AuthHeader({ title }: { title: string }) {
   return (
     <>
       <img className="alogo" src="/assets/springfest-logo.webp" alt="Spring Fest — 68th Edition" />
@@ -347,8 +365,8 @@ function AuthHeader({ title }) {
 }
 
 /* ---------- Google Sign-In (Google Identity Services) ---------- */
-function GoogleButton({ onToken, disabled }) {
-  const box = useRef(null);
+function GoogleButton({ onToken, disabled }: { onToken: (token: string) => void; disabled: boolean }) {
+  const box = useRef<HTMLDivElement>(null);
   const cb = useRef(onToken);
   cb.current = onToken;
 
@@ -360,7 +378,7 @@ function GoogleButton({ onToken, disabled }) {
       if (cancelled || !g || !g.accounts || !box.current) return;
       g.accounts.id.initialize({
         client_id: GOOGLE_CLIENT_ID,
-        callback: (resp) => { if (resp && resp.credential) cb.current(resp.credential); },
+        callback: (resp: { credential?: string }) => { if (resp && resp.credential) cb.current(resp.credential); },
       });
       g.accounts.id.renderButton(box.current, {
         theme: "filled_black", size: "large", shape: "rectangular", text: "continue_with",
@@ -390,10 +408,10 @@ function GoogleButton({ onToken, disabled }) {
 }
 
 /* ======================= SIGN IN ======================= */
-function SignIn({ go, notice, onSession }) {
+function SignIn({ go, notice, onSession }: { go: Go; notice: string; onSession: (session: Session) => void }) {
   const [email, setEmail] = useState("");
   const [pw, setPw] = useState("");
-  const [err, setErr] = useState({});
+  const [err, setErr] = useState<Errors>({});
   const [srv, setSrv] = useState("");
   const [busy, setBusy] = useState(false);
   const [forgot, setForgot] = useState(false);
@@ -401,15 +419,15 @@ function SignIn({ go, notice, onSession }) {
 
   useEffect(() => { setMsg(notice || ""); }, [notice]);
 
-  const finish = (r) => {
+  const finish = (r: ApiResult) => {
     const sess = r.ok ? toSession(r.data) : null;
     if (sess) { onSession(sess); return; }
     setSrv(r.ok ? "Login failed. Please try again." : r.message);
   };
 
-  const submit = async (e) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
-    const n = {};
+    const n: Errors = {};
     if (!email.trim()) n.email = "Email is required"; else if (!isEmail(email.trim())) n.email = "Enter a valid email";
     if (!pw) n.pw = "Password is required";
     setErr(n); setSrv(""); setMsg("");
@@ -420,7 +438,7 @@ function SignIn({ go, notice, onSession }) {
     finish(r);
   };
 
-  const google = async (credential) => {
+  const google = async (credential: string) => {
     setSrv(""); setMsg(""); setBusy(true);
     const r = await api("/login/google", { token: credential });
     setBusy(false);
@@ -464,23 +482,23 @@ function SignIn({ go, notice, onSession }) {
 //   - without Q&A        -> POST /forgotPassword/otpRemoveQA  { email }
 // Step 2: POST /forgotPassword/verifyOtp { email, otp, password }
 // Limits: 5 OTP requests per hour per user. A wrong OTP invalidates the flow: a new OTP must be requested.
-function ForgotPassword({ initialEmail, onBack, onDone }) {
+function ForgotPassword({ initialEmail, onBack, onDone }: { initialEmail: string; onBack: () => void; onDone: () => void }) {
   const [step, setStep] = useState(1);
   const [useQA, setUseQA] = useState(true);
   const [f, setF] = useState({ email: initialEmail || "", sq: "", sa: "", otp: "", pw: "", confirm: "" });
-  const [err, setErr] = useState({});
+  const [err, setErr] = useState<Errors>({});
   const [srv, setSrv] = useState("");
   const [info, setInfo] = useState("");
   const [busy, setBusy] = useState(false);
-  const set = (k) => (e) => {
+  const set = (k: keyof typeof f) => (e: FormChange) => {
     const v = k === "otp" ? e.target.value.replace(/\D/g, "") : e.target.value;
     setF((x) => ({ ...x, [k]: v }));
     setErr((x) => ({ ...x, [k]: "" }));
   };
 
-  const requestOtp = async (e) => {
+  const requestOtp = async (e: FormEvent) => {
     e.preventDefault();
-    const n = {};
+    const n: Errors = {};
     const email = f.email.trim();
     n.email = !email ? "Email is required" : !isEmail(email) ? "Enter a valid email" : "";
     if (useQA) {
@@ -500,9 +518,9 @@ function ForgotPassword({ initialEmail, onBack, onDone }) {
     setStep(2);
   };
 
-  const verify = async (e) => {
+  const verify = async (e: FormEvent) => {
     e.preventDefault();
-    const n = {};
+    const n: Errors = {};
     n.otp = !f.otp ? "Enter the OTP" : !/^\d{4,8}$/.test(f.otp) ? "Enter the numeric OTP from your email" : "";
     n.pw = !f.pw ? "New password is required" : (f.pw.length < 8 || !/[A-Za-z]/.test(f.pw) || !/\d/.test(f.pw)) ? "At least 8 characters with letters and numbers" : "";
     n.confirm = !f.confirm ? "Confirm your password" : f.confirm !== f.pw ? "Passwords do not match" : "";
@@ -589,14 +607,14 @@ function ForgotPassword({ initialEmail, onBack, onDone }) {
 /* ======================= SIGN UP ======================= */
 const EMPTY = { name: "", email: "", password: "", confirm: "", gender: "", dob: "", mobile: "", year: "", college: "", addr: "", state: "", city: "", sq: "", sa: "" };
 
-function SignUp({ go, onRegistered }) {
+function SignUp({ go, onRegistered }: { go: Go; onRegistered: (notice: string) => void }) {
   const [f, setF] = useState(EMPTY);
-  const [err, setErr] = useState({});
+  const [err, setErr] = useState<Errors>({});
   const [srv, setSrv] = useState("");
   const [busy, setBusy] = useState(false);
-  const recaptchaRef = useRef<any>(null);
+  const recaptchaRef = useRef<ReCAPTCHA>(null);
   const [captchaToken, setCaptchaToken] = useState("");
-  const set = (k) => (e) => {
+  const set = (k: keyof typeof f) => (e: FormChange) => {
     let v = e.target.value;
     if (k === "mobile") v = v.replace(/\D/g, "");
     setF((x) => ({ ...x, [k]: v }));
@@ -611,10 +629,10 @@ function SignUp({ go, onRegistered }) {
   if (p.length >= 8) s++; if (/[a-z]/.test(p) && /[A-Z]/.test(p)) s++; if (/\d/.test(p)) s++; if (/[^A-Za-z0-9]/.test(p)) s++;
   const strColor = ["#e53a36", "#e53a36", "#f3a94d", "#d9c84a", "#6fd08c"][s];
 
-  const submit = async (e) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
-    const t = (k) => f[k].trim();
-    const n = {};
+    const t = (k: keyof typeof f) => f[k].trim();
+    const n: Errors = {};
     n.name = !t("name") ? "Full name is required" : t("name").length < 2 ? "Enter your full name" : "";
     n.email = !t("email") ? "Email is required" : !isEmail(t("email")) ? "Enter a valid email" : "";
     n.password = !p ? "Password is required" : (p.length < 8 || !/[A-Za-z]/.test(p) || !/\d/.test(p)) ? "At least 8 characters with letters and numbers" : "";
@@ -742,25 +760,25 @@ function SignUp({ go, onRegistered }) {
 }
 
 /* ======================= ACCOUNT (after login) ======================= */
-const STATUS_CLASS = { "In Progress": "prog", Resolved: "res", Closed: "closed" };
+const STATUS_CLASS: Record<string, string> = { "In Progress": "prog", Resolved: "res", Closed: "closed" };
 
 // One component per complaint status: "In Progress" | "Resolved" | "Closed"
 const StatusInProgress = () => <span className="badge prog">In Progress</span>;
 const StatusResolved = () => <span className="badge res">Resolved</span>;
 const StatusClosed = () => <span className="badge closed">Closed</span>;
-function StatusBadge({ status }) {
+function StatusBadge({ status }: { status: string }) {
   if (status === "Resolved") return <StatusResolved />;
   if (status === "Closed") return <StatusClosed />;
   if (status === "In Progress") return <StatusInProgress />;
   return <span className={"badge " + (STATUS_CLASS[status] || "closed")}>{status || "Unknown"}</span>;
 }
 
-function Account({ session, onLogout }) {
+function Account({ session, onLogout }: { session: Session; onLogout: (notice?: string) => void }) {
   const [tab, setTab] = useState("profile");
   const { token, user } = session;
 
   // Every authenticated call sends the token; a 401 means the session expired.
-  const call = async (path, body) => {
+  const call: ApiCall = async (path, body) => {
     const r = await api(path, { ...(body || {}), token });
     if (!r.ok && r.status === 401) onLogout("Your session expired. Please sign in again.");
     return r;
@@ -785,8 +803,8 @@ function Account({ session, onLogout }) {
   );
 }
 
-function ProfileTab({ user }) {
-  const rows = [
+function ProfileTab({ user }: { user: User }) {
+  const rows: [string, string | number | boolean | null | undefined][] = [
     ["Spring Fest ID", user.sfId], ["Name", user.name], ["Email", user.email], ["Mobile", user.mobile],
     ["College", user.college], ["Year of Passing", user.yop], ["City", user.city], ["State", user.state],
     ["Gender", user.gender], ["Date of Birth", user.dob ? String(user.dob).slice(0, 10) : ""],
@@ -801,17 +819,17 @@ function ProfileTab({ user }) {
   );
 }
 
-function PasswordTab({ user, call }) {
+function PasswordTab({ user, call }: { user: User; call: ApiCall }) {
   const [f, setF] = useState({ pw: "", confirm: "" });
-  const [err, setErr] = useState({});
+  const [err, setErr] = useState<Errors>({});
   const [srv, setSrv] = useState("");
   const [ok, setOk] = useState("");
   const [busy, setBusy] = useState(false);
-  const set = (k) => (e) => { setF((x) => ({ ...x, [k]: e.target.value })); setErr((x) => ({ ...x, [k]: "" })); };
+  const set = (k: keyof typeof f) => (e: FormChange) => { setF((x) => ({ ...x, [k]: e.target.value })); setErr((x) => ({ ...x, [k]: "" })); };
 
-  const submit = async (e) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
-    const n = {};
+    const n: Errors = {};
     n.pw = !f.pw ? "New password is required" : (f.pw.length < 8 || !/[A-Za-z]/.test(f.pw) || !/\d/.test(f.pw)) ? "At least 8 characters with letters and numbers" : "";
     n.confirm = !f.confirm ? "Confirm your password" : f.confirm !== f.pw ? "Passwords do not match" : "";
     setErr(n); setSrv(""); setOk("");
@@ -839,26 +857,26 @@ function PasswordTab({ user, call }) {
   );
 }
 
-function IdeasTab({ call }) {
-  const [list, setList] = useState([]);
+function IdeasTab({ call }: { call: ApiCall }) {
+  const [list, setList] = useState<Idea[]>([]);
   const [loading, setLoading] = useState(true);
   const [f, setF] = useState({ title: "", idea: "", category: "" });
-  const [err, setErr] = useState({});
+  const [err, setErr] = useState<Errors>({});
   const [srv, setSrv] = useState("");
   const [ok, setOk] = useState("");
   const [busy, setBusy] = useState(false);
-  const set = (k) => (e) => { setF((x) => ({ ...x, [k]: e.target.value })); setErr((x) => ({ ...x, [k]: "" })); };
+  const set = (k: keyof typeof f) => (e: FormChange) => { setF((x) => ({ ...x, [k]: e.target.value })); setErr((x) => ({ ...x, [k]: "" })); };
 
   const load = useCallback(async () => {
     const r = await call("/ideas/fetchIdeas", {});
-    if (r.ok) setList((r.data && r.data.data) || []); else setSrv(r.message);
+    if (r.ok) setList(Array.isArray(r.data?.data) ? r.data.data : []); else setSrv(r.message);
     setLoading(false);
   }, []); // eslint-disable-line
   useEffect(() => { load(); }, [load]);
 
-  const submit = async (e) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
-    const n = {};
+    const n: Errors = {};
     n.title = f.title.trim() ? "" : "Title is required";
     n.idea = f.idea.trim() ? "" : "Describe your idea";
     n.category = f.category.trim() ? "" : "Category is required";
@@ -909,27 +927,27 @@ function IdeasTab({ call }) {
   );
 }
 
-function ComplaintsTab({ call }) {
-  const [list, setList] = useState([]);
+function ComplaintsTab({ call }: { call: ApiCall }) {
+  const [list, setList] = useState<Complaint[]>([]);
   const [loading, setLoading] = useState(true);
   const [f, setF] = useState({ type: "", issue: "" });
-  const [err, setErr] = useState({});
+  const [err, setErr] = useState<Errors>({});
   const [srv, setSrv] = useState("");
   const [ok, setOk] = useState("");
   const [busy, setBusy] = useState(false);
-  const [cancelling, setCancelling] = useState(null);
-  const set = (k) => (e) => { setF((x) => ({ ...x, [k]: e.target.value })); setErr((x) => ({ ...x, [k]: "" })); };
+  const [cancelling, setCancelling] = useState<number | null>(null);
+  const set = (k: keyof typeof f) => (e: FormChange) => { setF((x) => ({ ...x, [k]: e.target.value })); setErr((x) => ({ ...x, [k]: "" })); };
 
   const load = useCallback(async () => {
     const r = await call("/complaints/fetchComplaints", {});
-    if (r.ok) setList((r.data && r.data.data) || []); else setSrv(r.message);
+    if (r.ok) setList(Array.isArray(r.data?.data) ? r.data.data : []); else setSrv(r.message);
     setLoading(false);
   }, []); // eslint-disable-line
   useEffect(() => { load(); }, [load]);
 
-  const submit = async (e) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
-    const n = {};
+    const n: Errors = {};
     n.type = f.type.trim() ? "" : "Complaint type is required";
     n.issue = f.issue.trim() ? "" : "Describe the issue";
     setErr(n); setSrv(""); setOk("");
@@ -943,7 +961,7 @@ function ComplaintsTab({ call }) {
     load();
   };
 
-  const cancel = async (id) => {
+  const cancel = async (id: number) => {
     if (!window.confirm("Cancel this complaint?")) return;
     setSrv(""); setOk(""); setCancelling(id);
     const r = await call("/complaints/cancelComplaints", { id });
@@ -992,11 +1010,11 @@ function ComplaintsTab({ call }) {
 }
 
 /* ======================= ROOT LAYOUT ======================= */
-export default function RootLayout({ children }) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const [view, setView] = useState("home"); // home | signin | signup | account
+  const [view, setView] = useState<View>("home"); // home | signin | signup | account
   const [notice, setNotice] = useState("");
-  const [session, setSession] = useState(null); // { token, user }
+  const [session, setSession] = useState<Session | null>(null); // { token, user }
   const isHome = pathname === "/";
 
   // Restore a saved session
@@ -1012,9 +1030,9 @@ export default function RootLayout({ children }) {
 
   useEffect(() => { window.scrollTo(0, 0); }, [view]);
 
-  const go = (v, msg = "") => { setNotice(msg); setView(v); };
+  const go: Go = (v, msg = "") => { setNotice(msg); setView(v); };
 
-  const onSession = (s) => {
+  const onSession = (s: Session) => {
     setSession(s);
     try { localStorage.setItem(SESSION_KEY, JSON.stringify(s)); } catch (e) { /* ignore */ }
     go("account");
