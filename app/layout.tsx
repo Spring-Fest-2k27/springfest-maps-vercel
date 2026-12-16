@@ -302,11 +302,11 @@ function Home({ onSignIn, loggedIn }) {
       <div className="bottom-area">
         <SignInButton label={loggedIn ? "Account" : "Sign In"} onClick={() => setTimeout(onSignIn, 350)} />
         <div className="socials" aria-label="Social media links">
-          <a href="#" aria-label="Facebook" title="Facebook"><svg viewBox="0 0 24 24"><path d="M13.7 21v-8h2.7l.4-3.1h-3.1v-2c0-.9.3-1.5 1.6-1.5H17V3.6c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2.1H7.5V13h2.8v8h3.4z" /></svg></a>
-          <a href="#" aria-label="Instagram" title="Instagram"><svg viewBox="0 0 24 24" className="stroke"><rect x="3.2" y="3.2" width="17.6" height="17.6" rx="5" /><circle cx="12" cy="12" r="4.1" /><circle cx="17.7" cy="6.6" r=".9" className="fill" /></svg></a>
-          <a href="#" aria-label="X" title="X" className="x-icon">𝕏</a>
-          <a href="#" aria-label="YouTube" title="YouTube"><svg viewBox="0 0 24 24"><path d="M23 7.1a3 3 0 0 0-2.1-2.2C19 4.4 12 4.4 12 4.4s-7 0-8.9.5A3 3 0 0 0 1 7.1 31 31 0 0 0 .5 12a31 31 0 0 0 .5 4.9 3 3 0 0 0 2.1 2.2c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.2 31 31 0 0 0 .5-4.9 31 31 0 0 0-.5-4.9zM9.7 15.7V8.3l6.2 3.7z" /></svg></a>
-          <a href="#" aria-label="LinkedIn" title="LinkedIn"><svg viewBox="0 0 24 24"><path d="M4.2 3.2a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM2.5 9h3.4v12H2.5zM8 9h3.2v1.6h.1A3.5 3.5 0 0 1 14.5 8c3.5 0 4.2 2.3 4.2 5.3V21h-3.4v-6.8c0-1.6 0-3.6-2.2-3.6s-2.5 1.7-2.5 3.5V21H8z" /></svg></a>
+          <a href="https://www.facebook.com/springfest.iitkgp" aria-label="Facebook" title="Facebook"><svg viewBox="0 0 24 24"><path d="M13.7 21v-8h2.7l.4-3.1h-3.1v-2c0-.9.3-1.5 1.6-1.5H17V3.6c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2.1H7.5V13h2.8v8h3.4z" /></svg></a>
+          <a href="https://www.instagram.com/iitkgp.springfest/" aria-label="Instagram" title="Instagram"><svg viewBox="0 0 24 24" className="stroke"><rect x="3.2" y="3.2" width="17.6" height="17.6" rx="5" /><circle cx="12" cy="12" r="4.1" /><circle cx="17.7" cy="6.6" r=".9" className="fill" /></svg></a>
+          <a href="https://x.com/springfest_kgp" aria-label="X" title="X" className="x-icon">𝕏</a>
+          <a href="https://www.youtube.com/c/SpringFestForever" aria-label="YouTube" title="YouTube"><svg viewBox="0 0 24 24"><path d="M23 7.1a3 3 0 0 0-2.1-2.2C19 4.4 12 4.4 12 4.4s-7 0-8.9.5A3 3 0 0 0 1 7.1 31 31 0 0 0 .5 12a31 31 0 0 0 .5 4.9 3 3 0 0 0 2.1 2.2c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.2 31 31 0 0 0 .5-4.9 31 31 0 0 0-.5-4.9zM9.7 15.7V8.3l6.2 3.7z" /></svg></a>
+          <a href="https://www.linkedin.com/company/spring-fest/posts/?feedView=all" aria-label="LinkedIn" title="LinkedIn"><svg viewBox="0 0 24 24"><path d="M4.2 3.2a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM2.5 9h3.4v12H2.5zM8 9h3.2v1.6h.1A3.5 3.5 0 0 1 14.5 8c3.5 0 4.2 2.3 4.2 5.3V21h-3.4v-6.8c0-1.6 0-3.6-2.2-3.6s-2.5 1.7-2.5 3.5V21H8z" /></svg></a>
         </div>
       </div>
     </section>
