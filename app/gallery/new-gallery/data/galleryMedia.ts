@@ -51,6 +51,37 @@ import photo49 from "../../assets/25-thumb.webp";
 import photo50 from "../../assets/26.webp";
 import photo51 from "../../assets/26-thumb.webp";
 
+import photo52 from "../../assets/27.webp";
+import photo53 from "../../assets/27-thumb.webp";
+import photo54 from "../../assets/28.webp";
+import photo55 from "../../assets/28-thumb.webp";
+import photo56 from "../../assets/29.webp";
+import photo57 from "../../assets/29-thumb.webp";
+import photo58 from "../../assets/30.webp";
+import photo59 from "../../assets/30-thumb.webp";
+import photo60 from "../../assets/31.webp";
+import photo61 from "../../assets/31-thumb.webp";
+import photo62 from "../../assets/32.webp";
+import photo63 from "../../assets/32-thumb.webp";
+import photo64 from "../../assets/33.webp";
+import photo65 from "../../assets/33-thumb.webp";
+import photo66 from "../../assets/34.webp";
+import photo67 from "../../assets/34-thumb.webp";
+import photo68 from "../../assets/35.webp";
+import photo69 from "../../assets/35-thumb.webp";
+import photo70 from "../../assets/36.webp";
+import photo71 from "../../assets/36-thumb.webp";
+import photo72 from "../../assets/37.webp";
+import photo73 from "../../assets/37-thumb.webp";
+import photo74 from "../../assets/38.webp";
+import photo75 from "../../assets/38-thumb.webp";
+import photo76 from "../../assets/39.webp";
+import photo77 from "../../assets/39-thumb.webp";
+import photo78 from "../../assets/40.webp";
+import photo79 from "../../assets/40-thumb.webp";
+import photo80 from "../../assets/41.webp";
+import photo81 from "../../assets/41-thumb.webp";
+
 export interface GalleryItem { image?: string; thumbnail?: string; video?: string; caption: string; }
 
 export const GALLERY_MEDIA: GalleryItem[] = [
@@ -183,5 +214,80 @@ export const GALLERY_MEDIA: GalleryItem[] = [
     "image": photo50.src,
     "thumbnail": photo51.src,
     "caption": "Where It All Begins"
+  },
+  {
+    "image": photo52.src,
+    "thumbnail": photo53.src,
+    "caption": "The Stage Is Ours"
+  },
+  {
+    "image": photo54.src,
+    "thumbnail": photo55.src,
+    "caption": "A Canvas of Spring"
+  },
+  {
+    "image": photo56.src,
+    "thumbnail": photo57.src,
+    "caption": "Together in the Glow"
+  },
+  {
+    "image": photo58.src,
+    "thumbnail": photo59.src,
+    "caption": "Soundcheck to Spotlight"
+  },
+  {
+    "image": photo60.src,
+    "thumbnail": photo61.src,
+    "caption": "Celebrating the Moment"
+  },
+  {
+    "image": photo62.src,
+    "thumbnail": photo63.src,
+    "caption": "The Curtain Rises"
+  },
+  {
+    "image": photo64.src,
+    "thumbnail": photo65.src,
+    "caption": "A Hall Full of Smiles"
+  },
+  {
+    "image": photo66.src,
+    "thumbnail": photo67.src,
+    "caption": "Friends in the Front Row"
+  },
+  {
+    "image": photo68.src,
+    "thumbnail": photo69.src,
+    "caption": "Between the Big Moments"
+  },
+  {
+    "image": photo70.src,
+    "thumbnail": photo71.src,
+    "caption": "Three Cheers for Spring"
+  },
+  {
+    "image": photo72.src,
+    "thumbnail": photo73.src,
+    "caption": "The Faces Behind the Fest"
+  },
+  {
+    "image": photo74.src,
+    "thumbnail": photo75.src,
+    "caption": "Beyond the Auditorium"
+  },
+  {
+    "image": photo76.src,
+    "thumbnail": photo77.src,
+    "caption": "Campus Comes Together"
+  },
+  {
+    "image": photo78.src,
+    "thumbnail": photo79.src,
+    "caption": "Little Moments Big Memories"
+  },
+  {
+    "image": photo80.src,
+    "thumbnail": photo81.src,
+    "caption": "Anticipation in the Air"
   }
 ];
