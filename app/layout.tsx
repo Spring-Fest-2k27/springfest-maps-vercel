@@ -125,7 +125,7 @@ function Topbar({ pathname, onHome, onAccount, loggedIn }: { pathname: string; o
 
   return (
     <header className="topbar">
-      <Link className="brand" href="/" onClick={onHome}><img src="/assets/LogoIIT.png" alt="Festival and institute logos" /></Link>
+      <Link className="brand" href="/" onClick={onHome}><img src="/assets/LogoIIT.webp" alt="Festival and institute logos" /></Link>
       <button ref={btnRef} className="nav-toggle" type="button" aria-label="Menu" aria-expanded={open} aria-controls="topnav" onClick={() => setOpen((o) => !o)}>
         <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
       </button>
@@ -332,7 +332,7 @@ function Home({ onSignIn, loggedIn }: { onSignIn: () => void; loggedIn: boolean 
       <div className="bg-shade" aria-hidden="true" />
 
       <div className="hero-mark">
-        <img src="/assets/springfest-logo.png" alt="Spring Fest — 68th Edition" />
+        <img src="/assets/springfest-logo.webp" alt="Spring Fest — 68th Edition" />
       </div>
       <div className="divider" aria-hidden="true"><i /></div>
 
@@ -428,7 +428,7 @@ function Captcha({ apiRef, value, onChange }: { apiRef: React.MutableRefObject<C
 function AuthHeader({ title }: { title: string }) {
   return (
     <>
-      <img className="alogo" src="/assets/springfest-logo.png" alt="Spring Fest — 68th Edition" />
+      <img className="alogo" src="/assets/springfest-logo.webp" alt="Spring Fest — 68th Edition" />
       <h1>{title}</h1>
       <div className="divider" aria-hidden="true"><i /></div>
     </>
