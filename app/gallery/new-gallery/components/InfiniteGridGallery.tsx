@@ -487,10 +487,16 @@ const MediaTile: React.FC<MediaTileProps> = React.memo(({
 
       {/* Caption only */}
       <div
-        className="flex items-start overflow-hidden"
-        style={{ marginTop: `${captionMarginY}px`, height: `${captionHeight}px` }}
+        className="flex items-center overflow-visible"
+        style={{
+          marginTop: `${captionMarginY}px`,
+          minHeight: `${captionHeight}px`,
+          flexShrink: 0,
+        }}
       >
-        <h3 className="text-sm sm:text-base md:text-lg font-bold tracking-tight text-white uppercase group-hover:text-[#ff2203] transition-colors leading-tight truncate">
+        <h3
+          className="sf-gallery-caption text-sm sm:text-base md:text-lg font-bold tracking-tight text-white uppercase group-hover:text-[#ff2203] transition-colors"
+        >
           {item.caption}
         </h3>
       </div>

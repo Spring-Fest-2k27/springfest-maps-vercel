@@ -6,3 +6,15 @@
 @font-face { font-family: 'Sharp Grotesk'; font-style: normal; font-weight: 500; font-display: swap; src: url('/fonts/SharpGroteskMedium25.woff2') format('woff2'); }
 .sf-new-gallery { height: 100vh; height: 100dvh; font-family: 'Sharp Grotesk', Arial, sans-serif; user-select: none; -webkit-user-select: none; -webkit-font-smoothing: antialiased; }
 .sf-new-gallery .sf-gallery-vignette { position: absolute; inset: 0; z-index: 40; background: radial-gradient(circle at center, transparent 55%, rgba(0,0,0,.55) 100%); }
+
+
+/* Prevent gallery caption clipping */
+.sf-new-gallery .sf-gallery-caption {
+  margin: 0 !important;
+  padding: 0 !important;
+  line-height: 1.4 !important;
+  height: auto !important;
+  overflow: visible !important;
+  font-family: inherit !important;
+  white-space: normal;
+}
