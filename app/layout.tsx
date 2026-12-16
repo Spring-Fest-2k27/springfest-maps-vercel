@@ -26,6 +26,8 @@ type Complaint = { id: number; type: string; issue: string; status: string; rema
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE || "https://masterapi.springfest.in/api/user";
 // Google OAuth Web Client ID (put it in .env.local as NEXT_PUBLIC_GOOGLE_CLIENT_ID)
 const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || "";
+// reCAPTCHA v2 site key (put it in .env.local as NEXT_PUBLIC_RECAPTCHA_SITE_KEY)
+const RECAPTCHA_SITE_KEY = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY || "6LfvOkkuAAAAALACBzL3MuQPTiwIGURc97364xb9";
 const SESSION_KEY = "sf_session";
 
 const links: [string, string, boolean?][] = [
@@ -743,13 +745,17 @@ function SignUp({ go, onRegistered }: { go: Go; onRegistered: (notice: string) =
             <input type="text" autoComplete="off" placeholder="Your answer" value={f.sa} onChange={set("sa")} />
           </Field>
           <Field label="Captcha" req full error={err.captcha}>
-            <ReCAPTCHA
-              ref={recaptchaRef}
-              sitekey={process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY || ""}
-              theme="dark"
-              onChange={(t) => { setCaptchaToken(t || ""); setErr((x) => ({ ...x, captcha: "" })); }}
-              onExpired={() => setCaptchaToken("")}
-            />
+            {RECAPTCHA_SITE_KEY ? (
+              <ReCAPTCHA
+                ref={recaptchaRef}
+                sitekey={RECAPTCHA_SITE_KEY}
+                theme="dark"
+                onChange={(t) => { setCaptchaToken(t || ""); setErr((x) => ({ ...x, captcha: "" })); }}
+                onExpired={() => setCaptchaToken("")}
+              />
+            ) : (
+              <div className="errbox">Captcha not configured. Set NEXT_PUBLIC_RECAPTCHA_SITE_KEY in .env.local</div>
+            )}
           </Field>
         </div>
         <button className="btn" type="submit" disabled={busy}>{busy ? "Creating account..." : "Sign Up"}</button>
