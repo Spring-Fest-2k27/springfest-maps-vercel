@@ -23,11 +23,11 @@ type Complaint = { id: number; type: string; issue: string; status: string; rema
 
 /* ======================= CONFIG ======================= */
 // Base URL for every endpoint (override in .env.local with NEXT_PUBLIC_API_BASE if needed)
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE || "https://masterapi.springfest.in/api/user";
+const API_BASE = "https://masterapi.springfest.in/api/user";
 // Google OAuth Web Client ID (put it in .env.local as NEXT_PUBLIC_GOOGLE_CLIENT_ID)
 const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || "";
 // reCAPTCHA v2 site key (put it in .env.local as NEXT_PUBLIC_RECAPTCHA_SITE_KEY)
-const RECAPTCHA_SITE_KEY = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY || "6LfvOkkuAAAAALACBzL3MuQPTiwIGURc97364xb9";
+const RECAPTCHA_SITE_KEY = "6LfvOkkuAAAAALACBzL3MuQPTiwIGURc97364xb9";
 const SESSION_KEY = "sf_session";
 
 const links: [string, string, boolean?][] = [
