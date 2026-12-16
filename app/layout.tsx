@@ -84,7 +84,14 @@ function Topbar({ pathname, onHome }) {
 
   return (
     <header className="topbar">
-      <Link className="brand" href="/" onClick={onHome}><img src="/assets/LogoIIT.webp" alt="Festival and institute logos" /></Link>
+      <div className="brands">
+        <Link className="brand" href="/" onClick={onHome}>
+          <img src="/assets/logo-springfest.webp" alt="Spring Fest" />
+        </Link>
+        <a className="brand" href="https://www.iitkgp.ac.in" target="_blank" rel="noreferrer">
+          <img src="/assets/logo-iitkgp.webp" alt="IIT Kharagpur" />
+        </a>
+      </div>
       <button ref={btnRef} className="nav-toggle" type="button" aria-label="Menu" aria-expanded={open} aria-controls="topnav" onClick={() => setOpen((o) => !o)}>
         <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
       </button>
@@ -1081,8 +1088,9 @@ body:has(.sf-home) { overflow:hidden; }
   display:flex; align-items:center; justify-content:space-between; gap:24px; padding:14px 34px;
   background:linear-gradient(to bottom, rgba(12,0,0,.78), rgba(12,0,0,0));
 }
-.sf-shell .brand { display:block; width:112px; flex:none; }
-.sf-shell .brand img { display:block; width:100%; height:auto; }
+.sf-shell .brands { display:flex; align-items:center; gap:14px; flex:none; }
+.sf-shell .brand { display:block; height:56px; flex:none; }
+.sf-shell .brand img { display:block; height:100%; width:auto; }
 .sf-shell .nav-toggle { display:none; }
 .sf-shell .topnav { display:flex; align-items:center; gap:clamp(14px,1.9vw,30px); }
 .sf-shell .nav-link {
@@ -1294,7 +1302,7 @@ body:has(.sf-home) { overflow:hidden; }
 
 /* ---------- RESPONSIVE: tablets & phones (full-screen menu) ---------- */
 @media (max-width:1180px) {
-  .sf-shell .brand, .sf-shell .nav-toggle { position:relative; z-index:2; }
+  .sf-shell .brands, .sf-shell .nav-toggle { position:relative; z-index:2; }
   .sf-shell .nav-toggle { display:grid; place-items:center; flex:none; width:46px; height:46px; padding:0; cursor:pointer;
     border-radius:50%; color:var(--gold-bright); border:1px solid var(--gold);
     background:radial-gradient(circle at 50% 35%, rgba(181,27,28,.9), rgba(60,0,0,.85));
@@ -1356,7 +1364,7 @@ body:has(.sf-home) { overflow:hidden; }
       linear-gradient(180deg, #1a0000 0%, #4b0300 42%, #2a0000 100%); }
   .sf-home .bg-video { width:100%; height:100%; height:100lvh; object-position:50% 50%; }
   .sf-shell .topbar { padding:calc(10px + env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 10px max(14px, env(safe-area-inset-left)); }
-  .sf-shell .brand { width:88px; }
+  .sf-shell .brand { width:44px; }
   .sf-home .hero-mark, .sf-home .divider, .sf-home .bottom-area { position:static; transform:none; }
   .sf-home .hero-mark { width:min(82vw,440px); min-width:0; margin-top:auto; }
   .sf-home .hero-mark img { max-height:42svh; object-fit:contain; }
@@ -1376,7 +1384,7 @@ body:has(.sf-home) { overflow:hidden; }
 @media (max-height:500px) and (max-width:1180px) {
   .sf-home .main-panel { padding-top:calc(58px + env(safe-area-inset-top)); padding-bottom:calc(8px + env(safe-area-inset-bottom)); }
   .sf-shell .topbar { padding-top:calc(6px + env(safe-area-inset-top)); padding-bottom:6px; }
-  .sf-shell .brand { width:72px; }
+  .sf-shell .brand { width:36px; }
   .sf-home .hero-mark { width:auto; }
   .sf-home .hero-mark img { width:auto; max-width:60vw; height:36svh; max-height:none; margin:0 auto; }
   .sf-home .divider { margin-top:6px; }
