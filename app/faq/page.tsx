@@ -143,7 +143,7 @@ export default function SpringFestFAQ() {
     <div className="sf-faq">
       <style>{CSS}</style>
       <div className="bg" aria-hidden="true" />
-      <h1 className="gold">Spring Fest</h1>
+      <h1 className="gold">FAQ</h1>
       <main>
         {SECTIONS.map((sec, i) => {
           const open = openIndex === i;
