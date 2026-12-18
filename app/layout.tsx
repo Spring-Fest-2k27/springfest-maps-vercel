@@ -36,6 +36,7 @@ const links: [string, string, boolean?][] = [
   ["/schedule", "Schedule"],
   ["/gallery", "Gallery"],
   ["/aftermovie", "Aftermovie"],
+  ["/artist", "Artists"],
   ["/accommodation", "Accommodation"],
   ["/merch", "Merch"],
   ["/faq", "FAQ"],
