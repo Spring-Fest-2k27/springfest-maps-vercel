@@ -60,6 +60,7 @@ export function MapCanvas() {
         if (disposed || !map) return;
         map.addSource("iitkgp-campus", { type: "geojson", data });
         addLayers(map);
+        const buildingOptions = new Map<string, Array<{ id: string; name: string }>>();
         const landmarkResponse = await fetch("/data/festival-landmarks.geojson");
         if (landmarkResponse.ok) {
           const landmarks = await landmarkResponse.json();
@@ -68,36 +69,44 @@ export function MapCanvas() {
           map.addSource("festival-landmarks", { type: "geojson", data: landmarks });
           addLandmarkLayers(map);
           addLandmarkMiniatures(map).catch((error) => console.warn("Landmark silhouettes unavailable", error));
-          map.on("click", "festival-area-fill", (event) => { const feature = event.features?.[0]; if (!feature) return; selectCampusFeature(feature, setVenue, setFeature); map?.flyTo({ center: event.lngLat, zoom: Math.max(map.getZoom(), 16), speed: 0.8 }); });
-          map.on("click", "festival-venue-area-fill", (event) => { const feature = event.features?.[0]; if (feature) selectCampusFeature(feature, setVenue, setFeature); });
-          map.on("click", "festival-marker-circles", (event) => { const feature = event.features?.[0]; if (!feature) return; const venueId = feature.properties?.venue_id; if (venueId) setVenue(String(venueId)); else setFeature({ id: String(feature.id), name: String(feature.properties?.name ?? "Campus landmark"), layer: "landmark marker", verificationStatus: "source_imported" }); map?.flyTo({ center: event.lngLat, zoom: Math.max(map.getZoom(), 16), speed: 0.8 }); });
+          // Associate custom venue areas with the containing building for its venue chooser.
+          const venueAreas = landmarks.features.filter((item: { properties: { rendering_category: string } }) => item.properties.rendering_category === "venue-area");
+          const customVenueOptions = (building: { geometry?: { coordinates?: number[][][] } }) => {
+            const ring = building.geometry?.coordinates?.[0];
+            if (!ring?.length) return [];
+            const west = Math.min(...ring.map((point: number[]) => point[0])); const east = Math.max(...ring.map((point: number[]) => point[0]));
+            const south = Math.min(...ring.map((point: number[]) => point[1])); const north = Math.max(...ring.map((point: number[]) => point[1]));
+            return venueAreas.flatMap((area: { properties: Record<string, unknown>; geometry?: { coordinates?: number[][][] } }) => {
+              const points = area.geometry?.coordinates?.[0]; if (!points?.length) return [];
+              const center: [number, number] = [points.reduce((sum: number, point: number[]) => sum + point[0], 0) / points.length, points.reduce((sum: number, point: number[]) => sum + point[1], 0) / points.length];
+              return center[0] >= west && center[0] <= east && center[1] >= south && center[1] <= north ? featureVenueOptions(area.properties) : [];
+            });
+          };
+          for (const building of landmarks.features.filter((item: { properties: { rendering_category: string } }) => item.properties.rendering_category === "building")) buildingOptions.set(String(building.id), customVenueOptions(building));
         } else throw new Error("Festival landmark cache is unavailable. Run npm run geo:landmarks.");
         map.addSource("active-route", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
         map.addLayer({ id: "active-route-line", type: "line", source: "active-route", paint: { "line-color": "#b5263d", "line-width": 5, "line-opacity": 0.9, "line-gap-width": 1 } });
         map.addSource("event-markers", { type: "geojson", data: { type: "FeatureCollection", features: [] }, cluster: true, clusterMaxZoom: 14, clusterRadius: 46 });
         addEventLayers(map);
-        map.on("click", "event-circles", (event) => {
-          const feature = event.features?.[0];
+        map.on("click", (event) => {
+          if (!map) return;
+          const priority = ["festival-venue-area-fill", "festival-marker-circles", "festival-area-fill", "event-circles", "important-buildings-extrusion", "landmark-miniatures", "buildings-fill", "poi-circles", "campus-boundary-fill"];
+          const layers = priority.filter((layer) => map!.getLayer(layer));
+          const rendered = map.queryRenderedFeatures(event.point, { layers });
+          const feature = priority.map((layer) => rendered.find((item) => item.layer.id === layer)).find(Boolean);
           if (!feature) return;
-          setEvent(String(feature.id));
-          mapRef.current?.flyTo({ center: event.lngLat, zoom: Math.max(mapRef.current.getZoom(), 16), speed: 0.8 });
+          if (feature.layer.id === "event-circles") setEvent(String(feature.id));
+          else {
+            const properties = feature.properties ?? {};
+            const options = [...featureVenueOptions(properties), ...(buildingOptions.get(String(feature.id)) ?? [])];
+            const distinct = [...new Map(options.map((option) => [option.id, option])).values()];
+            if (distinct.length > 1) setFeature({ id: String(feature.id), name: String(properties.name ?? "Shared campus building"), layer: "building · multiple venues", verificationStatus: String(properties.verification_status ?? "source_imported"), venueOptions: distinct });
+            else if (properties.venue_id) setVenue(String(properties.venue_id));
+            else setFeature({ id: String(feature.id ?? properties.osmId ?? "feature"), name: String(properties.name ?? "Unnamed campus feature"), layer: String(properties.mapLayer ?? "campus feature"), verificationStatus: String(properties.verification_status ?? "source_imported") });
+          }
+          map.flyTo({ center: event.lngLat, zoom: Math.max(map.getZoom(), 16), speed: 0.8 });
         });
         setMapReady(true);
-        map.on("click", ["important-buildings-extrusion", "landmark-miniatures", "buildings-fill", "campus-boundary-fill", "poi-circles"], (event) => {
-          const feature = event.features?.[0];
-          if (!feature) return;
-          const properties = feature.properties ?? {};
-          const options = featureVenueOptions(properties);
-          if (options.length > 1) {
-            setFeature({ id: String(feature.id), name: String(properties.name ?? "Shared campus building"), layer: "building · multiple venues", verificationStatus: String(properties.verificationStatus ?? "source_imported"), venueOptions: options });
-          } else if (properties.venue_id) {
-            const venueId = String(properties.venue_id);
-            setVenue(venueId);
-
-          }
-          else setFeature({ id: String(feature.id ?? properties.osmId ?? "feature"), name: String(properties.name ?? "Unnamed campus feature"), layer: String(properties.mapLayer ?? "campus feature"), category: String(properties.buildingKind ?? properties.amenity ?? properties.highway ?? properties.leisure ?? ""), verificationStatus: String(properties.verificationStatus ?? "source_imported") });
-          map!.flyTo({ center: event.lngLat, zoom: Math.max(map!.getZoom(), 16), speed: 0.8 });
-        });
         for (const layer of ["important-buildings-extrusion", "landmark-miniatures", "buildings-fill", "poi-circles", "festival-area-fill", "festival-venue-area-fill", "festival-marker-circles"]) {
           if (!map.getLayer(layer)) continue;
           map.on("mouseenter", layer, () => { map!.getCanvas().style.cursor = "pointer"; });
