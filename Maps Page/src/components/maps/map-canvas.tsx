@@ -93,10 +93,7 @@ export function MapCanvas() {
           } else if (properties.venue_id) {
             const venueId = String(properties.venue_id);
             setVenue(venueId);
-            fetch(`/api/venues/${venueId}/events`).then((response) => response.ok ? response.json() : []).then((events: Array<{ id: string; status: string }>) => {
-              const event = events.find((item) => item.status === "LIVE") ?? events.find((item) => item.status === "UPCOMING");
-              if (event) setEvent(event.id);
-            }).catch(() => {});
+
           }
           else setFeature({ id: String(feature.id ?? properties.osmId ?? "feature"), name: String(properties.name ?? "Unnamed campus feature"), layer: String(properties.mapLayer ?? "campus feature"), category: String(properties.buildingKind ?? properties.amenity ?? properties.highway ?? properties.leisure ?? ""), verificationStatus: String(properties.verificationStatus ?? "source_imported") });
           map!.flyTo({ center: event.lngLat, zoom: Math.max(map!.getZoom(), 16), speed: 0.8 });

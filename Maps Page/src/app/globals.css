@@ -159,3 +159,12 @@ button { cursor: pointer; }
 .admin-venue-card form.admin-venue-form { max-width: 100%; margin-top: 24px; border-top: 1px solid rgba(243,232,208,.15); padding-top: 18px; }
 .admin-venue-card .admin-venue-message { border: 1px solid rgba(201,164,92,.5); padding: 10px 12px; color: var(--sf-ivory); }
 @media (max-width: 650px) { .demo-map-notice { top: 190px; left: auto; right: 12px; transform: none; max-width: 160px; font-size: 8px; } }
+
+.venue-event-list { display: grid; gap: 8px; margin-top: 18px; max-height: 240px; overflow-y: auto; }
+.venue-event-list > strong { color: var(--sf-gold); font: 600 11px ui-sans-serif, system-ui, sans-serif; }
+.venue-event-list > p { margin: 0; color: var(--sf-muted-ivory); font-size: 12px; }
+.venue-event-list button { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; width: 100%; padding: 9px; border: 1px solid rgba(201,164,92,.35); background: #301b20; color: var(--sf-ivory); text-align: left; cursor: pointer; }
+.venue-event-list button:hover { border-color: var(--sf-gold); }
+.venue-event-list button span { font-size: 12px; }
+.venue-event-list button small { display: block; margin-top: 4px; color: var(--sf-muted-ivory); font-size: 10px; }
+.venue-event-list button em { color: var(--sf-gold); font: normal 10px ui-sans-serif, system-ui, sans-serif; }
