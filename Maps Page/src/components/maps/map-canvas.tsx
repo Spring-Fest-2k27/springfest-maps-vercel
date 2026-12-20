@@ -5,6 +5,7 @@ import { AttributionControl, Map as MapLibreMap, setWorkerCount, setWorkerUrl } 
 import { useMapsStore } from "@maps/stores/maps-store";
 import { addLandmarkMiniatures } from "./landmark-miniatures";
 import { sampleEvents } from "@maps/features/timeline/sample-events";
+import { containsFourCorners, type Point, type PolygonGeometry } from "@maps/features/venues/containment";
 import { dateKey, statusAt, type TimelineEvent } from "@maps/features/timeline/timeline-utils";
 
 const CAMPUS_CENTER: [number, number] = [87.30986, 22.3189];
@@ -69,20 +70,39 @@ export function MapCanvas() {
           map.addSource("festival-landmarks", { type: "geojson", data: landmarks });
           addLandmarkLayers(map);
           addLandmarkMiniatures(map).catch((error) => console.warn("Landmark silhouettes unavailable", error));
-          // Associate custom venue areas with the containing building for its venue chooser.
+          // Include persisted admin areas as well as bundled areas. A missing database leaves the bundled map usable.
+          const customResponse = await fetch("/api/map/venues").catch(() => null);
+          const customItems = customResponse?.ok ? (await customResponse.json()).items as Array<{ id: string; name: string; category: string; verificationStatus: string; areaReviewStatus: string; geometry: PolygonGeometry }> : [];
+          for (const item of customItems) {
+            if (item.geometry?.type !== "Polygon" || item.geometry.coordinates[0]?.length < 4) continue;
+            const existing = landmarks.features.find((feature: { properties: Record<string, unknown> }) => feature.properties.rendering_category === "venue-area" && arrayProperty(feature.properties.venue_ids).includes(item.id));
+            if (existing) {
+              existing.geometry = item.geometry;
+              existing.properties.name = item.name;
+              existing.properties.venue_names = [item.name];
+              existing.properties.verification_status = item.areaReviewStatus;
+            } else landmarks.features.push({ type: "Feature", id: `venue-area/${item.id}`, properties: { name: item.name, venue_id: item.id, venue_ids: [item.id], venue_names: [item.name], rendering_category: "venue-area", verification_status: item.areaReviewStatus, category: item.category }, geometry: item.geometry });
+          }
+          (map.getSource("festival-landmarks") as { setData?: (value: unknown) => void }).setData?.(landmarks);
           const venueAreas = landmarks.features.filter((item: { properties: { rendering_category: string } }) => item.properties.rendering_category === "venue-area");
-          const customVenueOptions = (building: { geometry?: { coordinates?: number[][][] } }) => {
-            const ring = building.geometry?.coordinates?.[0];
-            if (!ring?.length) return [];
-            const west = Math.min(...ring.map((point: number[]) => point[0])); const east = Math.max(...ring.map((point: number[]) => point[0]));
-            const south = Math.min(...ring.map((point: number[]) => point[1])); const north = Math.max(...ring.map((point: number[]) => point[1]));
-            return venueAreas.flatMap((area: { properties: Record<string, unknown>; geometry?: { coordinates?: number[][][] } }) => {
-              const points = area.geometry?.coordinates?.[0]; if (!points?.length) return [];
-              const center: [number, number] = [points.reduce((sum: number, point: number[]) => sum + point[0], 0) / points.length, points.reduce((sum: number, point: number[]) => sum + point[1], 0) / points.length];
-              return center[0] >= west && center[0] <= east && center[1] >= south && center[1] <= north ? featureVenueOptions(area.properties) : [];
+          const areaIds = new Set(venueAreas.flatMap((area: { properties: Record<string, unknown> }) => arrayProperty(area.properties.venue_ids)));
+          const buildings = data.features.filter((item: { properties: { mapLayer: string } }) => item.properties.mapLayer === "buildings");
+          const otherParents = landmarks.features.filter((item: { properties: { rendering_category: string }; geometry: { type: string } }) => ["outdoor", "venue-area"].includes(item.properties.rendering_category) && ["Polygon", "MultiPolygon"].includes(item.geometry.type));
+          for (const building of [...buildings, ...otherParents]) {
+            const options = venueAreas.flatMap((area: { properties: Record<string, unknown>; geometry?: { type: string; coordinates: Point[][] } }) => {
+              const ring = area.geometry?.coordinates?.[0];
+              if (area === building || !ring || ring.length < 4) return [];
+              const corners = ring.slice(0, -1) as Point[];
+              return containsFourCorners(building.geometry as PolygonGeometry, corners) ? featureVenueOptions(area.properties) : [];
             });
-          };
-          for (const building of landmarks.features.filter((item: { properties: { rendering_category: string } }) => item.properties.rendering_category === "building")) buildingOptions.set(String(building.id), customVenueOptions(building));
+            buildingOptions.set(String(building.id), options);
+            const known = featureVenueOptions(building.properties).filter((option) => !areaIds.has(option.id));
+            const distinct = [...new Map([...known, ...options].map((option) => [option.id, option])).values()];
+            building.properties.venue_ids = distinct.map((option) => option.id);
+            building.properties.venue_names = distinct.map((option) => option.name);
+          }
+          (map.getSource("iitkgp-campus") as { setData?: (value: unknown) => void }).setData?.(data);
+          (map.getSource("festival-landmarks") as { setData?: (value: unknown) => void }).setData?.(landmarks);
         } else throw new Error("Festival landmark cache is unavailable. Run npm run geo:landmarks.");
         map.addSource("active-route", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
         map.addLayer({ id: "active-route-line", type: "line", source: "active-route", paint: { "line-color": "#b5263d", "line-width": 5, "line-opacity": 0.9, "line-gap-width": 1 } });
@@ -101,6 +121,7 @@ export function MapCanvas() {
             const options = [...featureVenueOptions(properties), ...(buildingOptions.get(String(feature.id)) ?? [])];
             const distinct = [...new Map(options.map((option) => [option.id, option])).values()];
             if (distinct.length > 1) setFeature({ id: String(feature.id), name: String(properties.name ?? "Shared campus building"), layer: "building · multiple venues", verificationStatus: String(properties.verification_status ?? "source_imported"), venueOptions: distinct });
+            else if (distinct.length === 1) setVenue(distinct[0].id);
             else if (properties.venue_id) setVenue(String(properties.venue_id));
             else setFeature({ id: String(feature.id ?? properties.osmId ?? "feature"), name: String(properties.name ?? "Unnamed campus feature"), layer: String(properties.mapLayer ?? "campus feature"), verificationStatus: String(properties.verification_status ?? "source_imported") });
           }
