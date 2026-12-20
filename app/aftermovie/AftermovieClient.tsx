@@ -7,12 +7,12 @@ const films = [
   { year: 2023, id: "QfM0xUC0Xng", title: "Ambrosial Arabia", sign: "arabia" },
 ];
 
-function Courtyard({ backdrop = false }) {
+function Courtyard() {
   return (
-    <picture id={backdrop ? "bleed" : undefined} aria-hidden="true">
+    <picture aria-hidden="true">
       <source media="(max-aspect-ratio:1/1)" srcSet="/aftermovie/vertical.webp" />
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img id={backdrop ? undefined : "scene"} src="/aftermovie/original.webp" alt="" />
+      <img id="scene" src="/aftermovie/original.webp" alt="" />
     </picture>
   );
 }
@@ -22,7 +22,6 @@ export default function AftermovieClient() {
   const film = films[selection.index];
   return (
     <section className="sf-cinema" aria-label="Aftermovies">
-      <Courtyard backdrop />
       <h1>Aftermovies</h1>
       <div id="stage">
         <Courtyard />
