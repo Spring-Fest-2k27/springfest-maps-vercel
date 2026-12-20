@@ -40,9 +40,14 @@ body:has(.sf-schedule) .sf-shell > .topbar .topnav { justify-content:center; }
 }
 @media(prefers-reduced-motion:reduce){.sf-schedule canvas{display:none}.sf-schedule button img{transition:none}}
 @media(max-aspect-ratio:7/10){
-.sf-schedule:before{content:"";position:absolute;inset:-18px;background:url("/schedule/portrait.webp") center/cover no-repeat;filter:blur(13px) brightness(.72)}
-.sf-schedule .street{width:clamp(91vw,52.75dvh,100vw);height:auto;aspect-ratio:911/1727;top:47%;transform:translate(-50%,-47%)}
-.sf-schedule picture img{object-fit:contain}
+.sf-schedule .street{left:0;top:0;transform:none;width:100%;height:100%}
+.sf-schedule picture img{object-fit:fill}
+.sf-schedule h1{left:50%;top:26%;width:min(57%,31cqh)}
 .sf-schedule section{width:72%}
-.sf-schedule button img{height:auto}
+.sf-schedule button img{height:auto;max-height:100%;object-fit:contain}
+.sf-schedule p{font-size:clamp(16px,6.6cqw,3.5cqh)}
+}
+@media(max-aspect-ratio:7/10) and (max-height:700px){
+.sf-schedule section{height:22%;top:39%}
+.sf-schedule p{top:54%}
 }

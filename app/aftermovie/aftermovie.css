@@ -25,8 +25,10 @@ body:has(.sf-cinema) .sf-shell > .topbar .topnav { justify-content:center; }
 @media(hover:hover){.sf-cinema nav button:hover{filter:drop-shadow(0 0 11px #ffc654be) brightness(1.12);transform:translateY(-4%) scale(1.035)}}
 @media(max-aspect-ratio:1/1){
 .sf-cinema{--x:18.1%;--w:63.5%;--y:33.25%;--h:17.55%;--floor:63.5%}
-.sf-cinema #stage{width:max(100vw,52.75dvh);aspect-ratio:911/1727}
-.sf-cinema nav{gap:3%}.sf-cinema nav button{width:42%}
+.sf-cinema #stage{left:0;top:0;transform:none;width:100%;height:100%;aspect-ratio:auto}
+.sf-cinema #scene{object-fit:fill}
+.sf-cinema nav{gap:3%}.sf-cinema nav button{width:42%;min-height:44px;display:grid;place-items:center}
+.sf-cinema nav button img{width:100%;max-height:100%;object-fit:contain}
 }
 @media(prefers-reduced-motion:no-preference){
 .sf-cinema nav button img{animation:sfCinemaArrive .62s ease-out backwards}.sf-cinema nav button+button img{animation-delay:.09s}
