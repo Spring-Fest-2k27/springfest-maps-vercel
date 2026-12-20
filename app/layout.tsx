@@ -1110,7 +1110,7 @@ body:has(.sf-home) { overflow:hidden; }
 /* ---------- TOP BAR ---------- */
 .sf-shell .topbar {
   position:absolute; top:0; left:0; right:0; z-index:5;
-  display:flex; align-items:center; justify-content:space-between; gap:24px; padding:14px 34px;
+  display:flex; align-items:center; justify-content:space-between; gap:24px; padding:14px 34px; height:84px;
   background:linear-gradient(to bottom, rgba(12,0,0,.78), rgba(12,0,0,0));
 }
 .sf-shell .topbar.no-brands .topnav, .sf-shell .topbar.no-brands .nav-toggle { margin-left:auto; }
@@ -1389,7 +1389,7 @@ body:has(.sf-home) { overflow:hidden; }
       radial-gradient(ellipse 120% 40% at 50% 100%, rgba(181,27,28,.55), transparent 100%),
       linear-gradient(180deg, #1a0000 0%, #4b0300 42%, #2a0000 100%); }
   .sf-home .bg-video { width:100%; height:100%; height:100lvh; object-position:50% 50%; }
-  .sf-shell .topbar { padding:calc(10px + env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 10px max(14px, env(safe-area-inset-left)); }
+  .sf-shell .topbar { height:calc(76px + env(safe-area-inset-top)); padding:calc(10px + env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 10px max(14px, env(safe-area-inset-left)); }
   .sf-shell .brand { width:44px; }
   .sf-home .hero-mark, .sf-home .divider, .sf-home .bottom-area { position:static; transform:none; }
   .sf-home .hero-mark { width:min(82vw,440px); min-width:0; margin-top:auto; }
@@ -1409,7 +1409,7 @@ body:has(.sf-home) { overflow:hidden; }
 @media (max-width:760px) and (orientation:portrait) { .sf-home .hero-mark { width:min(64vw,380px); } }
 @media (max-height:500px) and (max-width:1180px) {
   .sf-home .main-panel { padding-top:calc(58px + env(safe-area-inset-top)); padding-bottom:calc(8px + env(safe-area-inset-bottom)); }
-  .sf-shell .topbar { padding-top:calc(6px + env(safe-area-inset-top)); padding-bottom:6px; }
+  .sf-shell .topbar { height:calc(68px + env(safe-area-inset-top)); padding-top:calc(6px + env(safe-area-inset-top)); padding-bottom:6px; }
   .sf-shell .brand { width:36px; }
   .sf-home .hero-mark { width:auto; }
   .sf-home .hero-mark img { width:auto; max-width:60vw; height:36svh; max-height:none; margin:0 auto; }

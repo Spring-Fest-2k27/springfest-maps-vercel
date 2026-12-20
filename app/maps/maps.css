@@ -425,7 +425,7 @@ body:has(> main > .maps-shell) > main, body:has(> main > .admin-shell) > main { 
 @media (max-width: 800px) {
   .sf-page:has(.maps-shell) .sf-content { padding-top: 0; }
   .sf-shell:has(.maps-shell) .topbar {
-    height: calc(48px + env(safe-area-inset-top));
+    height: calc(84px + env(safe-area-inset-top));
     padding: env(safe-area-inset-top) max(12px, env(safe-area-inset-right)) 0 0;
     background: transparent;
     pointer-events: none;
@@ -453,4 +453,11 @@ body:has(> main > .maps-shell) > main, body:has(> main > .admin-shell) > main { 
     height: clamp(380px, 68dvh, 680px);
     min-height: 380px;
   }
+}
+
+@media (max-width: 760px) {
+  .sf-shell:has(.maps-shell) .topbar { height: calc(76px + env(safe-area-inset-top)); }
+}
+@media (max-height: 500px) and (max-width: 1180px) {
+  .sf-shell:has(.maps-shell) .topbar { height: calc(68px + env(safe-area-inset-top)); }
 }
