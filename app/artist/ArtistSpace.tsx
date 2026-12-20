@@ -61,7 +61,7 @@ export default function ArtistSpace({ lineup = defaultLineup }: { lineup?: Artis
   return (
     <section className="sf-artist-wall" aria-labelledby={id + "-title"}>
       <div className="sf-wall-stage">
-        <h1 id={id + "-title"} className="sf-wall-title">Spring Fest Artists</h1>
+        <h1 id={id + "-title"} className="sf-wall-title"><span>Spring Fest</span>{" "}<strong>Artists</strong></h1>
         <div className="sf-wall-tabs" role="tablist" aria-label="Festival days">
           {artists.map((_, index) => (
             <button type="button" role="tab" key={index} className="sf-wall-tab"
