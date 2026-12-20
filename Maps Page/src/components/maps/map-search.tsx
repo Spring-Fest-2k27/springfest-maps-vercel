@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useMapsStore } from "@maps/stores/maps-store";
 import { sampleEvents } from "@maps/features/timeline/sample-events";
 
-type Result = { id: string; label: string; type: "Event" | "Venue" | "Building" | "Other"; subtitle?: string; point?: [number, number] };
+type Result = { id: string; label: string; type: "Event" | "Venue" | "Building" | "Other"; subtitle?: string; point?: [number, number]; venueId?: string };
 function focusMap(point?: [number, number]) { if (point) window.dispatchEvent(new CustomEvent("sf-map-focus", { detail: point })); }
 function featurePoint(feature: Record<string, unknown>): [number, number] | undefined { const geometry = feature.geometry as { type?: string; coordinates?: unknown } | undefined; if (!geometry?.coordinates) return undefined; if (geometry.type === "Point") return geometry.coordinates as [number, number]; let value: unknown = geometry.coordinates; while (Array.isArray(value) && Array.isArray(value[0])) value = value[0]; return Array.isArray(value) ? [Number(value[0]), Number(value[1])] : undefined; }
 
@@ -40,14 +40,18 @@ export function MapSearch() {
         if (seen.has(id) || ![properties.name, ...(Array.isArray(properties.venue_names) ? properties.venue_names : []), ...(Array.isArray(properties.search_terms) ? properties.search_terms : [])].some((term) => String(term ?? "").toLowerCase().includes(trimmed))) continue;
         seen.add(id);
         const venueName = Array.isArray(properties.venue_names) ? properties.venue_names.find((name) => String(name).toLowerCase().includes(trimmed)) : null;
-        next.push({ id, label: String(venueName ?? properties.name), type: properties.mapLayer === "buildings" || properties.rendering_category === "building" ? "Building" : "Other", subtitle: venueName && venueName !== properties.name ? `Inside ${properties.name}` : String(properties.buildingKind ?? properties.rendering_category ?? properties.mapLayer ?? "Campus landmark"), point: featurePoint(item) });
+        const venueNames = Array.isArray(properties.venue_names) ? properties.venue_names.map(String) : [];
+        const venueIds = Array.isArray(properties.venue_ids) ? properties.venue_ids.map(String) : [];
+        const matchedIndex = venueNames.findIndex((name) => name.toLowerCase().includes(trimmed));
+        const venueId = matchedIndex >= 0 ? venueIds[matchedIndex] : properties.venue_id ? String(properties.venue_id) : undefined;
+        next.push({ id, venueId, label: String(venueName ?? properties.name), type: properties.mapLayer === "buildings" || properties.rendering_category === "building" ? "Building" : "Other", subtitle: venueName && venueName !== properties.name ? `Inside ${properties.name}` : String(properties.buildingKind ?? properties.rendering_category ?? properties.mapLayer ?? "Campus landmark"), point: featurePoint(item) });
         if (seen.size >= 8) break;
       }
       setResults(next); setLoading(false);
     }, 300);
     return () => { active = false; window.clearTimeout(timer); };
   }, [query, source]);
-  function choose(result: Result) { setDismissed(true); setQuery(result.label); focusMap(result.point); if (result.type === "Event") setEvent(result.id); else if (result.type === "Venue") setVenue(result.id); else setFeature({ id: result.id, name: result.label, layer: result.type === "Building" ? "building" : "campus feature", category: result.subtitle, verificationStatus: "source_imported", center: result.point }); }
+  function choose(result: Result) { setDismissed(true); setQuery(result.label); focusMap(result.point); if (result.type === "Event") setEvent(result.id); else if (result.type === "Venue" || result.venueId) setVenue(result.venueId ?? result.id); else setFeature({ id: result.id, name: result.label, layer: result.type === "Building" ? "building" : "campus feature", category: result.subtitle, verificationStatus: "source_imported", center: result.point }); }
   const groups = ["Event", "Venue", "Building", "Other"] as const;
 
   return <div className="search-wrap">
