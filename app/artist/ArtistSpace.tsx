@@ -59,62 +59,42 @@ export default function ArtistSpace({ lineup = defaultLineup }: { lineup?: Artis
   }
 
   return (
-    <section className="sf-lineup" data-sf-artists="" aria-labelledby={id + "-title"}>
-      <div className="sf-scenery" aria-hidden="true">
-        {/* Decorative artwork supplied with the artist page. */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="sf-dragon" src="/artist-assets/courtyard-dragon.webp" alt="" width={1024} height={1536} />
-      </div>
-      <div className="sf-embers" aria-hidden="true">
-        {Array.from({ length: 16 }, (_, index) => <i key={index} />)}
-      </div>
-      <div className="sf-lineup-content">
-        <header className="sf-lineup-intro">
-          <div className="sf-intro-copy">
-            <p className="sf-theme"><span aria-hidden="true" /> Crimson Coruscation <span aria-hidden="true" /></p>
-            <h1 id={id + "-title"}>Meet the Artists</h1>
-            <p className="sf-lineup-description">Three nights of live music at Spring Fest 2027.</p>
-          </div>
-        </header>
-        <div className="sf-lineup-stage">
-          <div className="sf-days" role="tablist" aria-label="Festival days">
-            {artists.map((_, index) => (
-              <button className="sf-day" type="button" role="tab" key={index}
-                id={id + "-day-" + index} aria-controls={id + "-artist-" + index}
-                aria-selected={selectedDay === index} tabIndex={selectedDay === index ? 0 : -1}
-                ref={(button) => { tabs.current[index] = button; }}
-                onClick={() => setSelectedDay(index)} onKeyDown={(event) => handleTabKey(event, index)}>
-                <span className="sf-lantern" aria-hidden="true"><span className="sf-lantern-paper"><span /></span></span>
-                <span className="sf-day-label">Day {index + 1}</span>
-              </button>
-            ))}
-          </div>
-          <div className="sf-panels">
-            {artists.map((artist, index) => (
-              <article className={`sf-panel sf-panel-${nights[index].toLowerCase()}`} key={index}
-                id={id + "-artist-" + index} role="tabpanel" aria-labelledby={id + "-day-" + index}
-                tabIndex={0} hidden={selectedDay !== index}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img className="sf-panel-art" src={artist.poster} alt={artist.alt} width={1672} height={941}
-                  decoding="async" />
-                <div className="sf-panel-shading" aria-hidden="true" />
-                <div className="sf-panel-copy">
-                  <p className="sf-night">Night {nights[index]}</p>
-                  <h2>{artist.name || <>Artist to be<br /> <em>announced</em></>}</h2>
-                  {artist.teaser && <button className="sf-play" type="button"
-                    onClick={(event) => openVideo(artist.teaser!, event.currentTarget)}>Watch teaser</button>}
-                </div>
-                {artist.poster === defaultLineup[index].poster && <span className="sf-art-credit">Preview artwork</span>}
-                <div className="sf-frame" aria-hidden="true"><i /><i /><i /><i /></div>
-              </article>
-            ))}
-          </div>
+    <section className="sf-artist-wall" aria-labelledby={id + "-title"}>
+      <div className="sf-wall-stage">
+        <h1 id={id + "-title"} className="sf-wall-title">Spring Fest Artists</h1>
+        <div className="sf-wall-tabs" role="tablist" aria-label="Festival days">
+          {artists.map((_, index) => (
+            <button type="button" role="tab" key={index} className="sf-wall-tab"
+              id={id + "-day-" + index} aria-controls={id + "-artist-" + index}
+              aria-selected={selectedDay === index} tabIndex={selectedDay === index ? 0 : -1}
+              ref={(button) => { tabs.current[index] = button; }}
+              onClick={() => setSelectedDay(index)} onKeyDown={(event) => handleTabKey(event, index)}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`/artist-assets/wall-demo-day-${index + 1}.webp`} alt={`Day ${index + 1}`} />
+            </button>
+          ))}
         </div>
-        <dialog className="sf-video-dialog" ref={dialog} onClose={closeVideo} aria-label="Artist video">
-          <button className="sf-video-close" type="button" onClick={() => dialog.current?.close()}>Close video</button>
-          <video ref={video} controls playsInline preload="none" />
-        </dialog>
+        <div className="sf-wall-panels">
+          {artists.map((artist, index) => (
+            <article className="sf-wall-panel" key={index} id={id + "-artist-" + index}
+              role="tabpanel" aria-labelledby={id + "-day-" + index} tabIndex={0} hidden={selectedDay !== index}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img className="sf-wall-poster" src={artist.poster} alt={artist.alt} />
+              <div className="sf-wall-poster-shade" aria-hidden="true" />
+              <div className="sf-wall-copy">
+                <p>Night {nights[index]}</p>
+                <h2>{artist.name || <>Artist to be<br /><em>announced</em></>}</h2>
+                {artist.teaser && <button className="sf-wall-play" type="button"
+                  onClick={(event) => openVideo(artist.teaser!, event.currentTarget)}>Watch teaser</button>}
+              </div>
+            </article>
+          ))}
+        </div>
       </div>
+      <dialog className="sf-video-dialog" ref={dialog} onClose={closeVideo} aria-label="Artist video">
+        <button className="sf-video-close" type="button" onClick={() => dialog.current?.close()}>Close video</button>
+        <video ref={video} controls playsInline preload="none" />
+      </dialog>
     </section>
   );
 }
