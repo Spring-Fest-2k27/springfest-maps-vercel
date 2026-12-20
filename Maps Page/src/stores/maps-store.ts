@@ -14,6 +14,7 @@ type MapsState = {
   timelineMinutes: number;
   timelineDate: string | null;
   timelineMode: "live" | "explore";
+  scheduleSource: "sample" | "official";
   timelineCursor: string | null;
   playbackSpeed: number;
   isTimelinePlaying: boolean;
@@ -31,6 +32,7 @@ type MapsState = {
   setTimelineMinutes: (minutes: number) => void;
   setTimelineDate: (date: string | null) => void;
   setTimelineMode: (mode: "live" | "explore") => void;
+  setScheduleSource: (source: "sample" | "official") => void;
   setTimelineCursor: (cursor: string | null) => void;
   setPlaybackSpeed: (speed: number) => void;
   toggleTimeline: () => void;
@@ -48,9 +50,10 @@ export const useMapsStore = create<MapsState>((set) => ({
   activeCategories: [],
   statusFilters: [],
   searchQuery: "",
-  timelineMinutes: 18 * 60 + 10,
+  timelineMinutes: 9 * 60,
   timelineDate: null,
-  timelineMode: "live",
+  timelineMode: "explore",
+  scheduleSource: "sample",
   timelineCursor: null,
   playbackSpeed: 1,
   isTimelinePlaying: false,
@@ -68,6 +71,7 @@ export const useMapsStore = create<MapsState>((set) => ({
   setTimelineMinutes: (minutes) => set({ timelineMinutes: minutes, isTimelinePlaying: false }),
   setTimelineDate: (date) => set({ timelineDate: date }),
   setTimelineMode: (mode) => set({ timelineMode: mode }),
+  setScheduleSource: (source) => set({ scheduleSource: source, selectedEventId: null, selectedVenueId: null, isTimelinePlaying: false }),
   setTimelineCursor: (cursor) => set({ timelineCursor: cursor }),
   setPlaybackSpeed: (speed) => set({ playbackSpeed: speed }),
   toggleTimeline: () => set((state) => ({ isTimelinePlaying: !state.isTimelinePlaying })),

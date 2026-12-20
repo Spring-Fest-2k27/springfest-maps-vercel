@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { AttributionControl, Map as MapLibreMap, setWorkerCount, setWorkerUrl } from "maplibre-gl";
 import { useMapsStore } from "@maps/stores/maps-store";
 import { addLandmarkMiniatures } from "./landmark-miniatures";
+import { sampleEvents } from "@maps/features/timeline/sample-events";
+import { dateKey, statusAt, type TimelineEvent } from "@maps/features/timeline/timeline-utils";
 
 const CAMPUS_CENTER: [number, number] = [87.30986, 22.3189];
 const EXPLORATION_PITCH = 55;
@@ -17,7 +19,9 @@ export function MapCanvas() {
   const eventFeatures = useRef<EventCollection | null>(null);
   const landmarkFeatures = useRef<Array<{ id: string; geometry: { type: string; coordinates: number[][][] | number[][][][] } }>>([]);
   const [mapError, setMapError] = useState<string | null>(null);
-  const [hasDemoData, setHasDemoData] = useState(false);
+  const [mapReady, setMapReady] = useState(false);
+  const [events, setEvents] = useState<TimelineEvent[]>([]);
+  const scheduleSource = useMapsStore((state) => state.scheduleSource);
   const setFeature = useMapsStore((state) => state.setSelectedMapFeature);
   const setEvent = useMapsStore((state) => state.setSelectedEvent);
   const setVenue = useMapsStore((state) => state.setSelectedVenue);
@@ -70,19 +74,15 @@ export function MapCanvas() {
         } else throw new Error("Festival landmark cache is unavailable. Run npm run geo:landmarks.");
         map.addSource("active-route", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
         map.addLayer({ id: "active-route-line", type: "line", source: "active-route", paint: { "line-color": "#b5263d", "line-width": 5, "line-opacity": 0.9, "line-gap-width": 1 } });
-        try {
-          const eventResponse = await fetch("/api/events?limit=100");
-          if (eventResponse.ok) {
-            const eventData = await eventResponse.json();
-            setHasDemoData((eventData.items ?? []).some((item: { title: string }) => item.title.startsWith("DEMO ·")));
-            const features = (eventData.items ?? []).filter((item: { representativePoint?: { coordinates?: [number, number] } | null }) => item.representativePoint?.coordinates).map((item: { id: string; title: string; category: string; status: string; startsAt: string; endsAt: string; venueName: string; representativePoint: { coordinates: [number, number] } }) => ({ type: "Feature" as const, id: item.id, properties: { title: item.title, category: item.category, status: item.status, startsAt: item.startsAt, endsAt: item.endsAt, venueName: item.venueName }, geometry: { type: "Point" as const, coordinates: item.representativePoint.coordinates } }));
-            eventFeatures.current = { type: "FeatureCollection", features };
-            markLiveLandmarks(map, landmarkFeatures.current, eventFeatures.current, timelineCursor);
-            map.addSource("event-markers", { type: "geojson", data: filterEventFeatures(eventFeatures.current, timelineCursor, activeCategories, statusFilters), cluster: true, clusterMaxZoom: 14, clusterRadius: 46 });
-            addEventLayers(map);
-            map.on("click", "event-circles", (event) => { const feature = event.features?.[0]; if (!feature) return; setEvent(String(feature.id)); const activeMap = mapRef.current; activeMap?.flyTo({ center: event.lngLat, zoom: Math.max(activeMap.getZoom(), 16), speed: 0.8 }); });
-          }
-        } catch { /* The map remains usable when the event database is unavailable. */ }
+        map.addSource("event-markers", { type: "geojson", data: { type: "FeatureCollection", features: [] }, cluster: true, clusterMaxZoom: 14, clusterRadius: 46 });
+        addEventLayers(map);
+        map.on("click", "event-circles", (event) => {
+          const feature = event.features?.[0];
+          if (!feature) return;
+          setEvent(String(feature.id));
+          mapRef.current?.flyTo({ center: event.lngLat, zoom: Math.max(mapRef.current.getZoom(), 16), speed: 0.8 });
+        });
+        setMapReady(true);
         map.on("click", ["important-buildings-extrusion", "landmark-miniatures", "buildings-fill", "campus-boundary-fill", "poi-circles"], (event) => {
           const feature = event.features?.[0];
           if (!feature) return;
@@ -118,16 +118,47 @@ export function MapCanvas() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [setFeature]);
 
-  useEffect(() => { const source = mapRef.current?.getSource("event-markers") as { setData?: (data: unknown) => void } | undefined; if (source && eventFeatures.current) source.setData?.(filterEventFeatures(eventFeatures.current, timelineCursor, activeCategories, statusFilters)); if (mapRef.current && eventFeatures.current) markLiveLandmarks(mapRef.current, landmarkFeatures.current, eventFeatures.current, timelineCursor); }, [timelineCursor, activeCategories, statusFilters]);
-  useEffect(() => { const source = mapRef.current?.getSource("active-route") as { setData?: (data: unknown) => void } | undefined; source?.setData?.(routeGeoJson ? { type: "FeatureCollection", features: [routeGeoJson] } : { type: "FeatureCollection", features: [] }); }, [routeGeoJson]);
-  useEffect(() => { const refresh = async () => { const response = await fetch("/api/events?limit=100"); if (!response.ok) return; const data = await response.json(); setHasDemoData((data.items ?? []).some((item: { title: string }) => item.title.startsWith("DEMO ·"))); const features = (data.items ?? []).filter((item: { representativePoint?: { coordinates?: [number, number] } | null }) => item.representativePoint?.coordinates).map((item: { id: string; title: string; category: string; status: string; startsAt: string; endsAt: string; venueName: string; representativePoint: { coordinates: [number, number] } }) => ({ type: "Feature" as const, id: item.id, properties: { title: item.title, category: item.category, status: item.status, startsAt: item.startsAt, endsAt: item.endsAt, venueName: item.venueName }, geometry: { type: "Point" as const, coordinates: item.representativePoint.coordinates } })); eventFeatures.current = { type: "FeatureCollection", features }; const map = mapRef.current; const source = map?.getSource("event-markers") as { setData?: (value: unknown) => void } | undefined; source?.setData?.(filterEventFeatures(eventFeatures.current, timelineCursor, activeCategories, statusFilters)); if (map) markLiveLandmarks(map, landmarkFeatures.current, eventFeatures.current, timelineCursor); }; const source = typeof window !== "undefined" && "EventSource" in window ? new EventSource("/api/events/stream") : null; source?.addEventListener("event.updated", refresh); return () => source?.close(); }, [timelineCursor, activeCategories, statusFilters]);
+  useEffect(() => {
+    if (scheduleSource === "sample") { setEvents(sampleEvents); return; }
+    let active = true;
+    const refresh = () => fetch("/api/events?limit=100").then((response) => response.ok ? response.json() : { items: [] })
+      .then((data) => { if (active) setEvents(data.items ?? []); })
+      .catch(() => { if (active) setEvents([]); });
+    refresh();
+    const stream = "EventSource" in window ? new EventSource("/api/events/stream") : null;
+    stream?.addEventListener("event.updated", refresh);
+    const timer = window.setInterval(refresh, 60_000);
+    return () => { active = false; stream?.close(); window.clearInterval(timer); };
+  }, [scheduleSource]);
 
-  return <section className="map-canvas" aria-label="IIT Kharagpur OpenStreetMap campus map"><div ref={container} className="maplibre-container" />{mapError && <div className="map-error" role="alert">{mapError}</div>}{hasDemoData && <div className="demo-map-notice">DEMO PROGRAM · NOT OFFICIAL EVENT TIMES</div>}<div className="map-stamp"><span>SPRING FEST CAMPUS</span><b>OSM DATA · PENDING CAMPUS REVIEW</b></div><div className="map-data-legend"><span><i className="legend-building" />Landmarks</span><span><i className="legend-road" />Roads</span><span><i className="legend-water" />Water</span><span><i className="legend-green" />Green space</span></div></section>;
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+    eventFeatures.current = { type: "FeatureCollection", features: events.flatMap((event) => {
+      const point = event.representativePoint?.coordinates;
+      return point ? [{ type: "Feature" as const, id: event.id, properties: { title: event.title, category: event.category, status: event.status, startsAt: event.startsAt, endsAt: event.endsAt, venueName: event.venueName }, geometry: { type: "Point" as const, coordinates: point } }] : [];
+    }) };
+    const source = map.getSource("event-markers") as { setData?: (data: unknown) => void } | undefined;
+    source?.setData?.(filterEventFeatures(eventFeatures.current, timelineCursor, activeCategories, statusFilters));
+    markLiveLandmarks(map, landmarkFeatures.current, eventFeatures.current, timelineCursor);
+  }, [mapReady, events, timelineCursor, activeCategories, statusFilters]);
+  useEffect(() => { const source = mapRef.current?.getSource("active-route") as { setData?: (data: unknown) => void } | undefined; source?.setData?.(routeGeoJson ? { type: "FeatureCollection", features: [routeGeoJson] } : { type: "FeatureCollection", features: [] }); }, [routeGeoJson]);
+  return <section className="map-canvas" aria-label="IIT Kharagpur OpenStreetMap campus map"><div ref={container} className="maplibre-container" />{mapError && <div className="map-error" role="alert">{mapError}</div>}{scheduleSource === "sample" && <div className="demo-map-notice">SAMPLE PROGRAMME · NOT OFFICIAL EVENT TIMES</div>}<div className="map-stamp"><span>SPRING FEST CAMPUS</span><b>OSM DATA · PENDING CAMPUS REVIEW</b></div><div className="map-data-legend"><span><i className="legend-building" />Landmarks</span><span><i className="legend-road" />Roads</span><span><i className="legend-water" />Water</span><span><i className="legend-green" />Green space</span></div></section>;
 }
 
 function filterEventFeatures(collection: EventCollection, cursor: string | null, categories: string[] = [], statuses: string[] = []) {
-  const time = cursor ? new Date(cursor).getTime() : null;
-  return { ...collection, features: collection.features.filter((feature) => { const status = String(feature.properties.status); const category = String(feature.properties.category); const statusMatch = statuses.length === 0 || statuses.includes(status.toLowerCase()) || (statuses.includes("starting-soon") && status === "UPCOMING"); return (categories.length === 0 || categories.includes(category)) && statusMatch && (time === null || status === "CANCELLED" || new Date(String(feature.properties.endsAt)).getTime() > time); }) };
+  const at = cursor ? new Date(cursor) : new Date();
+  const day = dateKey(at);
+  return { ...collection, features: collection.features.flatMap((feature) => {
+    const properties = feature.properties;
+    const start = String(properties.startsAt), end = String(properties.endsAt);
+    const status = statusAt({ id: feature.id, title: String(properties.title), description: "", venueId: "", venueName: String(properties.venueName), category: String(properties.category), startsAt: start, endsAt: end, status: String(properties.status) as TimelineEvent["status"] }, at);
+    const categoryMatch = !categories.length || categories.includes(String(properties.category));
+    const soon = new Date(start).getTime() - at.getTime();
+    const statusMatch = statuses.length ? statuses.includes(status.toLowerCase()) || (statuses.includes("starting-soon") && soon > 0 && soon <= 30 * 60_000) : status !== "COMPLETED";
+    const sameDay = dateKey(start) === day || (new Date(start) <= at && new Date(end) > at);
+    return categoryMatch && statusMatch && sameDay ? [{ ...feature, properties: { ...properties, status } }] : [];
+  }) };
 }
 
 function addLayers(map: MapLibreMap) {

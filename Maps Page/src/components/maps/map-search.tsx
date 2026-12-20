@@ -1,12 +1,14 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useMapsStore } from "@maps/stores/maps-store";
+import { sampleEvents } from "@maps/features/timeline/sample-events";
 
 type Result = { id: string; label: string; type: "Event" | "Venue" | "Building" | "Other"; subtitle?: string; point?: [number, number] };
 function focusMap(point?: [number, number]) { if (point) window.dispatchEvent(new CustomEvent("sf-map-focus", { detail: point })); }
 function featurePoint(feature: Record<string, unknown>): [number, number] | undefined { const geometry = feature.geometry as { type?: string; coordinates?: unknown } | undefined; if (!geometry?.coordinates) return undefined; if (geometry.type === "Point") return geometry.coordinates as [number, number]; let value: unknown = geometry.coordinates; while (Array.isArray(value) && Array.isArray(value[0])) value = value[0]; return Array.isArray(value) ? [Number(value[0]), Number(value[1])] : undefined; }
 
 export function MapSearch() {
+  const source = useMapsStore((s) => s.scheduleSource);
   const query = useMapsStore((state) => state.searchQuery);
   const setQuery = useMapsStore((state) => state.setSearchQuery);
   const setEvent = useMapsStore((state) => state.setSelectedEvent);
@@ -21,7 +23,7 @@ export function MapSearch() {
     const timer = window.setTimeout(async () => {
       setLoading(true); setSearched(true);
       const [events, venues, campus, landmarks] = await Promise.allSettled([
-        fetch(`/api/events/search?q=${encodeURIComponent(trimmed)}&limit=5`).then((r) => r.ok ? r.json() : { items: [] }),
+        source === "sample" ? Promise.resolve({ items: sampleEvents.filter((event) => `${event.title} ${event.venueName} ${event.categoryName}`.toLowerCase().includes(trimmed)).slice(0, 5) }) : fetch(`/api/events/search?q=${encodeURIComponent(trimmed)}&limit=5`).then((r) => r.ok ? r.json() : { items: [] }),
         fetch(`/api/venues?q=${encodeURIComponent(trimmed)}&limit=5`).then((r) => r.ok ? r.json() : { items: [] }),
         fetch("/data/iitkgp-campus-styled.geojson").then((r) => r.ok ? r.json() : { features: [] }),
         fetch("/data/festival-landmarks.geojson").then((r) => r.ok ? r.json() : { features: [] }),
@@ -44,7 +46,7 @@ export function MapSearch() {
       setResults(next); setLoading(false);
     }, 300);
     return () => { active = false; window.clearTimeout(timer); };
-  }, [query]);
+  }, [query, source]);
   function choose(result: Result) { setDismissed(true); setQuery(result.label); focusMap(result.point); if (result.type === "Event") setEvent(result.id); else if (result.type === "Venue") setVenue(result.id); else setFeature({ id: result.id, name: result.label, layer: result.type === "Building" ? "building" : "campus feature", category: result.subtitle, verificationStatus: "source_imported", center: result.point }); }
   const groups = ["Event", "Venue", "Building", "Other"] as const;
 
