@@ -33,6 +33,7 @@ export function MapCanvas() {
   // Map initialization is intentionally one-time; source updates are handled below.
   useEffect(() => {
     let disposed = false;
+    let pickingOrigin = false;
     let map: MapLibreMap | null = null;
     async function initialize() {
       if (disposed || !container.current) return;
@@ -109,10 +110,14 @@ export function MapCanvas() {
         addEventLayers(map);
         map.on("click", (event) => {
           if (!map) return;
-          const priority = ["festival-venue-area-fill", "festival-marker-circles", "festival-area-fill", "event-circles", "important-buildings-extrusion", "landmark-miniatures", "buildings-fill", "poi-circles", "campus-boundary-fill"];
+          if (pickingOrigin) {
+            window.dispatchEvent(new CustomEvent("sf-origin-picked", { detail: [event.lngLat.lng, event.lngLat.lat] }));
+            return;
+          }
+          const priority = ["festival-venue-area-fill", "festival-marker-circles", "festival-area-fill", "event-circles", "important-buildings-extrusion", "landmark-miniatures", "buildings-fill", "poi-circles"];
           const layers = priority.filter((layer) => map!.getLayer(layer));
           const rendered = map.queryRenderedFeatures(event.point, { layers });
-          const feature = priority.map((layer) => rendered.find((item) => item.layer.id === layer)).find(Boolean);
+          const feature = priority.map((layer) => rendered.find((item) => item.layer.id === layer && (layer !== "buildings-fill" || Boolean(item.properties?.name)))).find(Boolean);
           if (!feature) return;
           if (feature.layer.id === "event-circles") setEvent(String(feature.id));
           else {
@@ -139,8 +144,10 @@ export function MapCanvas() {
     const handleControl = (event: Event) => { const action = (event as CustomEvent<string>).detail; if (!mapRef.current) return; if (action === "zoom-in") mapRef.current.zoomIn(); if (action === "zoom-out") mapRef.current.zoomOut(); if (action === "reset") mapRef.current.fitBounds([[87.285, 22.285], [87.345, 22.345]], { padding: 90, pitch: EXPLORATION_PITCH, bearing: -25 }); if (action === "toggle-pitch") mapRef.current.easeTo({ pitch: mapRef.current.getPitch() > 20 ? 0 : EXPLORATION_PITCH, bearing: mapRef.current.getPitch() > 20 ? 0 : -25, duration: 650 }); };
     const handleFocus = (event: Event) => { const center = (event as CustomEvent<[number, number]>).detail; if (Array.isArray(center)) mapRef.current?.flyTo({ center, zoom: 16, speed: 0.8 }); };
     window.addEventListener("sf-map-control", handleControl);
+    const handlePicking = (event: Event) => { pickingOrigin = Boolean((event as CustomEvent<boolean>).detail); if (mapRef.current) mapRef.current.getCanvas().style.cursor = pickingOrigin ? "crosshair" : ""; };
+    window.addEventListener("sf-pick-origin", handlePicking);
     window.addEventListener("sf-map-focus", handleFocus);
-    return () => { disposed = true; window.removeEventListener("sf-map-control", handleControl); window.removeEventListener("sf-map-focus", handleFocus); map?.remove(); mapRef.current = null; };
+    return () => { disposed = true; window.removeEventListener("sf-pick-origin", handlePicking); window.removeEventListener("sf-map-control", handleControl); window.removeEventListener("sf-map-focus", handleFocus); map?.remove(); mapRef.current = null; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [setFeature]);
 
