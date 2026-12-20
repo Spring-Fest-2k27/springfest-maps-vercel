@@ -177,6 +177,20 @@ for (const [id, name, style, color, estimatedHeight] of [
   const h = height(building, estimatedHeight);
   chosen.set(id, { type: "Feature", id, properties: { name, venue_names: related.map((item) => item.name), venue_keys: related.map((item) => item.key), search_terms: related.flatMap((item) => [item.name, ...item.aliases]), venue_ids: related.map((item) => backend.find((venue) => normalize(venue.name) === normalize(item.name))?.id).filter(Boolean).map(String), venue_id: null, important: true, render_height: h.value, render_color: color, architecture_style: style, rendering_category: "building", resolution_method: "shared_parent_building", height_source: h.source, source_provenance: "OpenStreetMap", verification_status: "source_imported_requires_review", source_feature_id: id }, geometry: clone(building.geometry) });
 }
+// A reviewed subarea remains independently clickable and also appears in its parent building list.
+for (const landmark of landmarks) {
+  if (!landmark.parentOsm) continue;
+  const parent = chosen.get(landmark.parentOsm);
+  const area = [...chosen.values()].find((feature) => feature.properties.rendering_category === "venue-area" && feature.properties.venue_keys?.includes(landmark.key));
+  if (!parent || !area || parent === area) continue;
+  for (const id of area.properties.venue_ids) {
+    if (parent.properties.venue_ids.includes(id)) continue;
+    parent.properties.venue_ids.push(id);
+    parent.properties.venue_names.push(landmark.name);
+    parent.properties.venue_keys.push(landmark.key);
+    parent.properties.search_terms.push(landmark.name, ...landmark.aliases);
+  }
+}
 for (const feature of data.features) {
   if (feature.properties.mapLayer !== "buildings") continue;
   const selected = chosen.get(feature.id);
