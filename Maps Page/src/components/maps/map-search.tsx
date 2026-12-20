@@ -22,20 +22,24 @@ export function MapSearch() {
     let active = true;
     const timer = window.setTimeout(async () => {
       setLoading(true); setSearched(true);
-      const [events, venues, campus, landmarks] = await Promise.allSettled([
+      const [events, venues, campus, landmarks, names] = await Promise.allSettled([
         source === "sample" ? Promise.resolve({ items: sampleEvents.filter((event) => `${event.title} ${event.venueName}`.toLowerCase().includes(trimmed)).slice(0, 5) }) : fetch(`/api/events/search?q=${encodeURIComponent(trimmed)}&limit=5`).then((r) => r.ok ? r.json() : { items: [] }),
         fetch(`/api/venues?q=${encodeURIComponent(trimmed)}&limit=5`).then((r) => r.ok ? r.json() : { items: [] }),
         fetch("/data/iitkgp-campus-styled.geojson").then((r) => r.ok ? r.json() : { features: [] }),
         fetch("/data/festival-landmarks.geojson").then((r) => r.ok ? r.json() : { features: [] }),
+        fetch("/api/map/feature-names").then((r) => r.ok ? r.json() : { items: [] }),
       ]);
       if (!active) return;
       const next: Result[] = [];
       if (events.status === "fulfilled") for (const item of events.value.items ?? []) next.push({ id: String(item.id), label: item.title, type: "Event", subtitle: item.venueName, point: item.representativePoint?.coordinates });
       if (venues.status === "fulfilled") for (const item of venues.value.items ?? []) next.push({ id: String(item.id), label: item.name, type: "Venue", subtitle: item.category, point: item.representative_point?.coordinates ?? item.representativePoint?.coordinates });
       const features = [...(landmarks.status === "fulfilled" ? landmarks.value.features ?? [] : []), ...(campus.status === "fulfilled" ? campus.value.features ?? [] : [])];
+      const savedNames = new Map<string, string>((names.status === "fulfilled" ? names.value.items ?? [] : []).map((item: { featureId: string; name: string }) => [item.featureId, item.name]));
       const seen = new Set<string>();
       for (const item of features) {
         const properties = item.properties as Record<string, unknown>;
+        const savedName = savedNames.get(String(item.id));
+        if (savedName) properties.name = savedName;
         const id = String(item.id ?? properties.osmId);
         if (seen.has(id) || ![properties.name, ...(Array.isArray(properties.venue_names) ? properties.venue_names : []), ...(Array.isArray(properties.search_terms) ? properties.search_terms : [])].some((term) => String(term ?? "").toLowerCase().includes(trimmed))) continue;
         seen.add(id);

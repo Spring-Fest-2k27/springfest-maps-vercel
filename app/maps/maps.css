@@ -396,3 +396,27 @@ body:has(> main > .maps-shell) > main, body:has(> main > .admin-shell) > main { 
 .maps-shell .origin-results button { display: block; width: 100%; text-align: left; padding: 8px; background: #302025; color: #f3e3cc; border: 1px solid #59463a; }
 .maps-shell:has(.route-panel) .context-panel { display: none; }
 .maps-shell .route-panel { max-height: min(80dvh, 560px); overflow-y: auto; }
+
+.maps-shell .venue-event-list button, .admin-shell .venue-event-list button {
+  background: #c9a45c;
+  border: 1px solid #e5bf76;
+  color: #211719;
+}
+.maps-shell .venue-event-list button small, .maps-shell .venue-event-list button em,
+.admin-shell .venue-event-list button small, .admin-shell .venue-event-list button em { color: #392715; }
+.maps-shell .venue-event-list button:hover { background: #e0b970; }
+.maps-shell .venue-event-list {
+  display: grid; gap: 8px; margin-top: 16px; max-height: 240px; overflow-y: auto;
+}
+.maps-shell .venue-event-list > strong { color: #d9a455; font: 600 12px ui-sans-serif,system-ui,sans-serif; }
+.maps-shell .venue-event-list button {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 8px; width: 100%; padding: 10px; text-align: left; cursor: pointer;
+}
+.maps-shell .venue-event-list button small { display: block; margin-top: 4px; font-size: 11px; }
+.maps-shell .venue-event-list button em { font: normal 10px ui-sans-serif,system-ui,sans-serif; }
+.maps-shell .named-campus-label {
+  border: 1px solid #d9a455; border-radius: 12px; background: #34221d;
+  color: #ffe2a4; padding: 4px 8px; font: 600 11px ui-sans-serif,system-ui,sans-serif;
+  white-space: nowrap; box-shadow: 0 2px 8px #140d10aa; cursor: pointer;
+}

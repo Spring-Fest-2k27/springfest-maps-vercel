@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AttributionControl, Map as MapLibreMap, setWorkerCount, setWorkerUrl } from "maplibre-gl";
+import { AttributionControl, Map as MapLibreMap, Marker, setWorkerCount, setWorkerUrl } from "maplibre-gl";
+import { featureCenter } from "@maps/features/venues/feature-point";
 import { useMapsStore } from "@maps/stores/maps-store";
 import { addLandmarkMiniatures } from "./landmark-miniatures";
 import { sampleEvents } from "@maps/features/timeline/sample-events";
@@ -34,6 +35,7 @@ export function MapCanvas() {
   useEffect(() => {
     let disposed = false;
     let pickingOrigin = false;
+    const namedMarkers: Marker[] = [];
     let map: MapLibreMap | null = null;
     async function initialize() {
       if (disposed || !container.current) return;
@@ -58,7 +60,21 @@ export function MapCanvas() {
         const response = await fetch("/data/iitkgp-campus-styled.geojson");
         if (!response.ok) throw new Error("Campus map data is unavailable. Run npm run geo:landmarks.");
         const data = await response.json();
+        const namesResponse = await fetch("/api/map/feature-names").catch(() => null);
+        const names = namesResponse?.ok ? (await namesResponse.json()).items as Array<{ featureId: string; name: string }> : [];
         if (disposed || !map) return;
+        const namesById = new Map(names.map(item => [item.featureId, item.name]));
+        for (const feature of data.features) {
+          const name = namesById.get(String(feature.id));
+          if (!name) continue;
+          feature.properties.name = name;
+          const center = featureCenter(feature.geometry);
+          if (!center) continue;
+          const label = document.createElement("button");
+          label.type = "button"; label.className = "named-campus-label"; label.textContent = name;
+          label.addEventListener("click", () => setFeature({ id: String(feature.id), name, layer: String(feature.properties.mapLayer ?? "campus feature"), verificationStatus: "admin named", center }));
+          namedMarkers.push(new Marker({ element: label }).setLngLat(center).addTo(map));
+        }
         map.addSource("iitkgp-campus", { type: "geojson", data });
         addLayers(map);
         const buildingOptions = new Map<string, Array<{ id: string; name: string }>>();
@@ -147,7 +163,7 @@ export function MapCanvas() {
     const handlePicking = (event: Event) => { pickingOrigin = Boolean((event as CustomEvent<boolean>).detail); if (mapRef.current) mapRef.current.getCanvas().style.cursor = pickingOrigin ? "crosshair" : ""; };
     window.addEventListener("sf-pick-origin", handlePicking);
     window.addEventListener("sf-map-focus", handleFocus);
-    return () => { disposed = true; window.removeEventListener("sf-pick-origin", handlePicking); window.removeEventListener("sf-map-control", handleControl); window.removeEventListener("sf-map-focus", handleFocus); map?.remove(); mapRef.current = null; };
+    return () => { disposed = true; namedMarkers.forEach(marker => marker.remove()); window.removeEventListener("sf-pick-origin", handlePicking); window.removeEventListener("sf-map-control", handleControl); window.removeEventListener("sf-map-focus", handleFocus); map?.remove(); mapRef.current = null; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [setFeature]);
 
