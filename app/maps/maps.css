@@ -177,7 +177,6 @@ body:has(> main > .maps-shell) > main, body:has(> main > .admin-shell) > main { 
     border-bottom: 1px solid rgba(201,164,92,.2);
     background: var(--sf-ink);
   }
-  .maps-shell .mobile-filter-bar .filter-row,
   .maps-shell .mobile-filter-bar .status-filter-row {
     display: flex;
     flex-wrap: nowrap;

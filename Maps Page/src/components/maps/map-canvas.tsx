@@ -6,7 +6,7 @@ import { useMapsStore } from "@maps/stores/maps-store";
 import { addLandmarkMiniatures } from "./landmark-miniatures";
 import { sampleEvents } from "@maps/features/timeline/sample-events";
 import { containsFourCorners, type Point, type PolygonGeometry } from "@maps/features/venues/containment";
-import { dateKey, statusAt, type TimelineEvent } from "@maps/features/timeline/timeline-utils";
+import { dateKey, matchesStatusFilter, statusAt, type TimelineEvent } from "@maps/features/timeline/timeline-utils";
 
 const CAMPUS_CENTER: [number, number] = [87.30986, 22.3189];
 const EXPLORATION_PITCH = 55;
@@ -27,7 +27,6 @@ export function MapCanvas() {
   const setEvent = useMapsStore((state) => state.setSelectedEvent);
   const setVenue = useMapsStore((state) => state.setSelectedVenue);
   const timelineCursor = useMapsStore((state) => state.timelineCursor);
-  const activeCategories = useMapsStore((state) => state.activeCategories);
   const statusFilters = useMapsStore((state) => state.statusFilters);
   const routeGeoJson = useMapsStore((state) => state.routeGeoJson);
 
@@ -166,25 +165,24 @@ export function MapCanvas() {
       return point ? [{ type: "Feature" as const, id: event.id, properties: { title: event.title, category: event.category, status: event.status, startsAt: event.startsAt, endsAt: event.endsAt, venueName: event.venueName }, geometry: { type: "Point" as const, coordinates: point } }] : [];
     }) };
     const source = map.getSource("event-markers") as { setData?: (data: unknown) => void } | undefined;
-    source?.setData?.(filterEventFeatures(eventFeatures.current, timelineCursor, activeCategories, statusFilters));
+    source?.setData?.(filterEventFeatures(eventFeatures.current, timelineCursor, statusFilters));
     markLiveLandmarks(map, landmarkFeatures.current, eventFeatures.current, timelineCursor);
-  }, [mapReady, events, timelineCursor, activeCategories, statusFilters]);
+  }, [mapReady, events, timelineCursor, statusFilters]);
   useEffect(() => { const source = mapRef.current?.getSource("active-route") as { setData?: (data: unknown) => void } | undefined; source?.setData?.(routeGeoJson ? { type: "FeatureCollection", features: [routeGeoJson] } : { type: "FeatureCollection", features: [] }); }, [routeGeoJson]);
   return <section className="map-canvas" aria-label="IIT Kharagpur OpenStreetMap campus map"><div ref={container} className="maplibre-container" />{mapError && <div className="map-error" role="alert">{mapError}</div>}{scheduleSource === "sample" && <div className="demo-map-notice">SAMPLE PROGRAMME · NOT OFFICIAL EVENT TIMES</div>}<div className="map-stamp"><span>SPRING FEST CAMPUS</span><b>OSM DATA · PENDING CAMPUS REVIEW</b></div><div className="map-data-legend"><span><i className="legend-building" />Landmarks</span><span><i className="legend-road" />Roads</span><span><i className="legend-water" />Water</span><span><i className="legend-green" />Green space</span></div></section>;
 }
 
-function filterEventFeatures(collection: EventCollection, cursor: string | null, categories: string[] = [], statuses: string[] = []) {
+function filterEventFeatures(collection: EventCollection, cursor: string | null, statuses: string[] = []) {
   const at = cursor ? new Date(cursor) : new Date();
   const day = dateKey(at);
   return { ...collection, features: collection.features.flatMap((feature) => {
     const properties = feature.properties;
     const start = String(properties.startsAt), end = String(properties.endsAt);
-    const status = statusAt({ id: feature.id, title: String(properties.title), description: "", venueId: "", venueName: String(properties.venueName), category: String(properties.category), startsAt: start, endsAt: end, status: String(properties.status) as TimelineEvent["status"] }, at);
-    const categoryMatch = !categories.length || categories.includes(String(properties.category));
-    const soon = new Date(start).getTime() - at.getTime();
-    const statusMatch = statuses.length ? statuses.includes(status.toLowerCase()) || (statuses.includes("starting-soon") && soon > 0 && soon <= 30 * 60_000) : status !== "COMPLETED";
+    const event: TimelineEvent = { id: feature.id, title: String(properties.title), description: "", venueId: "", venueName: String(properties.venueName), category: String(properties.category), startsAt: start, endsAt: end, status: String(properties.status) as TimelineEvent["status"] };
+    const status = statusAt(event, at);
+    const statusMatch = matchesStatusFilter(event, at, statuses);
     const sameDay = dateKey(start) === day || (new Date(start) <= at && new Date(end) > at);
-    return categoryMatch && statusMatch && sameDay ? [{ ...feature, properties: { ...properties, status } }] : [];
+    return statusMatch && sameDay ? [{ ...feature, properties: { ...properties, status } }] : [];
   }) };
 }
 

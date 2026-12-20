@@ -23,14 +23,14 @@ export function MapSearch() {
     const timer = window.setTimeout(async () => {
       setLoading(true); setSearched(true);
       const [events, venues, campus, landmarks] = await Promise.allSettled([
-        source === "sample" ? Promise.resolve({ items: sampleEvents.filter((event) => `${event.title} ${event.venueName} ${event.categoryName}`.toLowerCase().includes(trimmed)).slice(0, 5) }) : fetch(`/api/events/search?q=${encodeURIComponent(trimmed)}&limit=5`).then((r) => r.ok ? r.json() : { items: [] }),
+        source === "sample" ? Promise.resolve({ items: sampleEvents.filter((event) => `${event.title} ${event.venueName}`.toLowerCase().includes(trimmed)).slice(0, 5) }) : fetch(`/api/events/search?q=${encodeURIComponent(trimmed)}&limit=5`).then((r) => r.ok ? r.json() : { items: [] }),
         fetch(`/api/venues?q=${encodeURIComponent(trimmed)}&limit=5`).then((r) => r.ok ? r.json() : { items: [] }),
         fetch("/data/iitkgp-campus-styled.geojson").then((r) => r.ok ? r.json() : { features: [] }),
         fetch("/data/festival-landmarks.geojson").then((r) => r.ok ? r.json() : { features: [] }),
       ]);
       if (!active) return;
       const next: Result[] = [];
-      if (events.status === "fulfilled") for (const item of events.value.items ?? []) next.push({ id: String(item.id), label: item.title, type: "Event", subtitle: `${item.categoryName ?? item.category} · ${item.venueName}`, point: item.representativePoint?.coordinates });
+      if (events.status === "fulfilled") for (const item of events.value.items ?? []) next.push({ id: String(item.id), label: item.title, type: "Event", subtitle: item.venueName, point: item.representativePoint?.coordinates });
       if (venues.status === "fulfilled") for (const item of venues.value.items ?? []) next.push({ id: String(item.id), label: item.name, type: "Venue", subtitle: item.category, point: item.representative_point?.coordinates ?? item.representativePoint?.coordinates });
       const features = [...(landmarks.status === "fulfilled" ? landmarks.value.features ?? [] : []), ...(campus.status === "fulfilled" ? campus.value.features ?? [] : [])];
       const seen = new Set<string>();

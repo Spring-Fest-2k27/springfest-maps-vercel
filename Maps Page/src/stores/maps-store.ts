@@ -8,7 +8,6 @@ type MapsState = {
   selectedEventId: string | null;
   selectedVenueId: string | null;
   selectedMapFeature: SelectedMapFeature | null;
-  activeCategories: string[];
   statusFilters: string[];
   searchQuery: string;
   timelineMinutes: number;
@@ -26,7 +25,6 @@ type MapsState = {
   setSelectedEvent: (id: string | null) => void;
   setSelectedVenue: (id: string | null) => void;
   setSelectedMapFeature: (feature: SelectedMapFeature | null) => void;
-  toggleCategory: (category: string) => void;
   toggleStatus: (status: string) => void;
   setSearchQuery: (query: string) => void;
   setTimelineMinutes: (minutes: number) => void;
@@ -47,7 +45,6 @@ export const useMapsStore = create<MapsState>((set) => ({
   selectedEventId: null,
   selectedVenueId: null,
   selectedMapFeature: null,
-  activeCategories: [],
   statusFilters: [],
   searchQuery: "",
   timelineMinutes: 9 * 60,
@@ -65,7 +62,6 @@ export const useMapsStore = create<MapsState>((set) => ({
   setSelectedEvent: (id) => set({ selectedEventId: id, selectedVenueId: null, selectedMapFeature: null, isMobileSheetOpen: Boolean(id) }),
   setSelectedVenue: (id) => set({ selectedVenueId: id, selectedEventId: null, selectedMapFeature: null, isMobileSheetOpen: Boolean(id) }),
   setSelectedMapFeature: (feature) => set({ selectedMapFeature: feature, selectedEventId: null, selectedVenueId: null, isMobileSheetOpen: Boolean(feature) }),
-  toggleCategory: (category) => set((state) => ({ activeCategories: state.activeCategories.includes(category) ? state.activeCategories.filter((item) => item !== category) : [...state.activeCategories, category] })),
   toggleStatus: (status) => set((state) => ({ statusFilters: state.statusFilters.includes(status) ? state.statusFilters.filter((item) => item !== status) : [...state.statusFilters, status] })),
   setSearchQuery: (query) => set({ searchQuery: query }),
   setTimelineMinutes: (minutes) => set({ timelineMinutes: minutes, isTimelinePlaying: false }),

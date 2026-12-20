@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMapsStore } from "@maps/stores/maps-store";
 import { sampleEvents } from "@maps/features/timeline/sample-events";
-import { dateKey, dateStart, eventsOnDate, formatDate, formatReadableCursor, formatTime, minutesFromDateStart, statusAt, type TimelineEvent } from "@maps/features/timeline/timeline-utils";
+import { dateKey, dateStart, eventsOnDate, formatDate, formatReadableCursor, formatTime, matchesStatusFilter, minutesFromDateStart, statusAt, type TimelineEvent } from "@maps/features/timeline/timeline-utils";
 
 function minutesLabel(minutes: number) {
   const hour = Math.floor(minutes / 60) % 24;
@@ -29,7 +29,7 @@ export function Timeline() {
   const setEvent = useMapsStore((s) => s.setSelectedEvent);
   const toggle = useMapsStore((s) => s.toggleTimeline);
   const setSpeed = useMapsStore((s) => s.setPlaybackSpeed);
-  const categories = useMapsStore((s) => s.activeCategories);
+  const statusFilters = useMapsStore((s) => s.statusFilters);
   const events = source === "sample" ? sampleEvents : officialEvents;
   const dates = useMemo(() => [...new Set(events.map((event) => dateKey(event.startsAt)))].sort(), [events]);
   const date = selectedDate && dates.includes(selectedDate) ? selectedDate : dates[0] ?? null;
@@ -95,8 +95,8 @@ export function Timeline() {
     const next = dates[dates.indexOf(date) + direction];
     if (next) { setDate(next); setMinutes(0); setMode("explore"); }
   }
-  const dayEvents = date ? eventsOnDate(events, date).filter((event) => !categories.length || categories.includes(event.category)) : [];
-  const visibleEvents = dayEvents.filter((event) => statusAt(event, cursor) !== "COMPLETED");
+  const dayEvents = date ? eventsOnDate(events, date) : [];
+  const visibleEvents = dayEvents.filter((event) => matchesStatusFilter(event, cursor, statusFilters));
 
   return <section className={collapsed ? "timeline collapsed" : "timeline"} aria-label="Event timeline">
     <div className="timeline-head">
@@ -117,7 +117,7 @@ export function Timeline() {
         return <button key={event.id} className="timeline-event-dot" style={{ left: `${minute / 1440 * 100}%`, background: statusAt(event, cursor) === "LIVE" ? "#b5263d" : "#c9a45c" }} onClick={() => chooseEvent(event)} aria-label={`Show ${event.title}`} />;
       })}<div className="timeline-now" style={{ left: `${minutes / 1440 * 100}%` }}><span>{minutesLabel(minutes)}</span></div></div></div>
       <div className="timeline-labels"><span>12 AM</span><span>6 AM</span><span>12 PM</span><span>6 PM</span><span>12 AM</span></div>
-      <div className="timeline-list">{visibleEvents.length ? visibleEvents.map((event) => <button key={event.id} onClick={() => chooseEvent(event)}><i className={statusAt(event, cursor) === "LIVE" ? "timeline-live-dot" : "timeline-upcoming-dot"} /><span><strong>{event.title}</strong><small>{formatTime(event.startsAt)}–{formatTime(event.endsAt)} · {event.venueName} · {event.categoryName ?? event.category}</small></span><b>{statusAt(event, cursor)}</b></button>) : <div className="timeline-empty compact">No live or upcoming events at this time.</div>}</div>
+      <div className="timeline-list">{visibleEvents.length ? visibleEvents.map((event) => <button key={event.id} onClick={() => chooseEvent(event)}><i className={statusAt(event, cursor) === "LIVE" ? "timeline-live-dot" : "timeline-upcoming-dot"} /><span><strong>{event.title}</strong><small>{formatTime(event.startsAt)}–{formatTime(event.endsAt)} · {event.venueName}</small></span><b>{statusAt(event, cursor)}</b></button>) : <div className="timeline-empty compact">{statusFilters.length ? "No events match the selected status." : "No live or upcoming events at this time."}</div>}</div>
       <div className="timeline-footer"><span>Selected: {formatReadableCursor(cursor)}</span><label>Speed <select value={speed} onChange={(event) => setSpeed(Number(event.target.value))}><option value="0.5">0.5×</option><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select></label></div>
     </>}
   </section>;
