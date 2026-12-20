@@ -1,155 +1,41 @@
 export function mountSchedule(root) {
-  'use strict';
-
-  const abort = new AbortController();
-  const on = (target, type, fn, options = {}) => target.addEventListener(type, fn, { ...options, signal: abort.signal });
-  const $ = id => root.querySelector('#' + id);
-  const tabs = [...root.querySelectorAll('[data-day]')];
-  const pref = matchMedia('(prefers-reduced-motion: reduce)');
-  let day = 1;
-  let motion = !pref.matches;
-
-  let pointer = null;
-  let nearby = null;
-  let proximityFrame = 0;
-
-  function wrapText(root) {
-    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-    const labels = [];
-    while (walker.nextNode()) {
-      const label = walker.currentNode;
-      if (label.data.trim() && label.parentElement && !label.parentElement.closest('select, script, style, svg, .proximity')) {
-        labels.push(label);
-      }
-    }
-
-    for (const label of labels) {
-      const bounds = document.createElement('span');
-      bounds.className = 'proximity';
-      const text = document.createElement('span');
-      text.className = 'proximity-text';
-      label.replaceWith(bounds);
-      bounds.append(text);
-      text.append(label);
-    }
-  }
-
-  function refreshProximity() {
-    if (proximityFrame) return;
-    proximityFrame = requestAnimationFrame(() => {
-      proximityFrame = 0;
-      let closest = null;
-      let distance = 28;
-      if (pointer && motion && !pref.matches) {
-        const searchRoot = root;
-        for (const label of searchRoot.querySelectorAll('.proximity')) {
-          const rect = label.getBoundingClientRect();
-          if (!rect.width || !rect.height) continue;
-          const x = Math.max(rect.left - pointer.x, pointer.x - rect.right, 0);
-          const y = Math.max(rect.top - pointer.y, pointer.y - rect.bottom, 0);
-          const gap = Math.hypot(x, y);
-          if (gap < distance) {
-            closest = label;
-            distance = gap;
-          }
-        }
-      }
-      if (nearby === closest) return;
-      nearby?.classList.remove('is-near');
-      nearby = closest;
-      nearby?.classList.add('is-near');
-    });
-  }
-
-  on(root, 'pointermove', event => {
-    if (event.pointerType === 'touch') return;
-    pointer = { x: event.clientX, y: event.clientY };
-    refreshProximity();
-  }, { passive: true });
-  on(root, 'pointerleave', () => {
-    pointer = null;
-    refreshProximity();
+  const dates=Array.from(root.querySelectorAll('button')),statusLine=root.querySelector('p'),reduce=matchMedia('(prefers-reduced-motion:reduce)');
+  dates.forEach((btn,index)=>{
+  btn.onclick=()=>{
+   dates.forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));
+   statusLine.setAttribute('aria-label',btn.getAttribute('aria-label')+', Coming Soon');
+   if(!reduce.matches&&statusLine.animate)statusLine.animate([{opacity:.3,translate:'0 4px'},{opacity:1,translate:'0 0'}],{duration:340});
+  };
+  btn.onkeydown=e=>{
+   const delta={ArrowDown:1,ArrowUp:-1,ArrowLeft:-1,ArrowRight:1}[e.key];
+   if(delta){e.preventDefault();const next=dates[(index+delta+4)%4];next.focus();next.click()}
+  };
   });
-  on(window, 'scroll', refreshProximity, { passive: true });
-  on(window, 'resize', refreshProximity, { passive: true });
-
-  function createRain() {
-    const drops = document.createDocumentFragment();
-    for (let i = 0; i < 36; i++) {
-      const drop = document.createElement('span');
-      drop.className = 'rain-drop';
-      const duration = 9 + Math.random() * 7;
-      drop.style.setProperty('--left', `${2 + Math.random() * 101}%`);
-      drop.style.setProperty('--width', `${2 + Math.random() * 2}px`);
-      drop.style.setProperty('--height', `${10 + Math.random() * 15}px`);
-      drop.style.setProperty('--opacity', 0.38 + Math.random() * 0.36);
-      drop.style.setProperty('--duration', `${duration}s`);
-      drop.style.setProperty('--delay', `${-Math.random() * duration}s`);
-      drops.append(drop);
-    }
-    $('rain').append(drops);
+  if(!reduce.matches&&statusLine.animate)dates.forEach((b,i)=>b.animate([{opacity:0,translate:'0 7px'},{opacity:1,translate:'0 0'}],{duration:420,delay:80*i,fill:'backwards'}));
+  const canvas=root.querySelector('canvas'),ctx=canvas.getContext('2d');
+  let rain=[],last=0,frame;
+  function reset(){
+   cancelAnimationFrame(frame);
+   const w=canvas.width=innerWidth,h=canvas.height=innerHeight;
+   rain=Array.from({length:Math.min(150,Math.round(w*h/7800))},()=>({x:Math.random()*w,y:Math.random()*h,s:300+Math.random()*400}));
+   if(ctx&&!reduce.matches&&!document.hidden)frame=requestAnimationFrame(draw)
   }
-
-  function render() {
-    refreshProximity();
+  function draw(t){
+   const dt=Math.min(.05,(t-last)/1000),w=canvas.width,h=canvas.height;last=t;
+   ctx.clearRect(0,0,w,h);ctx.strokeStyle='rgba(225,235,255,.23)';ctx.lineWidth=.85;ctx.beginPath();
+   for(const r of rain){
+   r.y+=dt*r.s;r.x-=dt*r.s*.12;
+   if(r.y>h+20){r.y=-18;r.x=Math.random()*w}if(r.x<0)r.x+=w;
+   if(w/h<=1.1 ? (r.y>h*.15 && r.y<h*.61) : (r.y>h*.28 && r.y<h*.91 && r.x<w*.63))continue;
+   ctx.moveTo(r.x,r.y);ctx.lineTo(r.x-1.5,r.y+r.s*.022)
+   }ctx.stroke();frame=requestAnimationFrame(draw)
   }
-
-  function choose(i, focus = false) {
-    day = i;
-    tabs.forEach((t, j) => {
-      t.setAttribute('aria-selected', String(j === i));
-      t.tabIndex = j === i ? 0 : -1;
-    });
-    $('schedule-panel').setAttribute('aria-labelledby', 'day' + i);
-    if (focus) tabs[i].focus();
-    render();
-  }
-
-  tabs.forEach((t, i) => {
-    on(t, 'click', () => choose(i));
-    on(t, 'keydown', e => {
-      const next =
-        e.key === 'ArrowRight'
-          ? (day + 1) % 4
-          : e.key === 'ArrowLeft'
-            ? (day + 3) % 4
-            : e.key === 'Home'
-              ? 0
-              : e.key === 'End'
-                ? 3
-                : null;
-      if (next !== null) {
-        e.preventDefault();
-        choose(next, true);
-      }
-    });
-  });
-
-  function setMotion() {
-    root.classList.toggle('no-motion', !motion);
-    refreshProximity();
-  }
-
-  on(pref, 'change', e => {
-    motion = !e.matches;
-    setMotion();
-  });
-
-  wrapText(root);
-  $('rain').replaceChildren();
-  createRain();
-  setMotion();
-  choose(1);
+  document.addEventListener('visibilitychange',reset);addEventListener('resize',reset);reduce.addEventListener('change',reset);reset();
   return () => {
-    abort.abort();
-    if (proximityFrame) cancelAnimationFrame(proximityFrame);
-    // Strict Mode and route revisits start with clean DOM; preserve the original markup.
-    root.classList.remove('no-motion');
-    for (const el of root.querySelectorAll('.proximity')) {
-      const text = el.querySelector('.proximity-text');
-      if (text) el.replaceWith(...text.childNodes);
-    }
-    $('rain')?.replaceChildren();
-
+    cancelAnimationFrame(frame);
+    document.removeEventListener('visibilitychange',reset);
+    window.removeEventListener('resize',reset);
+    reduce.removeEventListener('change',reset);
+    dates.forEach(btn => { btn.onclick = null; btn.onkeydown = null; });
   };
 }

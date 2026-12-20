@@ -1,69 +1,52 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { mountFilm } from "./film-player";
+import { useState } from "react";
 
 const films = [
-  { year: 2025, name: "Magical Masquerade", id: "zQKl8S2yNoM", artwork: "/aftermovie/2025-panorama.webp" },
-  { year: 2023, name: "Ambrosial Arabia", id: "QfM0xUC0Xng", artwork: "/aftermovie/archive-2023.webp" },
-] as const;
-type Film = (typeof films)[number];
+  { year: 2025, id: "zQKl8S2yNoM", title: "Magical Masquerade", sign: "masquerade" },
+  { year: 2023, id: "QfM0xUC0Xng", title: "Ambrosial Arabia", sign: "arabia" },
+];
 
-function PlayIcon() {
-  return <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 3l15 9-15 9z" /></svg>;
+function Courtyard({ backdrop = false }) {
+  return (
+    <picture id={backdrop ? "bleed" : undefined} aria-hidden="true">
+      <source media="(max-aspect-ratio:1/1)" srcSet="/aftermovie/vertical.webp" />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img id={backdrop ? undefined : "scene"} src="/aftermovie/original.webp" alt="" />
+    </picture>
+  );
 }
 
 export default function AftermovieClient() {
-  const [film, setFilm] = useState<Film>(films[0]);
-  const [playing, setPlaying] = useState(false);
-  const [session, setSession] = useState(0);
-  const host = useRef<HTMLDivElement>(null);
-  const playButton = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    if (!playing || !host.current) return;
-    return mountFilm(host.current, film.id, `Spring Fest ${film.year} official aftermovie`, () => setPlaying(false));
-  }, [playing, film, session]);
-
-  function play(next: Film) {
-    setFilm(next);
-    setPlaying(true);
-    setSession(value => value + 1);
-  }
-
+  const [selection, select] = useState({ index: 0, session: 0 });
+  const film = films[selection.index];
   return (
-    <section className="sf-cinema" id="aftermovie" aria-labelledby="sf-cinema-title" onKeyDown={event => {
-      if (event.key === "Escape" && playing) {
-        setPlaying(false);
-        requestAnimationFrame(() => playButton.current?.focus({ preventScroll: true }));
-      }
-    }}>
-      <picture className="sf-cinema__art" aria-hidden="true">
-        <source media="(max-width:700px) and (orientation:portrait)" srcSet="/aftermovie/mobile-amphitheatre.webp" />
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/aftermovie/amphitheatre.webp" alt="" fetchPriority="high" decoding="async" />
-      </picture>
-      <div className="sf-cinema__content">
-        <h1 className="sf-cinema__heading" id="sf-cinema-title">Aftermovie</h1>
-        <div className="sf-cinema__frame" aria-label="Aftermovie player" style={{ "--fallback": `url(${film.artwork})` } as CSSProperties}>
-          {playing ? <div className="sf-cinema__player-host" ref={host} /> : (
-            <button ref={playButton} className="sf-cinema__poster" type="button" onClick={() => play(film)} aria-label={`Play Spring Fest ${film.year} aftermovie`}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img key={film.id} src={`https://i.ytimg.com/vi/${film.id}/hqdefault.jpg`} alt="" onError={event => { event.currentTarget.hidden = true; }} />
-              <span className="sf-cinema__play"><PlayIcon /></span>
-            </button>
-          )}
+    <section className="sf-cinema" aria-label="Aftermovies">
+      <Courtyard backdrop />
+      <h1>Aftermovies</h1>
+      <div id="stage">
+        <Courtyard />
+        <div id="screen">
+          <iframe
+            key={selection.session}
+            title={`Spring Fest ${film.year} aftermovie`}
+            src={`https://www.youtube-nocookie.com/embed/${film.id}?playsinline=1&rel=0&autoplay=${selection.session ? 1 : 0}`}
+            allow="autoplay; encrypted-media; picture-in-picture; fullscreen; accelerometer; gyroscope"
+            allowFullScreen
+            referrerPolicy="strict-origin-when-cross-origin"
+          />
         </div>
-        <div className="sf-cinema__grid" role="group" aria-label="Choose a film">
-          {films.map(edition => (
-            <button key={edition.year} type="button" className="sf-cinema__card" data-year={edition.year} aria-pressed={film.year === edition.year} onClick={() => play(edition)} style={{ "--card": `url(${edition.artwork})` } as CSSProperties}>
-              <span className="sf-cinema__card-year">{edition.year}</span>
-              <span className="sf-cinema__card-name">{edition.name}</span>
-              <span className="sf-cinema__card-action">Watch film <PlayIcon /></span>
+        <nav aria-label="Play an aftermovie">
+          {films.map(({ year, title, sign }, index) => (
+            <button type="button" key={year} aria-pressed={selection.index === index}
+              onClick={() => select(prev => ({ index, session: prev.session + 1 }))}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`/aftermovie/sign-${sign}.webp`} alt={`${year} ${title}`} />
             </button>
           ))}
-        </div>
+        </nav>
       </div>
+      <div className="sr" aria-live="polite">Spring Fest {film.year} aftermovie selected</div>
     </section>
   );
 }
