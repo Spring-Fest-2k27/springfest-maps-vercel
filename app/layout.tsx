@@ -104,15 +104,15 @@ function Topbar({ pathname, onHome }: { pathname: string; onHome: () => void }) 
   }, [open]);
 
   return (
-    <header className="topbar">
-      <div className="brands">
+    <header className={"topbar" + (pathname === "/" ? "" : " no-brands")}>
+      {pathname === "/" && <div className="brands">
         <Link className="brand" href="/" onClick={onHome}>
           <img src="/assets/logo-springfest.webp" alt="Spring Fest" />
         </Link>
         <a className="brand" href="https://www.iitkgp.ac.in" target="_blank" rel="noreferrer">
           <img src="/assets/logo-iitkgp.webp" alt="IIT Kharagpur" />
         </a>
-      </div>
+      </div>}
       <button ref={btnRef} className="nav-toggle" type="button" aria-label="Menu" aria-expanded={open} aria-controls="topnav" onClick={() => setOpen((o) => !o)}>
         <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
       </button>
@@ -1113,6 +1113,7 @@ body:has(.sf-home) { overflow:hidden; }
   display:flex; align-items:center; justify-content:space-between; gap:24px; padding:14px 34px;
   background:linear-gradient(to bottom, rgba(12,0,0,.78), rgba(12,0,0,0));
 }
+.sf-shell .topbar.no-brands .topnav, .sf-shell .topbar.no-brands .nav-toggle { margin-left:auto; }
 .sf-shell .brands { display:flex; align-items:center; gap:14px; flex:none; }
 .sf-shell .brand { display:block; height:56px; flex:none; }
 .sf-shell .brand img { display:block; height:100%; width:auto; }

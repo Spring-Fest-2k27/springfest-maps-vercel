@@ -150,3 +150,225 @@
 /* Full-screen route shells; other Springfest pages keep their own layout. */
 body:has(> main > .maps-shell) > nav, body:has(> main > .admin-shell) > nav { display: none; }
 body:has(> main > .maps-shell) > main, body:has(> main > .admin-shell) > main { padding: 0; }
+
+/* Phone maps: keep filters, map, and schedule in separate document-flow sections. */
+@media (max-width: 800px) {
+  .sf-page:has(.maps-shell) .sf-content {
+    padding: calc(76px + env(safe-area-inset-top)) 0 0;
+  }
+  .maps-shell {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-height: 100dvh;
+    height: auto;
+    overflow: visible;
+  }
+  .maps-shell .mobile-filter-bar {
+    position: relative;
+    z-index: 1;
+    top: auto;
+    right: auto;
+    left: auto;
+    display: grid;
+    gap: 2px;
+    width: 100%;
+    padding: 10px 12px 8px;
+    border-bottom: 1px solid rgba(201,164,92,.2);
+    background: var(--sf-ink);
+  }
+  .maps-shell .mobile-filter-bar .filter-row,
+  .maps-shell .mobile-filter-bar .status-filter-row {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    padding: 2px 0 6px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(201,164,92,.5) transparent;
+  }
+  .maps-shell .mobile-filter-bar .filter-chip {
+    min-height: 36px;
+    padding: 7px 12px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .maps-shell .maps-workspace,
+  .maps-shell:has(.timeline.collapsed) .maps-workspace {
+    flex: none;
+    height: clamp(360px, 58dvh, 520px);
+    min-height: 360px;
+  }
+  .maps-shell .map-utility-panel {
+    top: 12px;
+    right: 12px;
+    left: 12px;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+  .maps-shell .map-utility-panel .status-filter-row {
+    display: none;
+  }
+  .maps-shell .search-box {
+    height: 46px;
+    background: rgba(22,14,18,.94);
+  }
+  .maps-shell .search-box input {
+    font-size: 14px;
+  }
+  .maps-shell .search-results {
+    max-height: min(52dvh, 350px);
+    overflow-y: auto;
+  }
+  .maps-shell .demo-map-notice,
+  .maps-shell .mobile-bottom-hint {
+    display: none;
+  }
+  .maps-shell .map-controls {
+    right: 12px;
+    bottom: 12px;
+  }
+  .maps-shell .map-controls button {
+    min-width: 40px;
+    min-height: 40px;
+  }
+  .maps-shell .context-panel,
+  .maps-shell .route-panel {
+    position: fixed;
+    z-index: 30;
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    max-height: min(70dvh, 600px);
+    overflow-y: auto;
+    border-radius: 18px 18px 0 0;
+    padding: 20px 18px calc(22px + env(safe-area-inset-bottom));
+  }
+  .maps-shell .timeline,
+  .maps-shell .timeline.collapsed {
+    position: relative;
+    z-index: 1;
+    inset: auto;
+    width: 100%;
+    height: auto;
+    max-height: none;
+    overflow: visible;
+    border-radius: 0;
+    padding: 18px 14px calc(24px + env(safe-area-inset-bottom));
+  }
+  .maps-shell .timeline-head {
+    display: grid;
+    gap: 14px;
+    align-items: start;
+  }
+  .maps-shell .timeline-head strong {
+    font-size: 21px;
+  }
+  .maps-shell .timeline-mode-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) 44px;
+    gap: 8px;
+    width: 100%;
+    max-width: none;
+  }
+  .maps-shell .timeline-mode-actions .date-selector {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    min-height: 42px;
+    padding: 7px 8px;
+    font-size: 12px;
+    text-align: center;
+  }
+  .maps-shell .timeline-mode-actions .date-selector:nth-child(3) {
+    grid-column: 1;
+  }
+  .maps-shell .timeline-mode-actions select {
+    grid-column: 2;
+  }
+  .maps-shell .timeline-mode-actions .timeline-collapse {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+    width: 44px;
+    height: 100%;
+  }
+  .maps-shell .timeline.collapsed {
+    padding-bottom: 14px;
+  }
+  .maps-shell .timeline.collapsed .timeline-mode-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) 44px;
+  }
+  .maps-shell .timeline-date-nav {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 6px 12px;
+    align-items: center;
+  }
+  .maps-shell .timeline-date-nav span {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    text-align: left;
+  }
+  .maps-shell .timeline-date-nav button {
+    min-height: 40px;
+    text-align: left;
+  }
+  .maps-shell .timeline-date-nav button:last-child {
+    text-align: right;
+  }
+  .maps-shell .timeline-track-wrap {
+    gap: 12px;
+    margin-top: 24px;
+  }
+  .maps-shell .play-button {
+    flex: none;
+    width: 44px;
+    height: 44px;
+  }
+  .maps-shell .timeline-event-dot {
+    display: none;
+  }
+  .maps-shell .timeline-now span {
+    white-space: nowrap;
+  }
+  .maps-shell .timeline-labels {
+    margin-left: 56px;
+  }
+  .maps-shell .timeline-list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    overflow: visible;
+    margin-top: 16px;
+  }
+  .maps-shell .timeline-list button {
+    width: 100%;
+    min-width: 0;
+    min-height: 56px;
+    padding: 11px;
+  }
+  .maps-shell .timeline-list button span {
+    min-width: 0;
+  }
+  .maps-shell .timeline-list strong {
+    overflow: visible;
+    white-space: normal;
+    font-size: 13px;
+    line-height: 1.35;
+  }
+  .maps-shell .timeline-list small {
+    font-size: 11px;
+    line-height: 1.4;
+  }
+  .maps-shell .timeline-list b {
+    flex: none;
+    font-size: 10px;
+  }
+}
