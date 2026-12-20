@@ -440,11 +440,11 @@ body:has(> main > .maps-shell) > main, body:has(> main > .admin-shell) > main { 
   .sf-shell:has(.maps-shell) .topnav.open { pointer-events: auto; }
   .maps-shell .mobile-filter-bar {
     min-height: calc(48px + env(safe-area-inset-top));
-    padding: calc(4px + env(safe-area-inset-top)) 60px 4px max(12px, env(safe-area-inset-left));
+    padding: calc(4px + env(safe-area-inset-top)) 0 4px max(12px, env(safe-area-inset-left));
     align-content: center;
   }
   .maps-shell .mobile-filter-bar .status-filter-row {
-    padding: 0;
+    padding: 0 max(60px, env(safe-area-inset-right)) 0 0;
     scrollbar-width: none;
   }
   .maps-shell .mobile-filter-bar .status-filter-row::-webkit-scrollbar { display: none; }
