@@ -3,11 +3,11 @@
 import { useEffect, useState } from "react";
 
 const papers = [
-  { id: "events", className: "faq-infographic faq-infographic-3", src: "/assets/paper-events.png", alt: "Events info" },
-  { id: "registration", className: "faq-infographic faq-infographic-2", src: "/assets/paper-registration.png", alt: "Registration guide" },
-  { id: "support", className: "faq-infographic faq-infographic-5", src: "/assets/paper-support.png", alt: "Support guide" },
-  { id: "accommodation", className: "faq-infographic faq-infographic-4", src: "/assets/paper-accommodation.png", alt: "Accommodation info" },
-  { id: "general", className: "faq-infographic", src: "/assets/paper-general.png", alt: "Spring Fest FAQ" },
+  { id: "events", className: "faq-infographic faq-infographic-3", src: "/assets/paper-events.webp", alt: "Events info" },
+  { id: "registration", className: "faq-infographic faq-infographic-2", src: "/assets/paper-registration.webp", alt: "Registration guide" },
+  { id: "support", className: "faq-infographic faq-infographic-5", src: "/assets/paper-support.webp", alt: "Support guide" },
+  { id: "accommodation", className: "faq-infographic faq-infographic-4", src: "/assets/paper-accommodation.webp", alt: "Accommodation info" },
+  { id: "general", className: "faq-infographic", src: "/assets/paper-general.webp", alt: "Spring Fest FAQ" },
 ];
 
 export default function FaqPage() {
@@ -29,8 +29,8 @@ export default function FaqPage() {
 
   return (
     <div className="stage faq-stage">
-      <img className="envelope" src="/assets/envelope-back.png" alt="Envelope" />
-      <img className="faq-title" src="/assets/title.png" alt="FAQ" />
+      <img className="envelope" src="/assets/envelope-back.webp" alt="Envelope" />
+      <img className="faq-title" src="/assets/title.webp" alt="FAQ" />
 
       {papers.map((p) => (
         <img
@@ -45,7 +45,7 @@ export default function FaqPage() {
         />
       ))}
 
-      <img className="envelope envelope-front" src="/assets/envelope-front.png" alt="Envelope front" />
+      <img className="envelope envelope-front" src="/assets/envelope-front.webp" alt="Envelope front" />
     </div>
   );
 }
