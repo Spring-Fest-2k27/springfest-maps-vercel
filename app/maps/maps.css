@@ -420,3 +420,37 @@ body:has(> main > .maps-shell) > main, body:has(> main > .admin-shell) > main { 
   color: #ffe2a4; padding: 4px 8px; font: 600 11px ui-sans-serif,system-ui,sans-serif;
   white-space: nowrap; box-shadow: 0 2px 8px #140d10aa; cursor: pointer;
 }
+
+/* Keep the phone menu beside the time filters without reserving a header row. */
+@media (max-width: 800px) {
+  .sf-page:has(.maps-shell) .sf-content { padding-top: 0; }
+  .sf-shell:has(.maps-shell) .topbar {
+    height: calc(48px + env(safe-area-inset-top));
+    padding: env(safe-area-inset-top) max(12px, env(safe-area-inset-right)) 0 0;
+    background: transparent;
+    pointer-events: none;
+    z-index: 12;
+  }
+  .sf-shell:has(.maps-shell) .nav-toggle {
+    width: 38px;
+    height: 38px;
+    margin-left: auto;
+    pointer-events: auto;
+  }
+  .sf-shell:has(.maps-shell) .topnav.open { pointer-events: auto; }
+  .maps-shell .mobile-filter-bar {
+    min-height: calc(48px + env(safe-area-inset-top));
+    padding: calc(4px + env(safe-area-inset-top)) 60px 4px max(12px, env(safe-area-inset-left));
+    align-content: center;
+  }
+  .maps-shell .mobile-filter-bar .status-filter-row {
+    padding: 0;
+    scrollbar-width: none;
+  }
+  .maps-shell .mobile-filter-bar .status-filter-row::-webkit-scrollbar { display: none; }
+  .maps-shell .maps-workspace,
+  .maps-shell:has(.timeline.collapsed) .maps-workspace {
+    height: clamp(380px, 68dvh, 680px);
+    min-height: 380px;
+  }
+}
