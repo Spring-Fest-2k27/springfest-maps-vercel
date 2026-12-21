@@ -26,10 +26,17 @@ export function MapCanvas() {
   const scheduleSource = useMapsStore((state) => state.scheduleSource);
   const setFeature = useMapsStore((state) => state.setSelectedMapFeature);
   const setEvent = useMapsStore((state) => state.setSelectedEvent);
+  const selectedEventId = useMapsStore((state) => state.selectedEventId);
   const setVenue = useMapsStore((state) => state.setSelectedVenue);
   const timelineCursor = useMapsStore((state) => state.timelineCursor);
   const statusFilters = useMapsStore((state) => state.statusFilters);
   const routeGeoJson = useMapsStore((state) => state.routeGeoJson);
+
+  useEffect(() => {
+    if (!mapReady || !selectedEventId || scheduleSource !== "sample") return;
+    const point = sampleEvents.find((event) => event.id === selectedEventId)?.representativePoint?.coordinates;
+    if (point) mapRef.current?.flyTo({ center: point, zoom: 17, speed: 0.8 });
+  }, [mapReady, selectedEventId, scheduleSource]);
 
   // Map initialization is intentionally one-time; source updates are handled below.
   useEffect(() => {
@@ -49,7 +56,7 @@ export function MapCanvas() {
         maxZoom: 19,
         maxBounds: [[87.245, 22.24], [87.38, 22.39]],
         attributionControl: false,
-        style: { version: 8, sources: {}, layers: [{ id: "background", type: "background", paint: { "background-color": "#140D10" } }] },
+        style: { version: 8, sources: {}, layers: [{ id: "background", type: "background", paint: { "background-color": "#101827" } }] },
       });
       mapRef.current = map;
       map.on("error", (event) => { console.error("MapLibre error", event.error); });
@@ -210,24 +217,24 @@ function filterEventFeatures(collection: EventCollection, cursor: string | null,
 }
 
 function addLayers(map: MapLibreMap) {
-  map.addLayer({ id: "green-spaces-fill", type: "fill", source: "iitkgp-campus", filter: ["==", ["get", "mapLayer"], "green-spaces"], paint: { "fill-color": "#303A29", "fill-opacity": 0.85 } });
-  map.addLayer({ id: "water-fill", type: "fill", source: "iitkgp-campus", filter: ["==", ["get", "mapLayer"], "water"], paint: { "fill-color": "#28515D", "fill-opacity": 0.92 } });
-  map.addLayer({ id: "sports-fill", type: "fill", source: "iitkgp-campus", filter: ["==", ["get", "mapLayer"], "sports-grounds"], paint: { "fill-color": "#303A29", "fill-opacity": 0.8 } });
-  map.addLayer({ id: "parking-fill", type: "fill", source: "iitkgp-campus", filter: ["==", ["get", "mapLayer"], "parking"], paint: { "fill-color": "#504045", "fill-opacity": 0.8 } });
-  map.addLayer({ id: "campus-boundary-fill", type: "fill", source: "iitkgp-campus", filter: ["==", ["get", "mapLayer"], "campus-boundary"], paint: { "fill-color": "#211719", "fill-opacity": 0.3 } });
-  map.addLayer({ id: "campus-boundary-line", type: "line", source: "iitkgp-campus", filter: ["==", ["get", "mapLayer"], "campus-boundary"], paint: { "line-color": "#654047", "line-width": 1, "line-opacity": 0.65 } });
-  map.addLayer({ id: "roads-line", type: "line", source: "iitkgp-campus", filter: ["==", ["get", "mapLayer"], "roads"], paint: { "line-color": ["match", ["get", "highway"], ["primary", "secondary", "tertiary"], "#C99A50", "#504045"], "line-width": ["interpolate", ["linear"], ["zoom"], 12, 0.8, 17, 3.4], "line-opacity": 0.75 } });
-  map.addLayer({ id: "paths-line", type: "line", source: "iitkgp-campus", filter: ["==", ["get", "mapLayer"], "pedestrian-paths"], minzoom: 14, paint: { "line-color": "#9A8268", "line-width": ["interpolate", ["linear"], ["zoom"], 14, 0.7, 18, 2.2], "line-dasharray": [1.5, 1.2], "line-opacity": 0.7 } });
-  map.addLayer({ id: "buildings-fill", type: "fill", source: "iitkgp-campus", filter: ["all", ["==", ["get", "mapLayer"], "buildings"], ["!=", ["get", "important"], true]], paint: { "fill-color": "#38272B", "fill-opacity": ["interpolate", ["linear"], ["zoom"], 12, 0.35, 16, 0.85] } });
+  map.addLayer({ id: "green-spaces-fill", type: "fill", source: "iitkgp-campus", filter: ["==", ["get", "mapLayer"], "green-spaces"], paint: { "fill-color": "#254044", "fill-opacity": 0.85 } });
+  map.addLayer({ id: "water-fill", type: "fill", source: "iitkgp-campus", filter: ["==", ["get", "mapLayer"], "water"], paint: { "fill-color": "#28566e", "fill-opacity": 0.92 } });
+  map.addLayer({ id: "sports-fill", type: "fill", source: "iitkgp-campus", filter: ["==", ["get", "mapLayer"], "sports-grounds"], paint: { "fill-color": "#254044", "fill-opacity": 0.8 } });
+  map.addLayer({ id: "parking-fill", type: "fill", source: "iitkgp-campus", filter: ["==", ["get", "mapLayer"], "parking"], paint: { "fill-color": "#394252", "fill-opacity": 0.8 } });
+  map.addLayer({ id: "campus-boundary-fill", type: "fill", source: "iitkgp-campus", filter: ["==", ["get", "mapLayer"], "campus-boundary"], paint: { "fill-color": "#172335", "fill-opacity": 0.3 } });
+  map.addLayer({ id: "campus-boundary-line", type: "line", source: "iitkgp-campus", filter: ["==", ["get", "mapLayer"], "campus-boundary"], paint: { "line-color": "#a36a5f", "line-width": 1, "line-opacity": 0.65 } });
+  map.addLayer({ id: "roads-line", type: "line", source: "iitkgp-campus", filter: ["==", ["get", "mapLayer"], "roads"], paint: { "line-color": ["match", ["get", "highway"], ["primary", "secondary", "tertiary"], "#d4a15a", "#394252"], "line-width": ["interpolate", ["linear"], ["zoom"], 12, 0.8, 17, 3.4], "line-opacity": 0.75 } });
+  map.addLayer({ id: "paths-line", type: "line", source: "iitkgp-campus", filter: ["==", ["get", "mapLayer"], "pedestrian-paths"], minzoom: 14, paint: { "line-color": "#bd8e61", "line-width": ["interpolate", ["linear"], ["zoom"], 14, 0.7, 18, 2.2], "line-dasharray": [1.5, 1.2], "line-opacity": 0.7 } });
+  map.addLayer({ id: "buildings-fill", type: "fill", source: "iitkgp-campus", filter: ["all", ["==", ["get", "mapLayer"], "buildings"], ["!=", ["get", "important"], true]], paint: { "fill-color": "#354052", "fill-opacity": ["interpolate", ["linear"], ["zoom"], 12, 0.35, 16, 0.85] } });
   map.addLayer({ id: "important-buildings-extrusion", type: "fill-extrusion", source: "iitkgp-campus", filter: ["all", ["==", ["get", "mapLayer"], "buildings"], ["==", ["get", "important"], true]], paint: { "fill-extrusion-color": ["case", ["boolean", ["feature-state", "live"], false], "#C32945", ["get", "render_color"]], "fill-extrusion-height": ["get", "render_height"], "fill-extrusion-base": 0, "fill-extrusion-opacity": 0.96 } });
-  map.addLayer({ id: "poi-circles", type: "circle", source: "iitkgp-campus", filter: ["==", ["get", "mapLayer"], "points-of-interest"], minzoom: 17, paint: { "circle-color": "#C99A50", "circle-radius": 3, "circle-stroke-color": "#140D10", "circle-stroke-width": 1 } });
+  map.addLayer({ id: "poi-circles", type: "circle", source: "iitkgp-campus", filter: ["==", ["get", "mapLayer"], "points-of-interest"], minzoom: 17, paint: { "circle-color": "#d4a15a", "circle-radius": 3, "circle-stroke-color": "#101827", "circle-stroke-width": 1 } });
 }
 
 function addLandmarkLayers(map: MapLibreMap) {
-  map.addLayer({ id: "festival-area-fill", type: "fill", source: "festival-landmarks", filter: ["==", ["get", "rendering_category"], "outdoor"], paint: { "fill-color": "#C99A50", "fill-opacity": 0.24, "fill-outline-color": "#C99A50" } });
+  map.addLayer({ id: "festival-area-fill", type: "fill", source: "festival-landmarks", filter: ["==", ["get", "rendering_category"], "outdoor"], paint: { "fill-color": "#d4a15a", "fill-opacity": 0.24, "fill-outline-color": "#d4a15a" } });
   map.addLayer({ id: "festival-venue-area-fill", type: "fill", source: "festival-landmarks", filter: ["==", ["get", "rendering_category"], "venue-area"], paint: { "fill-color": "#B5263D", "fill-opacity": 0.34, "fill-outline-color": "#F1CD82" } });
-  map.addLayer({ id: "festival-marker-circles", type: "circle", source: "festival-landmarks", filter: ["==", ["get", "rendering_category"], "marker"], paint: { "circle-color": "#D9A455", "circle-radius": 6, "circle-stroke-color": "#140D10", "circle-stroke-width": 2 } });
-  map.addLayer({ id: "festival-landmark-labels", type: "symbol", source: "festival-landmarks", minzoom: 14, layout: { "text-field": ["get", "name"], "text-size": ["interpolate", ["linear"], ["zoom"], 14, 11, 17, 14], "text-font": ["Open Sans Regular", "Arial Unicode MS Regular"], "text-anchor": "top", "text-offset": [0, 1.1], "text-allow-overlap": false }, paint: { "text-color": "#F3E3CC", "text-halo-color": "#140D10", "text-halo-width": 2 } });
+  map.addLayer({ id: "festival-marker-circles", type: "circle", source: "festival-landmarks", filter: ["==", ["get", "rendering_category"], "marker"], paint: { "circle-color": "#D9A455", "circle-radius": 6, "circle-stroke-color": "#101827", "circle-stroke-width": 2 } });
+  map.addLayer({ id: "festival-landmark-labels", type: "symbol", source: "festival-landmarks", minzoom: 14, layout: { "text-field": ["get", "name"], "text-size": ["interpolate", ["linear"], ["zoom"], 14, 11, 17, 14], "text-font": ["Open Sans Regular", "Arial Unicode MS Regular"], "text-anchor": "top", "text-offset": [0, 1.1], "text-allow-overlap": false }, paint: { "text-color": "#ffebcc", "text-halo-color": "#101827", "text-halo-width": 2 } });
 }
 
 function arrayProperty(value: unknown): string[] { if (Array.isArray(value)) return value.map(String); if (typeof value === "string") { try { const parsed: unknown = JSON.parse(value); return Array.isArray(parsed) ? parsed.map(String) : []; } catch {} } return []; }
@@ -252,5 +259,5 @@ function addEventLayers(map: MapLibreMap) {
   map.addLayer({ id: "event-clusters", type: "circle", source: "event-markers", filter: ["has", "point_count"], paint: { "circle-color": "#4a101a", "circle-radius": ["step", ["get", "point_count"], 16, 10, 20, 25, 25], "circle-stroke-color": "#c9a45c", "circle-stroke-width": 2 } });
   map.addLayer({ id: "event-cluster-count", type: "symbol", source: "event-markers", filter: ["has", "point_count"], layout: { "text-field": "{point_count_abbreviated}", "text-size": 11 }, paint: { "text-color": "#f3e8d0" } });
   map.addLayer({ id: "event-circles", type: "circle", source: "event-markers", filter: ["!", ["has", "point_count"]], paint: { "circle-color": ["match", ["get", "status"], "LIVE", "#b5263d", "CANCELLED", "#66565a", "COMPLETED", "#8d8176", "#c9a45c"], "circle-radius": 8, "circle-stroke-color": "#f3e8d0", "circle-stroke-width": 2 } });
-  map.addLayer({ id: "event-category-icons", type: "symbol", source: "event-markers", filter: ["!", ["has", "point_count"]], layout: { "text-field": ["match", ["get", "category"], "music", "♫", "dance", "✦", "theatre", "◈", "literary", "✎", "workshop", "◆", "★"], "text-size": 12, "text-font": ["Open Sans Regular", "Arial Unicode MS Regular"], "text-allow-overlap": true }, paint: { "text-color": "#140D10" } });
+  map.addLayer({ id: "event-category-icons", type: "symbol", source: "event-markers", filter: ["!", ["has", "point_count"]], layout: { "text-field": ["match", ["get", "category"], "music", "♫", "dance", "✦", "theatre", "◈", "literary", "✎", "workshop", "◆", "★"], "text-size": 12, "text-font": ["Open Sans Regular", "Arial Unicode MS Regular"], "text-allow-overlap": true }, paint: { "text-color": "#101827" } });
 }

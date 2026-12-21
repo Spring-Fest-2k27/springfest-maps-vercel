@@ -1,5 +1,5 @@
 export function mountSchedule(root) {
-  const dates=Array.from(root.querySelectorAll('button')),statusLine=root.querySelector('p'),reduce=matchMedia('(prefers-reduced-motion:reduce)');
+  const dates=Array.from(root.querySelectorAll('.street section > button')),statusLine=root.querySelector('.street > p'),reduce=matchMedia('(prefers-reduced-motion:reduce)');
   dates.forEach((btn,index)=>{
   btn.onclick=()=>{
    dates.forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));

@@ -51,3 +51,37 @@ body:has(.sf-schedule) .sf-shell > .topbar .topnav { justify-content:center; }
 .sf-schedule section{height:22%;top:39%}
 .sf-schedule p{top:54%}
 }
+
+/* The sample programme uses the same event records as Campus Maps. */
+.sf-schedule .sample-open {
+  position:absolute;z-index:4;right:clamp(16px,3vw,48px);bottom:clamp(18px,3vh,36px);
+  display:block;width:auto;height:auto;min-height:44px;padding:11px 18px;
+  border:1px solid #e6ad73;border-radius:4px;background:#681d28;color:#fff0d6;
+  box-shadow:0 6px 22px #140711aa;font:700 14px Georgia,serif;
+}
+.sf-schedule .sample-programme {
+  position:absolute;z-index:5;top:90px;right:clamp(12px,3vw,48px);bottom:16px;
+  width:min(440px,calc(100vw - 24px));display:flex;flex-direction:column;
+  padding:20px;border:1px solid #d3a36b;border-radius:8px;
+  background:#241a23f2;color:#fff0d6;box-shadow:0 18px 60px #0b0712cc;
+  font:14px/1.45 Georgia,serif;backdrop-filter:blur(8px);
+}
+.sf-schedule .sample-programme-head{display:flex;align-items:start;justify-content:space-between;gap:12px}
+.sf-schedule .sample-programme-head span{color:#edbb83;font:700 11px ui-sans-serif,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase}
+.sf-schedule .sample-programme h2{margin:4px 0 0;color:#fff0d6;font:700 26px Georgia,serif}
+.sf-schedule .sample-programme-head button{display:block;width:34px;height:34px;min-height:0;padding:0;border:1px solid #a47766;border-radius:50%;background:#472432;color:#fff0d6;font:26px/1 Georgia,serif}
+.sf-schedule .sample-programme p{position:static;left:auto;top:auto;transform:none;margin:12px 0;color:#e7c4a5;font:12px/1.45 ui-sans-serif,system-ui,sans-serif;white-space:normal;text-shadow:none}
+.sf-schedule .sample-days{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px}
+.sf-schedule .sample-days button{display:block;flex:0 0 auto;width:auto;height:auto;min-height:36px;padding:7px 10px;border:1px solid #9c745e;border-radius:4px;background:#37232b;color:#ffe2bb;font:700 12px ui-sans-serif,system-ui,sans-serif}
+.sf-schedule .sample-days button[aria-pressed=true]{border-color:#f1c38c;background:#9d3840;color:white}
+.sf-schedule .sample-event-list{min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.sf-schedule .sample-event-list a{display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid #8a655b75;color:#fff0d6;text-decoration:none}
+.sf-schedule .sample-event-list a:hover,.sf-schedule .sample-event-list a:focus-visible{background:#63313c}
+.sf-schedule .sample-event-list time{flex:0 0 76px;color:#efbc84;font:700 11px ui-sans-serif,system-ui,sans-serif}
+.sf-schedule .sample-event-list span:nth-child(2){display:grid;flex:1;min-width:0;gap:3px}
+.sf-schedule .sample-event-list strong{font-size:14px}
+.sf-schedule .sample-event-list small{color:#dfbba4;font:11px ui-sans-serif,system-ui,sans-serif}
+@media(max-width:800px){
+  .sf-schedule .sample-programme{top:64px;right:8px;bottom:8px;width:calc(100vw - 16px);padding:14px}
+  .sf-schedule .sample-open{right:12px;bottom:16px}
+}
