@@ -26,7 +26,7 @@ function clean(raw) {
 export function getToken() {
   if (!hasStorage()) return null;
   try {
-    for (const k of TOKEN_KEYS) {
+    for (const k of [...TOKEN_KEYS, "sf_session"]) {
       const t = clean(localStorage.getItem(k));
       if (t) return t;
     }
@@ -36,7 +36,7 @@ export function getToken() {
 
 export function clearToken() {
   if (!hasStorage()) return;
-  TOKEN_KEYS.forEach((k) => localStorage.removeItem(k));
+  [...TOKEN_KEYS, "sf_session"].forEach((k) => localStorage.removeItem(k));
 }
 
 export function decodeToken(token) {
@@ -55,10 +55,19 @@ export function getSession() {
   const token = getToken();
   if (!token) return null;
   const p = decodeToken(token) || {};
+  let savedUser = {};
+  try {
+    const saved = JSON.parse(localStorage.getItem("sf_session") || "null");
+    if (saved?.token === token && saved.user && typeof saved.user === "object") savedUser = saved.user;
+  } catch { /* fall back to token claims */ }
   const expired = typeof p.exp === "number" && p.exp * 1000 < Date.now();
   return {
     token,
     expired,
-    user: { sfId: p.sfId || "", email: p.email || "", name: p.name || "" },
+    user: {
+      sfId: savedUser.sfId || savedUser.sf_id || p.sfId || p.sf_id || "",
+      email: savedUser.email || p.email || "",
+      name: savedUser.name || p.name || "",
+    },
   };
 }

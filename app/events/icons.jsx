@@ -4,7 +4,7 @@ const Svg = ({ children }) => (
   </svg>
 );
 
-const FILL = "rgba(255,60,60,.25)";
+const FILL = "rgba(252,195,31,.25)";
 
 export const ICONS = {
   dance: (
@@ -26,15 +26,15 @@ export const ICONS = {
       <path d="M0 100V82L26 78L40 66L54 71L68 62L100 66V100Z" fill="currentColor" opacity=".55" />
       <circle cx="52" cy="30" r="4.5" fill="currentColor" />
       <path d="M52 36L50 62" strokeWidth="4.5" />
-      <path d="M52 40C64 42 78 52 88 46C82 58 66 62 52 60Z" fill="rgba(255,60,60,.45)" />
+      <path d="M52 40C64 42 78 52 88 46C82 58 66 62 52 60Z" fill="rgba(252,195,31,.45)" />
       <path d="M50 62L44 70M50 62L58 68" />
     </Svg>
   ),
   literary: (
     <Svg>
-      <path d="M50 74C40 66 24 66 12 70V42C24 38 40 38 50 46Z" fill="rgba(255,60,60,.2)" />
-      <path d="M50 74C60 66 76 66 88 70V42C76 38 60 38 50 46Z" fill="rgba(255,60,60,.2)" />
-      <path d="M88 8C70 16 58 34 54 56C68 50 82 34 88 8Z" fill="rgba(255,60,60,.5)" />
+      <path d="M50 74C40 66 24 66 12 70V42C24 38 40 38 50 46Z" fill="rgba(252,195,31,.2)" />
+      <path d="M50 74C60 66 76 66 88 70V42C76 38 60 38 50 46Z" fill="rgba(252,195,31,.2)" />
+      <path d="M88 8C70 16 58 34 54 56C68 50 82 34 88 8Z" fill="rgba(252,195,31,.5)" />
       <path d="M54 56L46 74" />
     </Svg>
   ),

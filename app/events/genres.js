@@ -1,79 +1,74 @@
 /*
- * Presentation data for each genre card (the events themselves come from the API).
- * `focus(x, y)` = where on the background image (0–1) the card artwork is centred.
- * Optional: add `date` / `venue` to a preset and they appear in the details panel.
- * Optional: add `img: "/events/dance.jpg"` to use your own artwork on the card.
+ * Presentation data for each genre (the events themselves come from the API).
+ * `banner` = the board artwork shown in the gate (files live in /public/events).
+ * A genre with no `banner` (e.g. Music, or a new genre coming from the API) gets a
+ * generated board in the same navy/gold style. Drop a `music.webp` into public/events
+ * and set `banner: "/events/music.webp"` to replace it with real art.
  */
-const focus = (fx, fy) => {
-  const px = Math.max(0, Math.min(100, ((fx * 1085 - 145) / 795) * 100));
-  const py = Math.max(0, Math.min(100, ((fy * 640 - 160) / 320) * 100));
-  return `${px.toFixed(0)}% ${py.toFixed(0)}%`;
-};
-
 export const PRESETS = {
   Dance: {
+    banner: "/events/dance.webp",
     icon: "dance",
-    focus: focus(0.12, 0.5),
     tagline: "Move. Flow. Celebrate.",
     desc: "Rhythm, grace and raw energy collide on one stage. From classical forms to high-voltage street battles, every beat becomes a story told with the body.",
   },
   Music: {
+    banner: "/events/music.webp",
     icon: "music",
-    focus: focus(0.46, 0.22),
     tagline: "Feel the sound.",
     desc: "Bands, soloists and DJs take over the night. Strings, drums and voices rise together in a celebration of every genre you can imagine.",
   },
   Dramatics: {
+    banner: "/events/dramatics.webp",
     icon: "dramatics",
-    focus: focus(0.76, 0.3),
     tagline: "Act. Perform. Inspire.",
     desc: "Step into the spotlight and witness stories come alive. From powerful performances to compelling narratives, Dramatics brings emotions, imagination and expression together.",
   },
   Literary: {
+    banner: "/events/literary.webp",
     icon: "literary",
-    focus: focus(0.07, 0.14),
     tagline: "Words that wake the night.",
     desc: "Debates, poetry slams, word games and storytelling for those who think in sentences. Bring your voice and let the written word take the lead.",
   },
   "Film Fest": {
+    banner: "/events/film-fest.webp",
     icon: "film",
-    focus: focus(0.88, 0.62),
     tagline: "Lights. Camera. Crimson.",
     desc: "Short films, documentaries, reels and photo stories. Show the festival through your lens and let the screen do the talking.",
   },
   Quiz: {
+    banner: "/events/quiz.webp",
     icon: "quiz",
-    focus: focus(0.5, 0.55),
     tagline: "Think fast. Win bigger.",
     desc: "From general knowledge to business, sports, cinema and anime, put your trivia instincts against the sharpest minds on campus.",
   },
   "Fine Arts": {
+    banner: "/events/fine-arts.webp",
     icon: "fineart",
-    focus: focus(0.28, 0.86),
     tagline: "Where imagination meets canvas.",
     desc: "Sketch, paint, carve and design. Turn blank paper, bare roads and everyday materials into something unforgettable.",
   },
   "Humor Fest": {
+    banner: "/events/humor-fest.webp",
     icon: "humor",
-    focus: focus(0.62, 0.1),
     tagline: "Laugh louder.",
     desc: "Stand-up, improv and quick wit. Take the mic, find the punchline and own the room.",
   },
   Fashion: {
+    banner: "/events/fashion.webp",
     icon: "fashion",
-    focus: focus(0.93, 0.28),
     tagline: "Own the ramp.",
     desc: "Runway shows, paper couture and cosplay. Dress boldly, walk confidently and let your style do the talking.",
   },
   "Game Fest": {
+    banner: "/events/game-fest.webp",
     icon: "game",
-    focus: focus(0.7, 0.93),
     tagline: "Press start.",
     desc: "Strategy, reflexes and teamwork. Bring your squad and play for glory.",
   },
   "Culinary Arts": {
+    banner: "/events/culinary-arts.webp",
     icon: "culinary",
-    focus: focus(0.22, 0.42),
     tagline: "Taste the artistry.",
     desc: "Cook, carve, mix and decorate. Where flavour meets presentation, and the judges bring their appetite.",
   },
@@ -81,13 +76,13 @@ export const PRESETS = {
 
 export const FALLBACK_PRESET = {
   icon: "star",
-  focus: focus(0.5, 0.5),
   tagline: "Compete. Create. Celebrate.",
   desc: "Explore the competitions in this category and pick the ones you want to take part in.",
 };
 
-export const presetFor = (name) => PRESETS[name] || FALLBACK_PRESET;
 export const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const PRESET_BY_SLUG = Object.fromEntries(Object.entries(PRESETS).map(([k, v]) => [slug(k), v]));
+export const presetFor = (name) => PRESETS[name] || PRESET_BY_SLUG[slug(name)] || FALLBACK_PRESET;
 
 /** shown immediately, before / without the API: same genres, no events yet */
 export const placeholderGenres = () =>
