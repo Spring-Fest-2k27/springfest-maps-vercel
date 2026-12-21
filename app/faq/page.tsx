@@ -1,13 +1,21 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import eventsPaper from "./assets/paper-events.webp";
+import registrationPaper from "./assets/paper-registration.webp";
+import supportPaper from "./assets/paper-support.webp";
+import accommodationPaper from "./assets/paper-accommodation.webp";
+import generalPaper from "./assets/paper-general.webp";
+import envelopeBack from "./assets/envelope-back.webp";
+import envelopeFront from "./assets/envelope-front.webp";
+import title from "./assets/title.webp";
 
 const papers = [
-  { id: "events", className: "faq-infographic faq-infographic-3", src: "/assets/paper-events.webp", alt: "Events info" },
-  { id: "registration", className: "faq-infographic faq-infographic-2", src: "/assets/paper-registration.webp", alt: "Registration guide" },
-  { id: "support", className: "faq-infographic faq-infographic-5", src: "/assets/paper-support.webp", alt: "Support guide" },
-  { id: "accommodation", className: "faq-infographic faq-infographic-4", src: "/assets/paper-accommodation.webp", alt: "Accommodation info" },
-  { id: "general", className: "faq-infographic", src: "/assets/paper-general.webp", alt: "Spring Fest FAQ" },
+  { id: "events", className: "faq-infographic faq-infographic-3", src: eventsPaper.src, alt: "Events info" },
+  { id: "registration", className: "faq-infographic faq-infographic-2", src: registrationPaper.src, alt: "Registration guide" },
+  { id: "support", className: "faq-infographic faq-infographic-5", src: supportPaper.src, alt: "Support guide" },
+  { id: "accommodation", className: "faq-infographic faq-infographic-4", src: accommodationPaper.src, alt: "Accommodation info" },
+  { id: "general", className: "faq-infographic", src: generalPaper.src, alt: "Spring Fest FAQ" },
 ];
 
 export default function FaqPage() {
@@ -29,8 +37,8 @@ export default function FaqPage() {
 
   return (
     <div className="stage faq-stage">
-      <img className="envelope" src="/assets/envelope-back.webp" alt="Envelope" />
-      <img className="faq-title" src="/assets/title.webp" alt="FAQ" />
+      <img className="envelope" src={envelopeBack.src} alt="Envelope" />
+      <img className="faq-title" src={title.src} alt="FAQ" />
 
       {papers.map((p) => (
         <img
@@ -45,7 +53,7 @@ export default function FaqPage() {
         />
       ))}
 
-      <img className="envelope envelope-front" src="/assets/envelope-front.webp" alt="Envelope front" />
+      <img className="envelope envelope-front" src={envelopeFront.src} alt="Envelope front" />
     </div>
   );
 }
