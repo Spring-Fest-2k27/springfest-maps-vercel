@@ -52,7 +52,7 @@ export default function FaqPage() {
       {active && (
         <div className="faq-viewer">
           <img
-            src={`/assets/faq/paper-${active}.png`}
+            src={`/assets/paper-${active}.webp`}
             alt={PAPERS.find((p) => p.id === active)?.alt}
           />
         </div>
