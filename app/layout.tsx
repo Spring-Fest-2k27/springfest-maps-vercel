@@ -288,10 +288,10 @@ function SignInButton({ onClick, label = "Sign In" }: { onClick?: () => void; la
 const GLOWS = [[4.8,54.4,4.6],[18.5,50.6,3.6],[17.5,69.4,3.8],[25.9,38.3,2.6],[31.6,42,2.4],[30.4,63,2.4],[80,36.7,3],[85,45.3,3],[93.8,53,4.6],[87.8,73,3.8],[74.5,61,2.6],[67.2,64.8,2.6]];
 const FALLS = [{ x: 46.5, y: 55, w: 6.2, h: 25, speed: 1 }];
 const LANTERNS = [
-  { src: "nl1", x: 6.5, w: 7.2, sway: 6, freq: 0.5 },
-  { src: "nl2", x: 21, w: 5, sway: 8, freq: 0.62 },
-  { src: "nl10", x: 73.5, w: 6, sway: 7, freq: 0.55 },
-  { src: "nl6", x: 88, w: 6, sway: 6.5, freq: 0.47 },
+  { src: "nl1", x: 5.5, w: 7, sway: 5, freq: 0.5 },
+  { src: "nl2", x: 22, w: 4.6, sway: 6, freq: 0.62 },
+  { src: "nl10", x: 87, w: 5, sway: 5, freq: 0.55 },
+  { src: "nl6", x: 93, w: 5.5, sway: 4.5, freq: 0.47 },
 ];
 
 // speed = % of the image width per second
@@ -388,33 +388,6 @@ function HomeBackground() {
     return () => { cancelAnimationFrame(raf); window.removeEventListener("resize", size); };
   }, []);
 
-  // lantern cursor (mouse devices only)
-  useEffect(() => {
-    if (!window.matchMedia("(pointer:fine)").matches) return;
-    const cursor = document.createElement("img");
-    cursor.className = "sf-cursor";
-    cursor.alt = "";
-    let ready = false;
-    const move = (e: MouseEvent) => {
-      if (!ready) return;
-      cursor.style.display = "block";
-      cursor.style.transform = `translate3d(${e.clientX}px,${e.clientY}px,0) translate(-50%,-50%)`;
-    };
-    const leave = () => { cursor.style.display = "none"; };
-    // hide the normal cursor only once the lantern image has loaded
-    cursor.onload = () => { ready = true; document.body.classList.add("sf-lantern-cursor"); };
-    cursor.src = "/assets/nl9.webp";
-    document.body.appendChild(cursor);
-    window.addEventListener("mousemove", move);
-    document.documentElement.addEventListener("mouseleave", leave);
-    return () => {
-      window.removeEventListener("mousemove", move);
-      document.documentElement.removeEventListener("mouseleave", leave);
-      document.body.classList.remove("sf-lantern-cursor");
-      cursor.remove();
-    };
-  }, []);
-
   return (
     <div ref={stageRef} className="bg-art" aria-hidden="true">
       <picture>
@@ -424,7 +397,7 @@ function HomeBackground() {
       {CLOUDS.map((c) => (
         <img key={c.src} className="sf-cloud" src={"/assets/" + c.src + ".webp"} alt="" style={{ left: c.x + "%", top: c.y + "%", width: c.w + "%" }} />
       ))}
-      <div className="sf-moonglow" style={{ left: "77.3%", top: "25%", width: "26%" }} />
+      <div className="sf-moonglow" style={{ left: "77.15%", top: "27.1%", width: "30%" }} />
       <div className="sf-mist" style={{ left: "50%", top: "77%", width: "22%", height: "9%" }} />
       {GLOWS.map(([x, y, w]) => (
         <div key={x + "-" + y} className="sf-glow" style={{ left: x + "%", top: y + "%", width: w + "%" }} />
@@ -443,8 +416,6 @@ function HomeBackground() {
 function Home({ onSignIn, loggedIn }: { onSignIn: () => void; loggedIn: boolean }) {
   return (
     <section className="main-panel" id="home">
-      <HomeBackground />
-
       <div className="hero-mark">
         <img src="/assets/springfest-logo.webp" alt="Spring Fest — 68th Edition" />
       </div>
@@ -1194,7 +1165,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         <div className={"sf-shell sf-" + mode + (pathname === "/maps" ? " sf-maps-route" : pathname === "/events" ? " sf-events-route" : pathname === "/schedule" ? " sf-schedule-route" : pathname === "/aftermovie" ? " sf-aftermovie-route" : pathname === "/faq" ? " sf-faq-route" : "")}>
-          <Topbar pathname={pathname} onHome={() => go("home")} />
+          {mode !== "page" && <HomeBackground />}
+          {mode === "auth" ? (
+            <button className="sf-back" type="button" onClick={() => go("home")}>&larr; Back</button>
+          ) : (
+            <Topbar pathname={pathname} onHome={() => go("home")} />
+          )}
           {mode === "home" && (
             <div className="sf-home"><div className="frame">
               <Home loggedIn={!!session} onSignIn={() => go(session ? "account" : "signin")} />
@@ -1234,7 +1210,6 @@ body:has(.sf-home) { overflow:hidden; }
   position:relative; min-height:100vh; color:var(--gold);
 }
 .sf-auth { position:relative; }
-.sf-shell.sf-auth { background:#1a0000 url("/assets/bg-static.webp") center/cover fixed no-repeat; }
 .sf-content { padding:100px 24px 48px; }
 
 /* ---------- TOP BAR ---------- */
@@ -1265,16 +1240,17 @@ body:has(.sf-home) { overflow:hidden; }
 /* ---------- HOME ---------- */
 .sf-home .frame {
   width:100%; height:100vh; min-height:100%; position:relative; display:block; overflow:hidden;
-  background:#1a0000; isolation:isolate; box-shadow:inset 0 0 0 1px rgba(255,180,130,.07), 0 0 18px rgba(0,0,0,.16);
+  background:transparent; isolation:isolate; box-shadow:inset 0 0 0 1px rgba(255,180,130,.07), 0 0 18px rgba(0,0,0,.16);
 }
 .sf-home .main-panel { --temple-x:50%; --tower:45; position:absolute; inset:0; z-index:1; }
-.sf-home .bg-art { --vh:100vh; --artW:max(100vw, var(--vh) * 1672 / 941); --artH:max(var(--vh), 100vw * 941 / 1672);
-  position:fixed; width:var(--artW); height:var(--artH); left:calc((100vw - var(--artW)) / 2); top:calc((var(--vh) - var(--artH)) / 2); z-index:-1; pointer-events:none; }
-.sf-home .bg-image { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+.bg-art { --vh:100vh; --artW:max(100vw, var(--vh) * 1672 / 941); --artH:max(var(--vh), 100vw * 941 / 1672);
+  position:fixed; width:var(--artW); height:var(--artH); left:calc((100vw - var(--artW)) / 2); top:calc((var(--vh) - var(--artH)) / 2); z-index:0; pointer-events:none; }
+.bg-image { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
 .sf-glow, .sf-mist, .sf-moonglow { position:absolute; transform:translate(-50%,-50%); mix-blend-mode:screen; border-radius:50%; aspect-ratio:1; }
 .sf-glow { background:radial-gradient(closest-side, rgba(255,150,60,.7), rgba(255,110,40,.22) 50%, transparent); animation:sf-flicker 2.8s steps(1,end) infinite; }
 .sf-mist { aspect-ratio:auto; background:radial-gradient(closest-side, rgba(170,235,255,.55), rgba(120,200,255,.18) 55%, transparent); animation:sf-breathe 4.6s ease-in-out infinite; }
-.sf-moonglow { background:radial-gradient(closest-side, transparent 62%, rgba(255,226,170,.32) 70%, rgba(190,150,255,.12) 85%, transparent); animation:sf-breathe 6s ease-in-out infinite; }
+.sf-moonglow { background:radial-gradient(closest-side, transparent 52%, rgba(255,218,150,.14) 59%, rgba(255,200,120,.45) 62%, rgba(255,130,60,.18) 76%, transparent 100%); animation:sf-halo 6s ease-in-out infinite; }
+@keyframes sf-halo { 0%,100%{opacity:1} 50%{opacity:.65} }
 @keyframes sf-flicker { 0%{opacity:1}12%{opacity:.78}24%{opacity:1}42%{opacity:.86}58%{opacity:1}72%{opacity:.7}86%{opacity:.95}100%{opacity:.82} }
 @keyframes sf-breathe { 0%,100%{transform:translate(-50%,-50%) scale(1);filter:brightness(1)} 50%{transform:translate(-50%,-50%) scale(1.08);filter:brightness(1.25)} }
 .sf-fall { position:absolute; mix-blend-mode:screen; filter:hue-rotate(-22deg) saturate(1.2) brightness(1.04);
@@ -1285,8 +1261,6 @@ body:has(.sf-home) { overflow:hidden; }
 /* top = 96px from the top of the screen, just below the 84px menu bar */
 .sf-lantern { position:absolute; top:calc((var(--artH) - var(--vh)) / 2 + 96px); height:auto; transform-origin:top center; filter:drop-shadow(0 0 16px rgba(255,120,40,.55)); }
 .sf-cloud { position:absolute; height:auto; opacity:.2; }
-.sf-cursor { display:none; position:fixed; left:0; top:0; width:46px; height:auto; z-index:60; pointer-events:none; filter:drop-shadow(0 5px 12px rgba(0,0,0,.55)); }
-body.sf-lantern-cursor, body.sf-lantern-cursor * { cursor:none !important; }
 @media (prefers-reduced-motion:reduce) { .sf-glow, .sf-mist, .sf-moonglow { animation:none; } }
 .sf-home .hero-mark { position:absolute; left:var(--temple-x); top:38%; transform:translate(-50%,-50%); width:min(35vw,500px); min-width:330px; z-index:2; }
 .sf-home .hero-mark img { display:block; width:100%; height:auto; filter:drop-shadow(0 0 5px rgba(245,133,45,.16)); }
@@ -1382,8 +1356,8 @@ body.sf-lantern-cursor, body.sf-lantern-cursor * { cursor:none !important; }
 .sf-home .socials .x-icon { font-family:Arial,sans-serif; font-size:31px; font-weight:300; }
 
 /* ---------- AUTH (sign in / sign up / account) ---------- */
-.sf-auth .shade { position:fixed; inset:0; z-index:0; pointer-events:none; background:radial-gradient(ellipse at 50% 45%, rgba(20,0,0,.35) 0%, rgba(20,0,0,.72) 100%); }
-.sf-auth .wrap { position:relative; z-index:1; display:flex; justify-content:center; padding:96px 16px 48px; }
+.sf-auth .shade { position:fixed; inset:0; z-index:0; pointer-events:none; background:radial-gradient(ellipse at 50% 50%, rgba(20,0,0,.5) 0%, rgba(20,0,0,.15) 75%); }
+.sf-auth .wrap { position:relative; z-index:1; display:flex; justify-content:center; align-items:center; min-height:100vh; padding:80px 16px 40px; }
 .sf-auth .acard { width:100%; max-width:440px; padding:30px 30px 26px; background:var(--glass); border:1px solid var(--line); border-radius:16px;
   backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); box-shadow:0 10px 40px rgba(0,0,0,.5), inset 0 0 0 1px rgba(255,180,130,.06); }
 .sf-auth .acard.wide { max-width:760px; }
@@ -1523,13 +1497,8 @@ body.sf-lantern-cursor, body.sf-lantern-cursor * { cursor:none !important; }
   body:has(.sf-home) { overflow-x:hidden; overflow-y:auto; }
   .sf-home .frame { height:auto; min-height:100vh; min-height:100svh; box-shadow:none; }
   .sf-home .main-panel { position:relative; inset:auto; min-height:100vh; min-height:100svh; display:flex; flex-direction:column; align-items:center;
-    padding:calc(76px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
-    background:radial-gradient(ellipse 85% 34% at 50% 40%, rgba(255,140,40,.30), rgba(200,30,20,.18) 55%, transparent 100%),
-      repeating-linear-gradient(45deg, transparent 0 27px, rgba(243,199,126,.055) 27px 28px),
-      repeating-linear-gradient(-45deg, transparent 0 27px, rgba(243,199,126,.055) 27px 28px),
-      radial-gradient(ellipse 120% 40% at 50% 100%, rgba(181,27,28,.55), transparent 100%),
-      linear-gradient(180deg, #1a0000 0%, #4b0300 42%, #2a0000 100%); }
-  .sf-home .bg-art { --vh:100lvh; }
+    padding:calc(76px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+  .bg-art { --vh:100lvh; }
   .sf-shell .topbar { height:calc(76px + env(safe-area-inset-top)); padding:calc(10px + env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 10px max(14px, env(safe-area-inset-left)); }
   .sf-shell .brand { width:44px; }
   .sf-home .hero-mark, .sf-home .divider, .sf-home .bottom-area { position:static; transform:none; }
@@ -1547,7 +1516,7 @@ body.sf-lantern-cursor, body.sf-lantern-cursor * { cursor:none !important; }
   .sf-auth .grid, .sf-auth .info { grid-template-columns:1fr; }
   .sf-auth h1 { font-size:22px; }
 }
-@media (max-width:767px) { .sf-home .bg-art { --artW:100vw; --artH:var(--vh); } .sf-fall { display:none; } }
+@media (max-width:767px) { .bg-art { --artW:100vw; --artH:var(--vh); } .sf-fall { display:none; } }
 @media (max-width:760px) and (orientation:portrait) { .sf-home .hero-mark { width:min(64vw,380px); } }
 @media (max-height:500px) and (max-width:1180px) {
   .sf-home .main-panel { padding-top:calc(58px + env(safe-area-inset-top)); padding-bottom:calc(8px + env(safe-area-inset-bottom)); }
@@ -1573,5 +1542,12 @@ body.sf-lantern-cursor, body.sf-lantern-cursor * { cursor:none !important; }
   .rb-btn:hover:not(:active):not(.rb-clicked) .rb-label { filter:drop-shadow(0 2px 2px rgba(60,0,0,.7)); }
   .rb-btn:hover .rb-float i { animation:none; }
 }
+.sf-back { position:absolute; z-index:5; top:calc(18px + env(safe-area-inset-top)); left:24px; padding:10px; background:none; border:0; cursor:pointer;
+  color:var(--gold-bright); font:500 17px "Oswald",sans-serif; letter-spacing:1px; text-shadow:0 1px 6px rgba(0,0,0,.9); }
+.sf-back:hover { color:#fff; }
+.sf-back:focus-visible { outline:2px solid #ffd36b; }
+.sf-auth .acard { animation:sf-open .25s ease-out; }
+@keyframes sf-open { from { opacity:0; transform:scale(.97); } }
+@media (prefers-reduced-motion:reduce) { .sf-auth .acard, .sf-moonglow { animation:none; } }
 a, button { touch-action:manipulation; }
 `;
