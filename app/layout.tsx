@@ -283,38 +283,167 @@ function SignInButton({ onClick, label = "Sign In" }: { onClick?: () => void; la
   );
 }
 
-/* ======================= HOME ======================= */
-function Home({ onSignIn, loggedIn }: { onSignIn: () => void; loggedIn: boolean }) {
-  const videoRef = useRef<HTMLVideoElement>(null);
+/* ======================= HOME BACKGROUND ======================= */
+// All positions are percentages of the background image: [left, top, width]
+const GLOWS = [[4.8,54.4,4.6],[18.5,50.6,3.6],[17.5,69.4,3.8],[25.9,38.3,2.6],[31.6,42,2.4],[30.4,63,2.4],[80,36.7,3],[85,45.3,3],[93.8,53,4.6],[87.8,73,3.8],[74.5,61,2.6],[67.2,64.8,2.6]];
+const FALLS = [{ x: 46.5, y: 55, w: 6.2, h: 25, speed: 1 }];
+const LANTERNS = [
+  { src: "nl1", x: 6.5, w: 7.2, sway: 6, freq: 0.5 },
+  { src: "nl2", x: 21, w: 5, sway: 8, freq: 0.62 },
+  { src: "nl10", x: 73.5, w: 6, sway: 7, freq: 0.55 },
+  { src: "nl6", x: 88, w: 6, sway: 6.5, freq: 0.47 },
+];
 
+// speed = % of the image width per second
+const CLOUDS = [
+  { src: "cloud7", x: -16, y: 9, w: 26, speed: 0.55 },
+  { src: "cloud2", x: 40, y: 20, w: 20, speed: 0.8 },
+  { src: "cloud5", x: 78, y: 13, w: 17, speed: 0.42 },
+];
+
+function makeStreak(stops: [number, string][]) {
+  const c = document.createElement("canvas"); c.width = 8; c.height = 160;
+  const g = c.getContext("2d")!;
+  const grad = g.createLinearGradient(0, 0, 0, 160);
+  stops.forEach(([at, color]) => grad.addColorStop(at, color));
+  g.fillStyle = grad; g.fillRect(0, 0, 8, 160);
+  return c;
+}
+
+function HomeBackground() {
+  const stageRef = useRef<HTMLDivElement>(null);
+
+  // waterfalls, drifting clouds + swinging lanterns
   useEffect(() => {
-    const v = videoRef.current;
-    if (!v) return;
-    const upright = window.matchMedia("(max-width:1180px) and (orientation:portrait)");
-    const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const stage = stageRef.current;
+    if (!stage) return;
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const sprites = [
+      makeStreak([[0, "rgba(190,240,255,0)"], [0.35, "rgba(210,248,255,.95)"], [1, "rgba(120,200,255,0)"]]),
+      makeStreak([[0, "rgba(120,190,255,0)"], [0.5, "rgba(140,215,255,.8)"], [1, "rgba(90,150,255,0)"]]),
+    ];
+    const falls = Array.from(stage.querySelectorAll("canvas")).map((el, i) => ({
+      el, speed: FALLS[i].speed, w: 0, h: 0,
+      streaks: [] as { x: number; sw: number; len: number; v: number; op: number; phase: number; spr: HTMLCanvasElement }[],
+    }));
+    const lanterns = Array.from(stage.querySelectorAll<HTMLImageElement>(".sf-lantern")).map((el, i) => ({
+      el, ...LANTERNS[i], phase: Math.random() * 6.28,
+    }));
 
-    const showLastFrame = () => {
-      const seek = () => { try { v.pause(); v.currentTime = Math.max(0, v.duration - 0.05); } catch (e) {} };
-      if (v.readyState >= 1) seek(); else v.addEventListener("loadedmetadata", seek, { once: true });
+    const clouds = Array.from(stage.querySelectorAll<HTMLImageElement>(".sf-cloud")).map((el, i) => ({
+      el, ...CLOUDS[i], phase: Math.random() * 6.28,
+    }));
+
+    const size = () => {
+      falls.forEach((f) => {
+        f.w = f.el.offsetWidth; f.h = f.el.offsetHeight;
+        if (!f.w || !f.h) return;
+        const dpr = Math.min(1.5, window.devicePixelRatio || 1);
+        f.el.width = Math.round(f.w * dpr); f.el.height = Math.round(f.h * dpr);
+        f.el.getContext("2d")!.scale(dpr, dpr);
+        f.streaks = Array.from({ length: Math.round(f.w / 2.2) * 2 }, () => ({
+          x: Math.random() * f.w, sw: 0.8 + Math.random() * 3.2, len: 60 + Math.random() * 220,
+          v: 420 + Math.random() * 340, op: 0.18 + Math.random() * 0.55,
+          phase: Math.random() * 1000, spr: sprites[Math.random() < 0.45 ? 0 : 1],
+        }));
+      });
     };
-    const update = () => {
-      const src = upright.matches ? "/assets/background-mobile.mp4" : "/assets/background.mp4";
-      if (v.getAttribute("src") === src) return;
-      v.poster = upright.matches ? "/assets/poster-mobile.webp" : "/assets/poster.webp";
-      v.muted = true; v.loop = false; v.preload = "auto"; v.src = src;
-      if (calm.matches) { showLastFrame(); return; }
-      const p = v.play();
-      if (p && p.catch) p.catch(showLastFrame);
+
+    let raf = 0;
+    let last = performance.now() / 1000;
+    const frame = (now: number) => {
+      const t = calm ? 0 : now / 1000;
+      const dt = Math.max(0, Math.min(0.05, now / 1000 - last));
+      last = now / 1000;
+      if (!calm) clouds.forEach((c) => {
+        c.x += c.speed * dt;
+        if (c.x > 104) c.x = -c.w - 6; // wrap round to the left
+        c.el.style.left = c.x + "%";
+        c.el.style.transform = `translateY(${Math.sin(t * 0.25 + c.phase) * 0.6}%)`;
+      });
+      falls.forEach((f) => {
+        if (!f.w || !f.h) return;
+        const ctx = f.el.getContext("2d")!;
+        ctx.clearRect(0, 0, f.w, f.h);
+        ctx.globalCompositeOperation = "lighter";
+        f.streaks.forEach((s) => {
+          const d = Math.abs(s.x / f.w - 0.5) * 2;
+          const y = ((t * s.v * f.speed + s.phase) % (f.h + s.len)) - s.len;
+          ctx.globalAlpha = s.op * (1 - d * d * 0.6);
+          ctx.drawImage(s.spr, s.x - s.sw / 2, y, s.sw, s.len);
+          ctx.drawImage(s.spr, s.x - s.sw / 2, y - (f.h + s.len), s.sw, s.len);
+        });
+      });
+      if (!calm) lanterns.forEach((l) => {
+        const rot = Math.sin(t * l.freq + l.phase) * l.sway;
+        const bob = Math.sin(t * l.freq * 0.9 + l.phase) * 0.4;
+        l.el.style.transform = `translateY(${bob}%) rotate(${rot}deg)`;
+      });
+      raf = requestAnimationFrame(frame);
     };
-    update();
-    upright.addEventListener && upright.addEventListener("change", update);
-    return () => { upright.removeEventListener && upright.removeEventListener("change", update); };
+
+    size();
+    window.addEventListener("resize", size);
+    raf = requestAnimationFrame(frame);
+    return () => { cancelAnimationFrame(raf); window.removeEventListener("resize", size); };
+  }, []);
+
+  // lantern cursor (mouse devices only)
+  useEffect(() => {
+    if (!window.matchMedia("(pointer:fine)").matches) return;
+    const cursor = document.createElement("img");
+    cursor.className = "sf-cursor";
+    cursor.alt = "";
+    let ready = false;
+    const move = (e: MouseEvent) => {
+      if (!ready) return;
+      cursor.style.display = "block";
+      cursor.style.transform = `translate3d(${e.clientX}px,${e.clientY}px,0) translate(-50%,-50%)`;
+    };
+    const leave = () => { cursor.style.display = "none"; };
+    // hide the normal cursor only once the lantern image has loaded
+    cursor.onload = () => { ready = true; document.body.classList.add("sf-lantern-cursor"); };
+    cursor.src = "/assets/nl9.webp";
+    document.body.appendChild(cursor);
+    window.addEventListener("mousemove", move);
+    document.documentElement.addEventListener("mouseleave", leave);
+    return () => {
+      window.removeEventListener("mousemove", move);
+      document.documentElement.removeEventListener("mouseleave", leave);
+      document.body.classList.remove("sf-lantern-cursor");
+      cursor.remove();
+    };
   }, []);
 
   return (
+    <div ref={stageRef} className="bg-art" aria-hidden="true">
+      <picture>
+        <source media="(max-width:767px)" srcSet="/assets/GlowingMoonBehindPagoda.webp" />
+        <img className="bg-image" src="/assets/MoonlitPagodaLandscapewithWaterfall.webp" alt="" />
+      </picture>
+      {CLOUDS.map((c) => (
+        <img key={c.src} className="sf-cloud" src={"/assets/" + c.src + ".webp"} alt="" style={{ left: c.x + "%", top: c.y + "%", width: c.w + "%" }} />
+      ))}
+      <div className="sf-moonglow" style={{ left: "77.3%", top: "25%", width: "26%" }} />
+      <div className="sf-mist" style={{ left: "50%", top: "77%", width: "22%", height: "9%" }} />
+      {GLOWS.map(([x, y, w]) => (
+        <div key={x + "-" + y} className="sf-glow" style={{ left: x + "%", top: y + "%", width: w + "%" }} />
+      ))}
+      {FALLS.map((f) => (
+        <canvas key={f.x} className="sf-fall" style={{ left: f.x + "%", top: f.y + "%", width: f.w + "%", height: f.h + "%" }} />
+      ))}
+      {LANTERNS.map((l) => (
+        <img key={l.src} className="sf-lantern" src={"/assets/" + l.src + ".webp"} alt="" style={{ left: l.x + "%", width: l.w + "%" }} />
+      ))}
+    </div>
+  );
+}
+
+/* ======================= HOME ======================= */
+function Home({ onSignIn, loggedIn }: { onSignIn: () => void; loggedIn: boolean }) {
+  return (
     <section className="main-panel" id="home">
-      <video ref={videoRef} className="bg-video" muted playsInline preload="none" disablePictureInPicture aria-hidden="true" tabIndex={-1} />
-      <div className="bg-shade" aria-hidden="true" />
+      <HomeBackground />
 
       <div className="hero-mark">
         <img src="/assets/springfest-logo.webp" alt="Spring Fest — 68th Edition" />
@@ -1139,15 +1268,26 @@ body:has(.sf-home) { overflow:hidden; }
   background:#1a0000; isolation:isolate; box-shadow:inset 0 0 0 1px rgba(255,180,130,.07), 0 0 18px rgba(0,0,0,.16);
 }
 .sf-home .main-panel { --temple-x:50%; --tower:45; position:absolute; inset:0; z-index:1; }
-.sf-home .bg-video { position:fixed; top:0; left:0; width:100vw; height:100vh; object-fit:cover; z-index:-1; }
-@media (min-width:1181px), (orientation:landscape) {
-  .sf-home .bg-video {
-    transform-origin: calc(var(--tower) * 1%) 50%;
-    transform: translateX(calc((50 - var(--tower)) * 1vw)) scale(1.12);
-  }
-}
-.sf-home .bg-shade { position:absolute; inset:0; z-index:0; pointer-events:none;
-  background:radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 55%, rgba(20,0,0,.45) 100%), linear-gradient(to top, rgba(20,0,0,.35) 0%, rgba(20,0,0,0) 30%); }
+.sf-home .bg-art { --vh:100vh; --artW:max(100vw, var(--vh) * 1672 / 941); --artH:max(var(--vh), 100vw * 941 / 1672);
+  position:fixed; width:var(--artW); height:var(--artH); left:calc((100vw - var(--artW)) / 2); top:calc((var(--vh) - var(--artH)) / 2); z-index:-1; pointer-events:none; }
+.sf-home .bg-image { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+.sf-glow, .sf-mist, .sf-moonglow { position:absolute; transform:translate(-50%,-50%); mix-blend-mode:screen; border-radius:50%; aspect-ratio:1; }
+.sf-glow { background:radial-gradient(closest-side, rgba(255,150,60,.7), rgba(255,110,40,.22) 50%, transparent); animation:sf-flicker 2.8s steps(1,end) infinite; }
+.sf-mist { aspect-ratio:auto; background:radial-gradient(closest-side, rgba(170,235,255,.55), rgba(120,200,255,.18) 55%, transparent); animation:sf-breathe 4.6s ease-in-out infinite; }
+.sf-moonglow { background:radial-gradient(closest-side, transparent 62%, rgba(255,226,170,.32) 70%, rgba(190,150,255,.12) 85%, transparent); animation:sf-breathe 6s ease-in-out infinite; }
+@keyframes sf-flicker { 0%{opacity:1}12%{opacity:.78}24%{opacity:1}42%{opacity:.86}58%{opacity:1}72%{opacity:.7}86%{opacity:.95}100%{opacity:.82} }
+@keyframes sf-breathe { 0%,100%{transform:translate(-50%,-50%) scale(1);filter:brightness(1)} 50%{transform:translate(-50%,-50%) scale(1.08);filter:brightness(1.25)} }
+.sf-fall { position:absolute; mix-blend-mode:screen; filter:hue-rotate(-22deg) saturate(1.2) brightness(1.04);
+  -webkit-mask-image:linear-gradient(to right, transparent, #000 22%, #000 78%, transparent), linear-gradient(to bottom, transparent, #000 12%, #000 82%, transparent);
+  -webkit-mask-composite:source-in;
+  mask-image:linear-gradient(to right, transparent, #000 22%, #000 78%, transparent), linear-gradient(to bottom, transparent, #000 12%, #000 82%, transparent);
+  mask-composite:intersect; }
+/* top = 96px from the top of the screen, just below the 84px menu bar */
+.sf-lantern { position:absolute; top:calc((var(--artH) - var(--vh)) / 2 + 96px); height:auto; transform-origin:top center; filter:drop-shadow(0 0 16px rgba(255,120,40,.55)); }
+.sf-cloud { position:absolute; height:auto; opacity:.2; }
+.sf-cursor { display:none; position:fixed; left:0; top:0; width:46px; height:auto; z-index:60; pointer-events:none; filter:drop-shadow(0 5px 12px rgba(0,0,0,.55)); }
+body.sf-lantern-cursor, body.sf-lantern-cursor * { cursor:none !important; }
+@media (prefers-reduced-motion:reduce) { .sf-glow, .sf-mist, .sf-moonglow { animation:none; } }
 .sf-home .hero-mark { position:absolute; left:var(--temple-x); top:38%; transform:translate(-50%,-50%); width:min(35vw,500px); min-width:330px; z-index:2; }
 .sf-home .hero-mark img { display:block; width:100%; height:auto; filter:drop-shadow(0 0 5px rgba(245,133,45,.16)); }
 .sf-home .divider { position:absolute; left:var(--temple-x); top:calc(37% + min(11.5vw,125px) + 6px); transform:translateX(-50%);
@@ -1389,7 +1529,7 @@ body:has(.sf-home) { overflow:hidden; }
       repeating-linear-gradient(-45deg, transparent 0 27px, rgba(243,199,126,.055) 27px 28px),
       radial-gradient(ellipse 120% 40% at 50% 100%, rgba(181,27,28,.55), transparent 100%),
       linear-gradient(180deg, #1a0000 0%, #4b0300 42%, #2a0000 100%); }
-  .sf-home .bg-video { width:100%; height:100%; height:100lvh; object-position:50% 50%; }
+  .sf-home .bg-art { --vh:100lvh; }
   .sf-shell .topbar { height:calc(76px + env(safe-area-inset-top)); padding:calc(10px + env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 10px max(14px, env(safe-area-inset-left)); }
   .sf-shell .brand { width:44px; }
   .sf-home .hero-mark, .sf-home .divider, .sf-home .bottom-area { position:static; transform:none; }
@@ -1407,6 +1547,7 @@ body:has(.sf-home) { overflow:hidden; }
   .sf-auth .grid, .sf-auth .info { grid-template-columns:1fr; }
   .sf-auth h1 { font-size:22px; }
 }
+@media (max-width:767px) { .sf-home .bg-art { --artW:100vw; --artH:var(--vh); } .sf-fall { display:none; } }
 @media (max-width:760px) and (orientation:portrait) { .sf-home .hero-mark { width:min(64vw,380px); } }
 @media (max-height:500px) and (max-width:1180px) {
   .sf-home .main-panel { padding-top:calc(58px + env(safe-area-inset-top)); padding-bottom:calc(8px + env(safe-area-inset-bottom)); }
