@@ -153,7 +153,7 @@ body:has(> main > .maps-shell) > main, body:has(> main > .admin-shell) > main { 
 
 /* Phone maps: keep filters, map, and schedule in separate document-flow sections. */
 @media (max-width: 800px) {
-  .sf-page:has(.maps-shell) .sf-content {
+  .sf-page.sf-maps-route .sf-content {
     padding: calc(76px + env(safe-area-inset-top)) 0 0;
   }
   .maps-shell {
@@ -386,9 +386,9 @@ body:has(> main > .maps-shell) > main, body:has(> main > .admin-shell) > main { 
   .maps-shell .context-panel .panel-description { margin: 5px 0; }
   .maps-shell .route-panel { max-height: 65dvh; background: #211719; }
   .maps-shell .route-panel.picking-origin { max-height: 22dvh; }
-  .sf-shell:has(.maps-shell) .topbar { padding: 4px 12px; height: 46px; }
-  .sf-shell:has(.maps-shell) .nav-toggle { width: 36px; height: 36px; box-shadow: none; }
-  .sf-page:has(.maps-shell) .sf-content { padding-top: calc(46px + env(safe-area-inset-top)); }
+  .sf-shell.sf-maps-route .topbar { padding: 4px 12px; height: 46px; }
+  .sf-shell.sf-maps-route .nav-toggle { width: 36px; height: 36px; box-shadow: none; }
+  .sf-page.sf-maps-route .sf-content { padding-top: calc(46px + env(safe-area-inset-top)); }
 }
 .maps-shell .origin-search { display: grid; gap: 6px; margin: 12px 0; font: 13px ui-sans-serif,system-ui,sans-serif; }
 .maps-shell .origin-search input { width: 100%; padding: 10px; border: 1px solid #735c42; background: #140d10; color: #f3e3cc; }
@@ -423,21 +423,21 @@ body:has(> main > .maps-shell) > main, body:has(> main > .admin-shell) > main { 
 
 /* Keep the phone menu beside the time filters without reserving a header row. */
 @media (max-width: 800px) {
-  .sf-page:has(.maps-shell) .sf-content { padding-top: 0; }
-  .sf-shell:has(.maps-shell) .topbar {
+  .sf-page.sf-maps-route .sf-content { padding-top: 0; }
+  .sf-shell.sf-maps-route .topbar {
     height: calc(84px + env(safe-area-inset-top));
     padding: env(safe-area-inset-top) max(12px, env(safe-area-inset-right)) 0 0;
     background: transparent;
     pointer-events: none;
     z-index: 12;
   }
-  .sf-shell:has(.maps-shell) .nav-toggle {
+  .sf-shell.sf-maps-route .nav-toggle {
     width: 38px;
     height: 38px;
     margin-left: auto;
     pointer-events: auto;
   }
-  .sf-shell:has(.maps-shell) .topnav.open { pointer-events: auto; }
+  .sf-shell.sf-maps-route .topnav.open { pointer-events: auto; }
   .maps-shell .mobile-filter-bar {
     min-height: calc(48px + env(safe-area-inset-top));
     padding: calc(4px + env(safe-area-inset-top)) 0 4px max(12px, env(safe-area-inset-left));
@@ -456,10 +456,10 @@ body:has(> main > .maps-shell) > main, body:has(> main > .admin-shell) > main { 
 }
 
 @media (max-width: 760px) {
-  .sf-shell:has(.maps-shell) .topbar { height: calc(76px + env(safe-area-inset-top)); }
+  .sf-shell.sf-maps-route .topbar { height: calc(76px + env(safe-area-inset-top)); }
 }
 @media (max-height: 500px) and (max-width: 1180px) {
-  .sf-shell:has(.maps-shell) .topbar { height: calc(68px + env(safe-area-inset-top)); }
+  .sf-shell.sf-maps-route .topbar { height: calc(68px + env(safe-area-inset-top)); }
 }
 
 
@@ -477,8 +477,8 @@ body:has(> main > .maps-shell) > main, body:has(> main > .admin-shell) > main { 
   background: #111a2b;
   color: #ffedd5;
 }
-.sf-shell.sf-page:has(.maps-courtyard) { background: #111a2b; }
-.sf-shell:has(.maps-courtyard) .topbar {
+.sf-shell.sf-page.sf-maps-route { background: #111a2b; }
+.sf-shell.sf-maps-route .topbar {
   background: linear-gradient(180deg, #0e1729 0%, #111a2b 100%);
   box-shadow: inset 0 -1px 0 rgba(229, 173, 104, .36);
 }
@@ -575,7 +575,7 @@ body:has(> main > .maps-shell) > main, body:has(> main > .admin-shell) > main { 
 .maps-courtyard .timeline-list small { color: #e6c1a8; }
 .maps-courtyard .date-selector,.maps-courtyard .timeline-collapse { border-color: #ac7759; background: #253046; color: #ffe1b3; }
 @media(min-width:801px) {
-  .sf-page:has(.maps-courtyard) .sf-content { padding-top: 84px; }
+  .sf-page.sf-maps-route .sf-content { padding-top: 84px; }
 }
 @media(max-width:800px) {
   .maps-courtyard .trail-heading { height: 42px; justify-content: flex-start; padding-left: 12px; }
@@ -590,10 +590,10 @@ body:has(> main > .maps-shell) > main, body:has(> main > .admin-shell) > main { 
   .maps-courtyard .route-panel { background: #fff0d6; }
   .maps-courtyard .timeline,.maps-courtyard .timeline.collapsed { position: relative; height: auto; min-height: 118px; border-radius: 0; }
   .maps-courtyard .timeline.collapsed { min-height: 64px; }
-  .sf-shell:has(.maps-courtyard) .topbar { height: 54px; }
-  .sf-shell:has(.maps-courtyard) .nav-toggle { border-color: #e8af6b; background: #8d272a; }
+  .sf-shell.sf-maps-route .topbar { height: 54px; }
+  .sf-shell.sf-maps-route .nav-toggle { border-color: #e8af6b; background: #8d272a; }
 }
 @media(max-width:800px) {
-  .sf-shell:has(.maps-courtyard) .topbar { z-index: 30; }
+  .sf-shell.sf-maps-route .topbar { z-index: 30; }
   .maps-courtyard .trail-heading { padding-right: 58px; }
 }
