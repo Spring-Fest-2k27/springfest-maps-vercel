@@ -575,7 +575,7 @@ function SignIn({ go, notice, onSession }: { go: Go; notice: string; onSession: 
         <div className="or">OR</div>
         <GoogleButton onToken={google} disabled={busy} />
       </form>
-      <div className="foot">New here? <a href="#" onClick={(e) => { e.preventDefault(); go("signup"); }}>Create new account</a></div>
+      <div className="foot">New here? <a href="#" onClick={(e) => { e.preventDefault(); go("signup"); }}>Create new profile</a></div>
     </section>
   );
 }
@@ -786,7 +786,7 @@ function SignUp({ go, onRegistered }: { go: Go; onRegistered: (notice: string) =
 
   return (
     <section className="acard wide">
-      <AuthHeader title="Create New Account" />
+      <AuthHeader title="Create New Profile" />
       <form onSubmit={submit} noValidate>
         {srv && <div className="errbox" role="alert">{srv}</div>}
         <div className="grid">
@@ -1166,11 +1166,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <div className={"sf-shell sf-" + mode + (pathname === "/maps" ? " sf-maps-route" : pathname === "/events" ? " sf-events-route" : pathname === "/schedule" ? " sf-schedule-route" : pathname === "/aftermovie" ? " sf-aftermovie-route" : pathname === "/faq" ? " sf-faq-route" : "")}>
           {mode !== "page" && <HomeBackground />}
-          {mode === "auth" ? (
-            <button className="sf-back" type="button" onClick={() => go("home")}>&larr; Back</button>
-          ) : (
-            <Topbar pathname={pathname} onHome={() => go("home")} />
-          )}
+          {mode !== "auth" && <Topbar pathname={pathname} onHome={() => go("home")} />}
           {mode === "home" && (
             <div className="sf-home"><div className="frame">
               <Home loggedIn={!!session} onSignIn={() => go(session ? "account" : "signin")} />
@@ -1180,13 +1176,16 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <div className="sf-auth">
               <div className="shade" aria-hidden="true" />
               <main className="wrap">
-                {view === "signup" ? (
-                  <SignUp go={go} onRegistered={(m) => go("signin", m)} />
-                ) : view === "account" && session ? (
-                  <Account session={session} onLogout={onLogout} />
-                ) : (
+                <div className="sf-stack">
+                  <button className="sf-back" type="button" onClick={() => go("home")}>&larr; Back</button>
+                  {view === "signup" ? (
+                    <SignUp go={go} onRegistered={(m) => go("signin", m)} />
+                    ) : view === "account" && session ? (
+                    <Account session={session} onLogout={onLogout} />
+                    ) : (
                   <SignIn go={go} notice={notice} onSession={onSession} />
-                )}
+                 )}
+                </div>
               </main>
             </div>
           )}
@@ -1206,7 +1205,7 @@ body:has(.sf-home) { overflow:hidden; }
 
 .sf-shell {
   --gold:#f3c77e; --gold-bright:#ffe0a0; --red:#b51b1c; --red-hot:#e53a36;
-  --line:rgba(224,119,91,.42); --glass:rgba(14,0,0,.62); --field:rgba(10,0,0,.55); --err:#ff8a80;
+  --line:rgba(224,119,91,.42); --glass:rgba(14,0,0,1); --field:rgba(10,0,0,.55); --err:#ff8a80;
   position:relative; min-height:100vh; color:var(--gold);
 }
 .sf-auth { position:relative; }
@@ -1542,7 +1541,9 @@ body:has(.sf-home) { overflow:hidden; }
   .rb-btn:hover:not(:active):not(.rb-clicked) .rb-label { filter:drop-shadow(0 2px 2px rgba(60,0,0,.7)); }
   .rb-btn:hover .rb-float i { animation:none; }
 }
-.sf-back { position:absolute; z-index:5; top:calc(18px + env(safe-area-inset-top)); left:24px; padding:10px; background:none; border:0; cursor:pointer;
+.sf-auth .sf-stack { width:100%; max-width:440px; }
+.sf-auth .sf-stack:has(> .acard.wide) { max-width:760px; }
+.sf-back { display:block; margin:0 0 8px; padding:6px 2px; background:none; border:0; cursor:pointer;
   color:var(--gold-bright); font:500 17px "Oswald",sans-serif; letter-spacing:1px; text-shadow:0 1px 6px rgba(0,0,0,.9); }
 .sf-back:hover { color:#fff; }
 .sf-back:focus-visible { outline:2px solid #ffd36b; }
