@@ -41,11 +41,7 @@ export default function FaqPage() {
           />
         ))}
 
-        <img
-          className="envelope envelope-front"
-          src="/assets/envelope-front.webp"
-          alt="Envelope front"
-        />
+        <img className="envelope" src="/assets/envelope-front.webp" alt="" />
       </div>
 
       {/* phones and portrait screens: full-size reader; tap anywhere to close */}
@@ -64,6 +60,7 @@ export default function FaqPage() {
 
 const styles = `
 .sf-shell.sf-faq-route > .sf-content {
+  margin: 0;
   padding: 0;
   width: 100%;
   max-width: none;
@@ -76,6 +73,15 @@ const styles = `
 @media (max-width: 1180px) {
   .sf-shell.sf-faq-route > .topbar { justify-content: flex-end; }
 }
+
+/* no page scroll on any screen */
+html:has(.faq-page),
+html:has(.faq-page) body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 .faq-page,
 .faq-page * {
   margin: 0;
@@ -83,40 +89,41 @@ const styles = `
   box-sizing: border-box;
 }
 .faq-page {
+  --nav-h: 104px; /* space kept clear for the navbar */
+  --gap: 0px;    /* breathing room under the envelope */
+  --scale: 1.2;   /* envelope size: 1 = fill the free height */
   width: 100%;
-  min-height: 100vh;
-  min-height: 100dvh;
-  background: url(/assets/bg.webp) center / cover no-repeat fixed;
+  height: 100vh;
+  height: 100dvh;
+  padding: var(--nav-h) 0 var(--gap);
+  background: url(/assets/bg.webp) center / cover no-repeat;
   overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
 }
+/* same shape as the cropped art, as large as fits below the navbar */
 .faq-stage {
   position: relative;
   flex-shrink: 0;
-  aspect-ratio: 1670 / 941;
-  width: max(100vw, calc(100vh * 1670 / 941));
+  aspect-ratio: 1160 / 972;
+  width: min(96vw, calc((100vh - var(--nav-h) - var(--gap)) * 1160 / 972 * var(--scale)));
+  width: min(96vw, calc((100dvh - var(--nav-h) - var(--gap)) * 1160 / 972 * var(--scale)));
   overflow: hidden;
 }
 .faq-stage .envelope {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center top;
-  display: block;
-  /* let clicks pass through the envelope art to the papers behind it */
-  pointer-events: none;
-}
-.faq-stage .envelope-front {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
+  /* let clicks pass through the envelope art to the papers behind it */
+  pointer-events: none;
 }
 .faq-title {
   position: absolute;
   left: 50%;
-  top: 13%;
-  width: 15%;
+  top: 10%;
+  width: 16%;
   transform: translateX(-50%);
   pointer-events: none;
 }
@@ -125,8 +132,8 @@ const styles = `
 .faq-infographic {
   position: absolute;
   left: 50%;
-  top: 40%;
-  width: 30%;
+  top: 33%;
+  width: 30.8%;
   transform: translateX(-50%);
   filter: drop-shadow(2px 4px 4px rgba(0, 0, 0, 0.25));
   cursor: pointer;
@@ -137,33 +144,34 @@ const styles = `
               filter 0.4s ease;
 }
 .faq-infographic-2 {
-  left: 38%;
-  top: 42%;
-  width: 27%;
+  left: 38.3%;
+  top: 34.5%;
+  width: 27.7%;
   transform: translateX(-50%) rotate(-6deg);
 }
 .faq-infographic-3 {
-  left: 29%;
-  top: 36%;
-  width: 26%;
+  left: 29.3%;
+  top: 30%;
+  width: 26.5%;
   transform: translateX(-50%) rotate(-11deg);
 }
 .faq-infographic-4 {
-  left: 59%;
-  top: 40%;
+  left: 60.1%;
+  top: 33%;
   transform: translateX(-50%) rotate(6deg);
 }
 .faq-infographic-5 {
-  left: 71%;
-  top: 36%;
-  width: 26%;
+  left: 71.1%;
+  top: 30%;
+  width: 26.5%;
   transform: translateX(-50%) rotate(11deg);
 }
+
 /* clicked paper lifts to the center-front, upright and enlarged */
 .faq-infographic.paper-active {
   left: 50%;
-  top: 13%;
-  width: 31%;
+  top: 0%;
+  width: 60%;
   transform: translateX(-50%) rotate(0deg);
   z-index: 50;
   filter: drop-shadow(0 22px 40px rgba(0, 0, 0, 0.55));
@@ -173,20 +181,13 @@ const styles = `
   display: none;
 }
 
-/* phones and portrait screens: one fixed screen, no page scroll */
+/* phones */
+@media (max-width: 760px) {
+  .faq-page { --nav-h: 72px; }
+}
+
+/* phones and portrait screens: full-size reader */
 @media (max-width: 760px), (max-height: 500px), (orientation: portrait) {
-  html:has(.faq-page),
-  html:has(.faq-page) body {
-    height: 100%;
-    overflow: hidden;
-    overscroll-behavior: none;
-  }
-  .faq-page {
-    height: 100vh;
-    height: 100dvh;
-    min-height: 0;
-    background-attachment: scroll; /* "fixed" misbehaves on iOS */
-  }
   .faq-viewer {
     position: fixed;
     inset: 0;
@@ -206,20 +207,8 @@ const styles = `
   }
 }
 
-/* portrait: the envelope takes about 88% of the screen width */
-@media (orientation: portrait) {
-  .faq-stage {
-    width: min(115vw, 960px);
-    /* soften the flat bottom edge of the envelope art */
-    -webkit-mask-image: linear-gradient(to bottom, #000 86%, transparent);
-    mask-image: linear-gradient(to bottom, #000 86%, transparent);
-  }
-}
-
-/* landscape phones: fit the whole stage inside the short screen */
-@media (orientation: landscape) and (max-height: 500px) {
-  .faq-stage {
-    width: min(100vw, calc(100dvh * 1670 / 941));
-  }
+/* short landscape phones */
+@media (orientation: landscape) and (max-height: 700px) {
+  .faq-page { --nav-h: 56px; --gap: 8px; --scale: 1; }
 }
 `;
