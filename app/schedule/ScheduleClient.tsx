@@ -1,30 +1,67 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { sampleEvents } from "@maps/features/timeline/sample-events";
-import { scheduleMarkup } from "./markup";
-import { mountSchedule } from "./schedule-runtime";
+
+const dates = ["Thursday", "Friday", "Saturday", "Sunday"];
+const clock = new Intl.DateTimeFormat("en-IN", {
+  hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata",
+});
 
 export default function ScheduleClient() {
-  const root = useRef<HTMLDivElement>(null);
-  const [sampleOpen, setSampleOpen] = useState(false);
-  const [day, setDay] = useState(0);
-  const sampleDays = [21, 22, 23, 24, 25];
-  const dayEvents = sampleEvents.slice(day * 20, (day + 1) * 20);
-  useEffect(() => {
-    if (!root.current) return;
-    return mountSchedule(root.current, (index) => { setDay(index); setSampleOpen(true); });
-  }, []);
+  const [day, setDay] = useState<number | null>(null);
+  // Maps owns the full five-day sample programme. Only the four poster dates are selectable.
+  const dayEvents = day === null ? [] : sampleEvents.slice(day * 20, (day + 1) * 20);
 
-  // The trusted static shell is owned by the schedule runtime after mount.
-  return <div className="sf-schedule" ref={root}>
-    <div dangerouslySetInnerHTML={{ __html: scheduleMarkup }} />
-    <button type="button" className="sample-open" onClick={() => setSampleOpen(true)}>Explore all events</button>
-    {sampleOpen && <aside className="sample-programme" aria-label="Event programme">
-      <div className="sample-programme-head"><div><span>Spring Fest · 2027</span><h2>Campus events</h2></div><button type="button" aria-label="Close events" onClick={() => setSampleOpen(false)}>×</button></div>
-      <div className="sample-days" role="group" aria-label="Choose day">{sampleDays.map((date, index) => <button key={date} type="button" aria-pressed={day === index} onClick={() => setDay(index)}>{date} Jan</button>)}</div>
-      <div className="sample-event-list">{dayEvents.map((event) => <Link key={event.id} href={`/maps?sampleEvent=${encodeURIComponent(event.id)}`}><time dateTime={event.startsAt}>{new Intl.DateTimeFormat("en-IN", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" }).format(new Date(event.startsAt))}</time><span><strong>{event.title}</strong><small>{event.venueName}</small></span><span aria-hidden="true">↗</span></Link>)}</div>
-    </aside>}
-  </div>;
+  return (
+    <div className="sf-schedule" onKeyDown={(e) => {
+      if (e.key === "Escape" && day !== null) {
+        e.currentTarget.querySelector<HTMLButtonElement>('button[aria-pressed="true"]')?.focus();
+        setDay(null);
+      }
+    }}>
+      <div className="schedule-scene">
+        <h1><img src="/schedule/heading.webp" alt="Schedule" /></h1>
+        <section aria-label="Festival dates">
+          {dates.map((weekday, index) => (
+            <button
+              key={weekday}
+              type="button"
+              aria-label={`${weekday} ${21 + index} January 2027, Day 0${index}`}
+              aria-pressed={day === index}
+              aria-expanded={day === index}
+              onClick={() => setDay(current => current === index ? null : index)}
+              onKeyDown={(e) => {
+                const forward = e.key === "ArrowDown" || e.key === "ArrowRight";
+                if (!forward && e.key !== "ArrowUp" && e.key !== "ArrowLeft") return;
+                e.preventDefault();
+                const next = (index + (forward ? 1 : -1) + dates.length) % dates.length;
+                e.currentTarget.parentElement?.querySelectorAll("button")[next]?.focus();
+                setDay(next);
+              }}
+            >
+              <img src={`/schedule/day-${index + 1}.webp`} alt="" />
+            </button>
+          ))}
+        </section>
+      </div>
+      {day !== null && (
+        <aside key={day} aria-label={`Events for ${21 + day} January`}>
+          <div className="schedule-list">
+            {dayEvents.map(event => {
+              const [time, period] = clock.format(new Date(event.startsAt)).split(/\s+/);
+              return (
+                <Link key={event.id} href={`/maps?sampleEvent=${encodeURIComponent(event.id)}`}>
+                  <time dateTime={event.startsAt}>{time} <b>{period}</b></time>
+                  <span>{event.title}<small>{event.venueName}</small></span>
+                  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 14L14 2M3 2H14V13" /></svg>
+                </Link>
+              );
+            })}
+          </div>
+        </aside>
+      )}
+    </div>
+  );
 }
