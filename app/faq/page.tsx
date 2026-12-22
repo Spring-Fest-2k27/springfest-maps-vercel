@@ -63,6 +63,19 @@ export default function FaqPage() {
 }
 
 const styles = `
+.sf-shell.sf-faq-route > .sf-content {
+  padding: 0;
+  width: 100%;
+  max-width: none;
+}
+.sf-shell.sf-faq-route > .topbar {
+  z-index: 60;
+  justify-content: center;
+  background: linear-gradient(to bottom, rgba(28, 2, 9, .94), rgba(28, 2, 9, .78) 68%, transparent);
+}
+@media (max-width: 1180px) {
+  .sf-shell.sf-faq-route > .topbar { justify-content: flex-end; }
+}
 .faq-page,
 .faq-page * {
   margin: 0;
