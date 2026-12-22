@@ -47,6 +47,16 @@ export default function FaqPage() {
           alt="Envelope front"
         />
       </div>
+
+      {/* phones only: full-size reader for the tapped paper; tap anywhere to close */}
+      {active && (
+        <div className="faq-viewer">
+          <img
+            src={`/assets/faq/paper-${active}.png`}
+            alt={PAPERS.find((p) => p.id === active)?.alt}
+          />
+        </div>
+      )}
       {/* eslint-enable @next/next/no-img-element */}
     </div>
   );
@@ -146,16 +156,44 @@ const styles = `
   filter: drop-shadow(0 22px 40px rgba(0, 0, 0, 0.55));
 }
 
-/* portrait phones and tablets: keep all five papers on screen */
+.faq-viewer {
+  display: none;
+}
+
+/* portrait screens: keep all five papers on screen */
 @media (orientation: portrait) {
   .faq-stage {
-    width: 145vw;
+    width: 132vw;
     overflow: visible;
   }
   .faq-infographic.paper-active {
     top: 50%;
     width: 63%;
     transform: translate(-50%, -50%) rotate(0deg);
+  }
+}
+
+/* phones (portrait or landscape): read the tapped paper in a scrollable viewer */
+@media (max-width: 760px), (max-height: 500px) {
+  .faq-page {
+    background-attachment: scroll; /* "fixed" misbehaves on iOS */
+  }
+  .faq-viewer {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: 16px;
+    background: rgba(0, 0, 0, 0.8);
+    cursor: pointer;
+  }
+  .faq-viewer img {
+    display: block;
+    width: min(100%, 560px);
+    height: auto;
+    margin: auto; /* centres short papers, lets tall ones scroll from the top */
   }
 }
 `;
