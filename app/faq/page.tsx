@@ -1,59 +1,161 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import eventsPaper from "./assets/paper-events.webp";
-import registrationPaper from "./assets/paper-registration.webp";
-import supportPaper from "./assets/paper-support.webp";
-import accommodationPaper from "./assets/paper-accommodation.webp";
-import generalPaper from "./assets/paper-general.webp";
-import envelopeBack from "./assets/envelope-back.webp";
-import envelopeFront from "./assets/envelope-front.webp";
-import title from "./assets/title.webp";
+import { useState, type MouseEvent } from "react";
 
-const papers = [
-  { id: "events", className: "faq-infographic faq-infographic-3", src: eventsPaper.src, alt: "Events info" },
-  { id: "registration", className: "faq-infographic faq-infographic-2", src: registrationPaper.src, alt: "Registration guide" },
-  { id: "support", className: "faq-infographic faq-infographic-5", src: supportPaper.src, alt: "Support guide" },
-  { id: "accommodation", className: "faq-infographic faq-infographic-4", src: accommodationPaper.src, alt: "Accommodation info" },
-  { id: "general", className: "faq-infographic", src: generalPaper.src, alt: "Spring Fest FAQ" },
-];
+// DOM order matters: later papers are painted on top of earlier ones.
+const PAPERS = [
+  { id: "events", variant: "faq-infographic-3", alt: "Events info" },
+  { id: "registration", variant: "faq-infographic-2", alt: "Registration guide" },
+  { id: "support", variant: "faq-infographic-5", alt: "Support guide" },
+  { id: "accommodation", variant: "faq-infographic-4", alt: "Accommodation info" },
+  { id: "general", variant: "", alt: "Spring Fest FAQ" },
+] as const;
+
+type PaperId = (typeof PAPERS)[number]["id"];
 
 export default function FaqPage() {
-  // id of the currently raised paper (replaces the `active` variable)
-  const [active, setActive] = useState<string | null>(null);
+  const [active, setActive] = useState<PaperId | null>(null);
 
-  // original <body class="faq-page"> -> add the class to body while this page is mounted
-  useEffect(() => {
-    document.body.classList.add("faq-page");
-    return () => document.body.classList.remove("faq-page");
-  }, []);
-
-  // click anywhere else (background) drops the raised paper
-  useEffect(() => {
-    const drop = () => setActive(null);
-    document.addEventListener("click", drop);
-    return () => document.removeEventListener("click", drop);
-  }, []);
+  const togglePaper = (e: MouseEvent<HTMLImageElement>, id: PaperId) => {
+    e.stopPropagation(); // keep the background handler from dropping it again
+    setActive((current) => (current === id ? null : id));
+  };
 
   return (
-    <div className="stage faq-stage">
-      <img className="envelope" src={envelopeBack.src} alt="Envelope" />
-      <img className="faq-title" src={title.src} alt="FAQ" />
+    // click anywhere else (background) drops the raised paper
+    <div className="faq-page" onClick={() => setActive(null)}>
+      <style>{styles}</style>
 
-      {papers.map((p) => (
+      {/* eslint-disable @next/next/no-img-element */}
+      <div className="faq-stage">
+        <img className="envelope" src="/assets/envelope-back.webp" alt="Envelope" />
+        <img className="faq-title" src="/assets/title.webp" alt="FAQ" />
+
+        {PAPERS.map(({ id, variant, alt }) => (
+          <img
+            key={id}
+            className={`faq-infographic ${variant} ${active === id ? "paper-active" : ""}`}
+            src={`/assets/paper-${id}.webp`}
+            alt={alt}
+            onClick={(e) => togglePaper(e, id)}
+          />
+        ))}
+
         <img
-          key={p.id}
-          className={`${p.className}${active === p.id ? " paper-active" : ""}`}
-          src={p.src}
-          alt={p.alt}
-          onClick={(e) => {
-            e.stopPropagation();
-            setActive((prev) => (prev === p.id ? null : p.id));
-          }}
+          className="envelope envelope-front"
+          src="/assets/envelope-front.webp"
+          alt="Envelope front"
         />
-      ))}
-
-      <img className="envelope envelope-front" src={envelopeFront.src} alt="Envelope front" />
+      </div>
+      {/* eslint-enable @next/next/no-img-element */}
     </div>
   );
 }
+
+const styles = `
+.faq-page,
+.faq-page * {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+.faq-page {
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: url(/assets/bg.webp) center / cover no-repeat fixed;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.faq-stage {
+  position: relative;
+  flex-shrink: 0;
+  aspect-ratio: 1670 / 941;
+  width: max(100vw, calc(100vh * 1670 / 941));
+  overflow: hidden;
+}
+.faq-stage .envelope {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  display: block;
+  /* let clicks pass through the envelope art to the papers behind it */
+  pointer-events: none;
+}
+.faq-stage .envelope-front {
+  position: absolute;
+  inset: 0;
+}
+.faq-title {
+  position: absolute;
+  left: 50%;
+  top: 13%;
+  width: 15%;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+/* papers tucked into the envelope, behind the front flap */
+.faq-infographic {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  width: 30%;
+  transform: translateX(-50%);
+  filter: drop-shadow(2px 4px 4px rgba(0, 0, 0, 0.25));
+  cursor: pointer;
+  transition: left 0.55s cubic-bezier(0.22, 0.8, 0.24, 1),
+              top 0.55s cubic-bezier(0.22, 0.8, 0.24, 1),
+              width 0.55s cubic-bezier(0.22, 0.8, 0.24, 1),
+              transform 0.55s cubic-bezier(0.22, 0.8, 0.24, 1),
+              filter 0.4s ease;
+}
+.faq-infographic-2 {
+  left: 38%;
+  top: 42%;
+  width: 27%;
+  transform: translateX(-50%) rotate(-6deg);
+}
+.faq-infographic-3 {
+  left: 29%;
+  top: 36%;
+  width: 26%;
+  transform: translateX(-50%) rotate(-11deg);
+}
+.faq-infographic-4 {
+  left: 59%;
+  top: 40%;
+  transform: translateX(-50%) rotate(6deg);
+}
+.faq-infographic-5 {
+  left: 71%;
+  top: 36%;
+  width: 26%;
+  transform: translateX(-50%) rotate(11deg);
+}
+/* clicked paper lifts to the center-front, upright and enlarged */
+.faq-infographic.paper-active {
+  left: 50%;
+  top: 13%;
+  width: 31%;
+  transform: translateX(-50%) rotate(0deg);
+  z-index: 50;
+  filter: drop-shadow(0 22px 40px rgba(0, 0, 0, 0.55));
+}
+
+/* portrait phones and tablets: keep all five papers on screen */
+@media (orientation: portrait) {
+  .faq-stage {
+    width: 145vw;
+    overflow: visible;
+  }
+  .faq-infographic.paper-active {
+    top: 50%;
+    width: 63%;
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+}
+`;
