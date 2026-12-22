@@ -48,7 +48,7 @@ export default function FaqPage() {
         />
       </div>
 
-      {/* phones only: full-size reader for the tapped paper; tap anywhere to close */}
+      {/* phones and portrait screens: full-size reader; tap anywhere to close */}
       {active && (
         <div className="faq-viewer">
           <img
@@ -173,22 +173,18 @@ const styles = `
   display: none;
 }
 
-/* portrait screens: keep all five papers on screen */
-@media (orientation: portrait) {
-  .faq-stage {
-    width: 132vw;
-    overflow: visible;
+/* phones and portrait screens: one fixed screen, no page scroll */
+@media (max-width: 760px), (max-height: 500px), (orientation: portrait) {
+  html:has(.faq-page),
+  html:has(.faq-page) body {
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
   }
-  .faq-infographic.paper-active {
-    top: 50%;
-    width: 63%;
-    transform: translate(-50%, -50%) rotate(0deg);
-  }
-}
-
-/* phones (portrait or landscape): read the tapped paper in a scrollable viewer */
-@media (max-width: 760px), (max-height: 500px) {
   .faq-page {
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
     background-attachment: scroll; /* "fixed" misbehaves on iOS */
   }
   .faq-viewer {
@@ -207,6 +203,23 @@ const styles = `
     width: min(100%, 560px);
     height: auto;
     margin: auto; /* centres short papers, lets tall ones scroll from the top */
+  }
+}
+
+/* portrait: the envelope takes about 88% of the screen width */
+@media (orientation: portrait) {
+  .faq-stage {
+    width: min(115vw, 960px);
+    /* soften the flat bottom edge of the envelope art */
+    -webkit-mask-image: linear-gradient(to bottom, #000 86%, transparent);
+    mask-image: linear-gradient(to bottom, #000 86%, transparent);
+  }
+}
+
+/* landscape phones: fit the whole stage inside the short screen */
+@media (orientation: landscape) and (max-height: 500px) {
+  .faq-stage {
+    width: min(100vw, calc(100dvh * 1670 / 941));
   }
 }
 `;
