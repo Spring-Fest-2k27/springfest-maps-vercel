@@ -198,7 +198,17 @@ export function MapCanvas() {
     source?.setData?.(filterEventFeatures(eventFeatures.current, timelineCursor, statusFilters));
     markLiveLandmarks(map, landmarkFeatures.current, eventFeatures.current, timelineCursor);
   }, [mapReady, events, timelineCursor, statusFilters]);
-  useEffect(() => { const source = mapRef.current?.getSource("active-route") as { setData?: (data: unknown) => void } | undefined; source?.setData?.(routeGeoJson ? { type: "FeatureCollection", features: [routeGeoJson] } : { type: "FeatureCollection", features: [] }); }, [routeGeoJson]);
+  useEffect(() => {
+    const map = mapRef.current;
+    const source = map?.getSource("active-route") as { setData?: (data: unknown) => void } | undefined;
+    source?.setData?.(routeGeoJson ? { type: "FeatureCollection", features: [routeGeoJson] } : { type: "FeatureCollection", features: [] });
+    if (!map || !routeGeoJson?.geometry.coordinates.length) return;
+    const points = routeGeoJson.geometry.coordinates;
+    const lons = points.map((point) => point[0]), lats = points.map((point) => point[1]);
+    const west = Math.min(...lons), east = Math.max(...lons), south = Math.min(...lats), north = Math.max(...lats);
+    if (west === east && south === north) map.flyTo({ center: [west, south], zoom: 17, speed: 0.8 });
+    else map.fitBounds([[west, south], [east, north]], { padding: 90, maxZoom: 17, duration: 800 });
+  }, [routeGeoJson, mapReady]);
   return <section className="map-canvas" aria-label="IIT Kharagpur OpenStreetMap campus map"><div ref={container} className="maplibre-container" />{mapError && <div className="map-error" role="alert">{mapError}</div>}<div className="map-data-legend"><span><i className="legend-building" />Landmarks</span><span><i className="legend-road" />Roads</span><span><i className="legend-water" />Water</span><span><i className="legend-green" />Green space</span></div></section>;
 }
 

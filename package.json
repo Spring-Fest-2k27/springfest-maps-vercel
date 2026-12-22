@@ -9,7 +9,7 @@
     "lint": "eslint",
     "maps:db:migrate": "cd 'Maps Page' && ../node_modules/.bin/tsx scripts/migrate.ts",
     "maps:db:check": "cd 'Maps Page' && node scripts/check-db.mjs",
-    "maps:geo:landmarks": "cd 'Maps Page' && node scripts/landmarks/build-landmarks.mjs && cp public/data/*.geojson ../public/data/"
+    "maps:geo:landmarks": "cd 'Maps Page' && node scripts/landmarks/build-landmarks.mjs && node scripts/landmarks/build-routing-network.mjs && cp public/data/*.geojson ../public/data/"
   },
   "dependencies": {
     "@turf/helpers": "^7.2.0",

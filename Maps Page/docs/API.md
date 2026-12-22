@@ -20,7 +20,7 @@ All endpoints are under `/api` and return JSON. Public list endpoints accept `pa
 | GET | `/api/map/bounds` | Bounding geometry of available venue footprints |
 | GET | `/api/timeline` | Timeline feed in `Asia/Kolkata` |
 | GET | `/api/timeline/events` | Alias of the timeline feed |
-| POST | `/api/navigation/route` | Internal Dijkstra walking route over verified graph edges |
+| POST | `/api/navigation` | Approximate walking route over bundled OpenStreetMap roads and paths for the bundled festival venues; no database required |
 | GET | `/api/events/stream` | SSE event-update stream; clients also poll as a fallback |
 | GET | `/api/health` | Database/application health status |
 

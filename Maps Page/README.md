@@ -27,6 +27,8 @@ This adds 40 **DEMO** events across four days starting on the current Asia/Kolka
 
 The health endpoint is `/api/health`. It returns `503` when the database is missing or unavailable.
 
+Walking routes between selected starting points and the bundled festival venues use a checked-in OpenStreetMap road/path graph. They do not require PostgreSQL. Run `npm run geo:landmarks` after updating the campus map to regenerate the graph and venue areas. Venues inside a shared building or complex route to one estimated road access point for that containing feature; rooms in the same feature need no outdoor route. These points are not verified gates. Routes and entrances are approximate, and mapped steps are the only accessibility attribute currently used.
+
 ## Geographical data
 
 Prompt 4 imports a bounded OpenStreetMap extract for the IIT Kharagpur area. Run `npm run geo:import` after refreshing `data/sources/iitkgp-map.osm` to regenerate `data/geo/iitkgp-campus.geojson`, then `npm run geo:landmarks` to regenerate the locally served map caches. Imported features are source-attributed and remain `source_imported_requires_review` until campus verification. Generic imports can use `node scripts/import-geodata.mjs` with GeoJSON, KML, Shapefile (via GDAL `ogr2ogr`), or CSV latitude/longitude input.

@@ -13,7 +13,7 @@
     "db:seed": "tsx scripts/seed.ts",
     "test:status": "node --import tsx --test src/server/status.test.ts src/features/timeline/timeline-utils.test.ts",
     "geo:import": "node scripts/convert-osm-to-geojson.mjs",
-    "geo:landmarks": "node scripts/landmarks/build-landmarks.mjs"
+    "geo:landmarks": "node scripts/landmarks/build-landmarks.mjs && node scripts/landmarks/build-routing-network.mjs"
   },
   "dependencies": {
     "@turf/helpers": "^7.2.0",

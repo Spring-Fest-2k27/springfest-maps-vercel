@@ -480,7 +480,7 @@ body:has(> main > .maps-shell) > main, body:has(> main > .admin-shell) > main { 
 }
 .sf-shell.sf-page.sf-maps-route { background: #111a2b; }
 .sf-shell.sf-maps-route .topbar {
-  background: linear-gradient(180deg, rgba(9, 14, 27, .96), rgba(13, 21, 38, .82) 65%, rgba(17, 26, 43, .18));
+  background: linear-gradient(180deg, rgba(9, 14, 27, .72), rgba(13, 21, 38, .54) 65%, rgba(17, 26, 43, .08));
   box-shadow: inset 0 -1px 0 rgba(229, 173, 104, .36);
 }
 .maps-courtyard .map-canvas::after {
@@ -489,7 +489,7 @@ body:has(> main > .maps-shell) > main, body:has(> main > .admin-shell) > main { 
   z-index: 2;
   inset: 0 0 auto;
   height: 170px;
-  background: linear-gradient(180deg, rgba(8, 13, 26, .72), rgba(8, 13, 26, .35) 55%, transparent);
+  background: linear-gradient(180deg, rgba(8, 13, 26, .55), rgba(8, 13, 26, .25) 55%, transparent);
   pointer-events: none;
 }
 .maps-courtyard .trail-heading {

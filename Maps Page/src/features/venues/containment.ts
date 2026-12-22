@@ -12,6 +12,11 @@ function inRing(point: Point, ring: Point[]): boolean {
   return inside;
 }
 
+export function containsPoint(parent: PolygonGeometry, point: Point): boolean {
+  const polygons = parent.type === "Polygon" ? [parent.coordinates] : parent.coordinates;
+  return polygons.some((rings) => inRing(point, rings[0]) && !rings.slice(1).some((hole) => inRing(point, hole)));
+}
+
 export function containsFourCorners(parent: PolygonGeometry, corners: Point[]): boolean {
   if (corners.length !== 4) return false;
   const polygons = parent.type === "Polygon" ? [parent.coordinates] : parent.coordinates;
