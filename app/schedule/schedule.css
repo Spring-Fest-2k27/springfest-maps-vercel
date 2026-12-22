@@ -1,10 +1,10 @@
-html:has(.sf-schedule), body:has(.sf-schedule) { height:100%; overflow:hidden; background:#19151d; }
-body:has(.sf-schedule) .sf-shell { min-height:0; height:100svh; height:100dvh; overflow:hidden; }
-body:has(.sf-schedule) .sf-shell > .topbar { justify-content:center; z-index:10; }
-body:has(.sf-schedule) .sf-shell > .topbar .brand { display:none; }
-body:has(.sf-schedule) .sf-shell > .topbar .topnav { justify-content:center; }
-.sf-shell > .sf-content:has(> .sf-schedule) { padding:0; margin:0; height:100%; width:100%; max-width:none; }
-@media(max-width:1180px){body:has(.sf-schedule) .sf-shell > .topbar{justify-content:flex-end}}
+html:has(.sf-shell.sf-schedule-route), body:has(.sf-shell.sf-schedule-route) { height:100%; overflow:hidden; background:#19151d; }
+.sf-shell.sf-schedule-route { min-height:0; height:100svh; height:100dvh; overflow:hidden; }
+.sf-shell.sf-schedule-route > .topbar { justify-content:center; z-index:10; }
+.sf-shell.sf-schedule-route > .topbar .brand { display:none; }
+.sf-shell.sf-schedule-route > .topbar .topnav { justify-content:center; }
+.sf-shell.sf-schedule-route > .sf-content { padding:0; margin:0; height:100%; width:100%; max-width:none; }
+@media(max-width:1180px){.sf-shell.sf-schedule-route > .topbar{justify-content:flex-end}}
 .sf-schedule img{max-width:none}
 
 .sf-schedule *{box-sizing:border-box}

@@ -16,7 +16,6 @@ export function Timeline() {
   const [error, setError] = useState<string | null>(null);
   const [collapsed, setCollapsed] = useState(false);
   const source = useMapsStore((s) => s.scheduleSource);
-  const setSource = useMapsStore((s) => s.setScheduleSource);
   const minutes = useMapsStore((s) => s.timelineMinutes);
   const selectedDate = useMapsStore((s) => s.timelineDate);
   const mode = useMapsStore((s) => s.timelineMode);
@@ -80,10 +79,6 @@ export function Timeline() {
     return () => window.clearInterval(timer);
   }, [playing, mode, date, minutes, speed, setMinutes, toggle]);
 
-  function changeSource(next: "sample" | "official") {
-    setSource(next); setDate(null); setMode(next === "sample" ? "explore" : "live");
-    setMinutes(next === "sample" ? 540 : 0); setCursor(null);
-  }
   function chooseEvent(event: TimelineEvent) {
     const eventDate = dateKey(event.startsAt);
     setMode("explore"); setDate(eventDate);
@@ -100,16 +95,13 @@ export function Timeline() {
 
   return <section className={collapsed ? "timeline collapsed" : "timeline"} aria-label="Event timeline">
     <div className="timeline-head">
-      <div><span className="eyebrow">{source === "sample" ? "Sample programme · Asia/Kolkata" : mode === "live" ? "Live now · Asia/Kolkata" : "Official timeline"}</span><strong>{date ? formatDate(date) : "Festival schedule"}</strong></div>
+      <div><span className="eyebrow">{source === "sample" ? "Festival programme · Asia/Kolkata" : mode === "live" ? "Live now · Asia/Kolkata" : "Official timeline"}</span><strong>{date ? formatDate(date) : "Festival schedule"}</strong></div>
       <div className="timeline-mode-actions">
-        <button className={source === "sample" ? "date-selector active" : "date-selector"} onClick={() => source !== "sample" && changeSource("sample")} aria-pressed={source === "sample"}>Sample</button>
-        <button className={source === "official" ? "date-selector active" : "date-selector"} onClick={() => source !== "official" && changeSource("official")} aria-pressed={source === "official"}>Official</button>
         <button className="date-selector" onClick={() => { if (source === "sample") { setMode("explore"); setMinutes(540); } else setMode("live"); }}>{source === "sample" ? "Start of day" : "● Live now"}</button>
         <select className="date-selector" aria-label="Choose festival date" value={date ?? ""} onChange={(event) => { setDate(event.target.value); setMode("explore"); setMinutes(0); }}><option value="" disabled>Select date</option>{dates.map((day) => <option key={day} value={day}>{formatDate(day)} · {eventsOnDate(events, day).length} events</option>)}</select>
         <button className="timeline-collapse" onClick={() => setCollapsed(!collapsed)} aria-label={collapsed ? "Expand festival schedule" : "Collapse festival schedule"} aria-expanded={!collapsed}>{collapsed ? "⌃" : "⌄"}</button>
       </div>
     </div>
-    {source === "sample" && <p className="preview-note">Illustrative schedule · 20 sample events per day, December 21–25, 2026. Times and venue placements are for preview only.</p>}
     {source === "official" && loading ? <div className="timeline-empty">Loading official event schedule…</div> : source === "official" && error ? <div className="timeline-empty"><strong>Official timeline unavailable</strong><span>{error}</span></div> : !dates.length ? <div className="timeline-empty">No published festival events yet.</div> : <>
       <div className="timeline-date-nav"><button onClick={() => moveDate(-1)} disabled={!date || dates.indexOf(date) <= 0}>← Previous day</button><span>{date ? `${eventsOnDate(events, date).length} events on ${formatDate(date)}` : ""}</span><button onClick={() => moveDate(1)} disabled={!date || dates.indexOf(date) >= dates.length - 1}>Next day →</button></div>
       <div className="timeline-track-wrap"><button className="play-button" onClick={() => { setMode("explore"); toggle(); }} aria-label={playing ? "Pause timeline" : "Play timeline"}>{playing ? "Ⅱ" : "▶"}</button><div className="timeline-track"><div className="timeline-progress" style={{ width: `${minutes / 1440 * 100}%` }} /><input aria-label="Timeline time" type="range" min="0" max="1440" step="5" value={minutes} onChange={(event) => { setMode("explore"); setMinutes(Number(event.target.value)); }} />{dayEvents.map((event) => {

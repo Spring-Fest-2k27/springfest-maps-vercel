@@ -1,1 +1,1 @@
-export function mountSchedule(root: HTMLElement): () => void;
+export function mountSchedule(root: HTMLElement, onDaySelected: (index: number) => void): () => void;

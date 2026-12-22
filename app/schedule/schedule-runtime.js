@@ -1,9 +1,10 @@
-export function mountSchedule(root) {
+export function mountSchedule(root, onDaySelected) {
   const dates=Array.from(root.querySelectorAll('.street section > button')),statusLine=root.querySelector('.street > p'),reduce=matchMedia('(prefers-reduced-motion:reduce)');
   dates.forEach((btn,index)=>{
   btn.onclick=()=>{
    dates.forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));
-   statusLine.setAttribute('aria-label',btn.getAttribute('aria-label')+', Coming Soon');
+   statusLine.setAttribute('aria-label',btn.getAttribute('aria-label')+', event programme');
+   onDaySelected(index);
    if(!reduce.matches&&statusLine.animate)statusLine.animate([{opacity:.3,translate:'0 4px'},{opacity:1,translate:'0 0'}],{duration:340});
   };
   btn.onkeydown=e=>{

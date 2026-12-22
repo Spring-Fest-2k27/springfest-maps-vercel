@@ -8,7 +8,7 @@ test("sample programme has 20 unique events on each of five IST dates", () => {
   assert.equal(new Set(sampleEvents.map((event) => event.id)).size, 100);
   assert.equal(new Set(sampleEvents.map((event) => event.title)).size, 100);
   for (let day = 21; day <= 25; day++) {
-    assert.equal(sampleEvents.filter((event) => dateKey(event.startsAt) === `2026-12-${day}`).length, 20);
+    assert.equal(sampleEvents.filter((event) => dateKey(event.startsAt) === `2027-01-${day}`).length, 20);
   }
   for (const event of sampleEvents) {
     assert.ok(new Date(event.endsAt) > new Date(event.startsAt));
@@ -20,7 +20,7 @@ test("sample programme has 20 unique events on each of five IST dates", () => {
 
 test("sample event status follows the selected timeline cursor", () => {
   const event = sampleEvents[0];
-  assert.equal(statusAt(event, new Date("2026-12-21T08:00:00+05:30")), "UPCOMING");
-  assert.equal(statusAt(event, new Date("2026-12-21T09:30:00+05:30")), "LIVE");
-  assert.equal(statusAt(event, new Date("2026-12-21T11:00:00+05:30")), "COMPLETED");
+  assert.equal(statusAt(event, new Date("2027-01-21T08:00:00+05:30")), "UPCOMING");
+  assert.equal(statusAt(event, new Date("2027-01-21T09:30:00+05:30")), "LIVE");
+  assert.equal(statusAt(event, new Date("2027-01-21T11:00:00+05:30")), "COMPLETED");
 });

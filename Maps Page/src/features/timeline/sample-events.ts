@@ -82,13 +82,13 @@ const times = ["09:00","09:30","10:00","10:30","11:00","11:30","12:00","12:30","
 export const sampleEvents: TimelineEvent[] = programme.flatMap((entries, day) => entries.map(([title, category, venueKey], index) => {
   const venue = sampleVenues.find((item) => item.key === venueKey);
   if (!venue) throw new Error(`Unknown sample venue: ${venueKey}`);
-  const date = `2026-12-${21 + day}`;
+  const date = `2027-01-${21 + day}`;
   const startsAt = `${date}T${times[index]}:00+05:30`;
   const endsAt = new Date(new Date(startsAt).getTime() + (index % 3 === 0 ? 90 : 60) * 60_000).toISOString();
   return {
     id: `d3e00000-0000-4000-8000-${String(day * 20 + index + 1).padStart(12, "0")}`,
-    title: `Sample · ${title}`,
-    description: "Illustrative event for exploring the Maps timeline. This is not an official Spring Fest announcement.",
+    title,
+    description: `${title} at ${venue.name}.`,
     startsAt, endsAt, venueId: venue.id, venueName: venue.name, category: categories[category],
     categoryName: sampleCategories.find((item) => item.slug === categories[category])?.name,
     status: "UPCOMING" as const, publicationStatus: "sample",

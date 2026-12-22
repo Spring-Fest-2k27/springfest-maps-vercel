@@ -799,7 +799,7 @@
 
 
 /* Keep the site's shared navbar and apply only page-scoped shell adjustments. */
-body:has(.events-page) .sf-content{padding:0;max-width:none;width:100%;min-width:0;}
-body:has(.events-page) .sf-shell>.topbar{justify-content:center;}
-@media(max-width:1180px){body:has(.events-page) .sf-shell>.topbar{justify-content:flex-end;}}
-body:has(.events-page) .sf-shell>.topbar .brand{display:none;}
+.sf-shell.sf-events-route .sf-content{padding:0;max-width:none;width:100%;min-width:0;}
+.sf-shell.sf-events-route>.topbar{justify-content:center;}
+@media(max-width:1180px){.sf-shell.sf-events-route>.topbar{justify-content:flex-end;}}
+.sf-shell.sf-events-route>.topbar .brand{display:none;}

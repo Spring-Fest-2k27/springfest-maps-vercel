@@ -199,7 +199,7 @@ export function MapCanvas() {
     markLiveLandmarks(map, landmarkFeatures.current, eventFeatures.current, timelineCursor);
   }, [mapReady, events, timelineCursor, statusFilters]);
   useEffect(() => { const source = mapRef.current?.getSource("active-route") as { setData?: (data: unknown) => void } | undefined; source?.setData?.(routeGeoJson ? { type: "FeatureCollection", features: [routeGeoJson] } : { type: "FeatureCollection", features: [] }); }, [routeGeoJson]);
-  return <section className="map-canvas" aria-label="IIT Kharagpur OpenStreetMap campus map"><div ref={container} className="maplibre-container" />{mapError && <div className="map-error" role="alert">{mapError}</div>}{scheduleSource === "sample" && <div className="demo-map-notice">SAMPLE PROGRAMME · NOT OFFICIAL EVENT TIMES</div>}<div className="map-stamp"><span>SPRING FEST CAMPUS</span><b>OSM DATA · PENDING CAMPUS REVIEW</b></div><div className="map-data-legend"><span><i className="legend-building" />Landmarks</span><span><i className="legend-road" />Roads</span><span><i className="legend-water" />Water</span><span><i className="legend-green" />Green space</span></div></section>;
+  return <section className="map-canvas" aria-label="IIT Kharagpur OpenStreetMap campus map"><div ref={container} className="maplibre-container" />{mapError && <div className="map-error" role="alert">{mapError}</div>}<div className="map-data-legend"><span><i className="legend-building" />Landmarks</span><span><i className="legend-road" />Roads</span><span><i className="legend-water" />Water</span><span><i className="legend-green" />Green space</span></div></section>;
 }
 
 function filterEventFeatures(collection: EventCollection, cursor: string | null, statuses: string[] = []) {

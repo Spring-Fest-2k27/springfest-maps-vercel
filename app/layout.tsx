@@ -1064,7 +1064,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <style dangerouslySetInnerHTML={{ __html: CSS }} />
       </head>
       <body>
-        <div className={"sf-shell sf-" + mode + (pathname === "/maps" ? " sf-maps-route" : "")}>
+        <div className={"sf-shell sf-" + mode + (pathname === "/maps" ? " sf-maps-route" : pathname === "/events" ? " sf-events-route" : pathname === "/schedule" ? " sf-schedule-route" : pathname === "/aftermovie" ? " sf-aftermovie-route" : "")}>
           <Topbar pathname={pathname} onHome={() => go("home")} />
           {mode === "home" && (
             <div className="sf-home"><div className="frame">
