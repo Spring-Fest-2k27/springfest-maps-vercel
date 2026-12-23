@@ -30,7 +30,7 @@ const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || "";
 const RECAPTCHA_SITE_KEY = "6LdXeOctAAAAAOSj5HONIcJr8Ebq8WOzYe35U2U0";
 const SESSION_KEY = "sf_session";
 // Where the homepage "Pay Now" button goes
-const PAY_NOW_PATH = "/events";
+const PAY_NOW_PATH = "/accommodation";
 
 const links: [string, string, boolean?][] = [
   ["/", "Home"],
