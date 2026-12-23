@@ -59,12 +59,12 @@ export type ApiEnvelope<T = unknown> = {
 export type MembersResult =
   | { status: "member"; contingent: ContingentData; message: string }
   | { status: "none"; message: string }
-  | { status: "error"; message: string };
+  | { status: "error"; message: string; expired?: boolean };
 
 export type HallResult =
   | { status: "alloted"; hall: string; message: string }
   | { status: "none"; message: string }
-  | { status: "error"; message: string };
+  | { status: "error"; message: string; expired?: boolean };
 
 export type PaymentType = "Individual" | "Contingent";
 
@@ -326,7 +326,8 @@ function normalizeMember(raw: unknown): ContingentMember | null {
 function normalizeContingent(raw: unknown): ContingentData | null {
   if (!raw || typeof raw !== "object") return null;
   const obj = raw as Record<string, unknown>;
-  const id = typeof obj.id === "string" ? obj.id : typeof obj.contingent_id === "string" ? obj.contingent_id : "";
+  const rawId = obj.id ?? obj.contingent_id;
+  const id = typeof rawId === "string" ? rawId.trim() : typeof rawId === "number" ? String(rawId) : "";
   if (!id) return null;
   const rawMembers = Array.isArray(obj.updatedMembersInfo) ? obj.updatedMembersInfo : [];
   const members = rawMembers
@@ -367,7 +368,13 @@ export async function getContingentMembers(
       }
     }
 
-    if (res.ok && code === 0 && json?.data) {
+    if (res.ok && code === 0) {
+      if (!json?.data) {
+        return {
+          status: "none",
+          message: getMessage(json, res.status, "You are not part of any contingent."),
+        };
+      }
       const contingent = normalizeContingent(json.data);
       if (contingent) {
         return {
@@ -381,6 +388,7 @@ export async function getContingentMembers(
     return {
       status: "error",
       message: getMessage(json, res.status, `Could not check contingent membership (${res.status}).`),
+      expired: res.status === 401 || res.status === 403,
     };
   } catch (err) {
     if (err instanceof DOMException && err.name === "AbortError") throw err;
@@ -531,6 +539,7 @@ export async function getUserHall(
     return {
       status: "error",
       message: getMessage(json, res.status, `Could not fetch hall allocation (${res.status}).`),
+      expired: res.status === 401 || res.status === 403,
     };
   } catch (err) {
     if (err instanceof DOMException && err.name === "AbortError") throw err;

@@ -67,22 +67,3 @@ export async function getMapFeatures() {
 }
 
 export async function getMapBounds() { const result = await query<{ bounds: unknown }>("SELECT ST_AsGeoJSON(ST_Envelope(ST_Collect(geom)))::json AS bounds FROM (SELECT building_geometry AS geom FROM venues WHERE is_active = true AND building_geometry IS NOT NULL) features"); return result.rows[0]?.bounds ?? null; }
-
-export async function findRoute(input: { origin: [number, number]; destinationVenueId: string; accessibleOnly: boolean }) {
-  const destination = await query<{ point: { type: string; coordinates: [number, number] }; node_id: string | null }>("SELECT ST_AsGeoJSON(point)::json AS point, node_id FROM venue_entrances WHERE venue_id = $1 AND is_accessible = true ORDER BY id", [input.destinationVenueId]);
-  if (!destination.rows[0]) throw new Error("NOT_FOUND");
-  const originNode = await query<{ id: string }>("SELECT id FROM pedestrian_nodes ORDER BY point <-> ST_SetSRID(ST_Point($1, $2), 4326) LIMIT 1", input.origin);
-  const destinationNode = destination.rows.find((item) => item.node_id)?.node_id ?? (await query<{ id: string }>("SELECT id FROM pedestrian_nodes ORDER BY point <-> ST_SetSRID(ST_Point($1, $2), 4326) LIMIT 1", destination.rows[0].point.coordinates)).rows[0]?.id;
-  if (!originNode.rows[0] || !destinationNode) throw new Error("ROUTE_UNAVAILABLE");
-  const edgeRows = await query<{ from_node_id: string; to_node_id: string; distance_m: string; traversal_cost_s: string; is_accessible: boolean; is_restricted: boolean; path: { coordinates: [number, number][] } }>("SELECT from_node_id, to_node_id, distance_m, traversal_cost_s, is_accessible, is_restricted, ST_AsGeoJSON(path)::json AS path FROM pedestrian_edges WHERE COALESCE(metadata->>'verificationStatus','') = 'verified'");
-  if (!edgeRows.rows.length) throw new Error("ROUTE_UNAVAILABLE");
-  type Edge = { to: string; distance: number; cost: number; coordinates: [number, number][] }; const graph = new Map<string, Edge[]>();
-  for (const edge of edgeRows.rows) { if (edge.is_restricted || (input.accessibleOnly && !edge.is_accessible)) continue; const list = graph.get(edge.from_node_id) ?? []; list.push({ to: edge.to_node_id, distance: Number(edge.distance_m), cost: Number(edge.traversal_cost_s), coordinates: edge.path.coordinates }); graph.set(edge.from_node_id, list); }
-  const distances = new Map<string, number>([[originNode.rows[0].id, 0]]); const previous = new Map<string, { node: string; edge: Edge }>(); const queue: Array<{ node: string; cost: number }> = [{ node: originNode.rows[0].id, cost: 0 }];
-  while (queue.length) { queue.sort((a, b) => a.cost - b.cost); const current = queue.shift(); if (!current) break; if (current.node === destinationNode) break; if (current.cost !== distances.get(current.node)) continue; for (const edge of graph.get(current.node) ?? []) { const next = current.cost + edge.cost; if (next < (distances.get(edge.to) ?? Infinity)) { distances.set(edge.to, next); previous.set(edge.to, { node: current.node, edge }); queue.push({ node: edge.to, cost: next }); } } }
-  if (!distances.has(destinationNode)) throw new Error("ROUTE_UNAVAILABLE");
-  const edges: Edge[] = []; let cursor = destinationNode; while (cursor !== originNode.rows[0].id) { const step = previous.get(cursor); if (!step) throw new Error("ROUTE_UNAVAILABLE"); edges.unshift(step.edge); cursor = step.node; }
-  const coordinates: [number, number][] = []; for (const edge of edges) for (const point of edge.coordinates) if (!coordinates.length || coordinates[coordinates.length - 1][0] !== point[0] || coordinates[coordinates.length - 1][1] !== point[1]) coordinates.push(point);
-  const distanceMeters = edges.reduce((total, edge) => total + edge.distance, 0); const durationSeconds = edges.reduce((total, edge) => total + edge.cost, 0);
-  return { status: "ROUTE_FOUND", origin: input.origin, destination: destination.rows[0].point, accessibleOnly: input.accessibleOnly, path: { type: "Feature", geometry: { type: "LineString", coordinates }, properties: { distanceMeters, durationSeconds } }, distanceMeters, durationSeconds, instructions: [{ text: "Follow the verified campus pedestrian network to the destination entrance.", distanceMeters }] };
-}

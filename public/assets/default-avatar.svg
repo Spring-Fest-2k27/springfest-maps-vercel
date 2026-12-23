@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" role="img" aria-label="Default profile avatar">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="38%" r="72%">
+      <stop offset="0%" stop-color="#4e0c11" />
+      <stop offset="62%" stop-color="#250305" />
+      <stop offset="100%" stop-color="#120001" />
+    </radialGradient>
+    <radialGradient id="halo" cx="50%" cy="46%" r="50%">
+      <stop offset="0%" stop-color="#f3c77e" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#f3c77e" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffe7ae" />
+      <stop offset="52%" stop-color="#e3a94f" />
+      <stop offset="100%" stop-color="#b9772a" />
+    </linearGradient>
+  </defs>
+  <rect width="200" height="200" fill="url(#bg)" />
+  <circle cx="100" cy="100" r="90" fill="url(#halo)" />
+  <circle cx="100" cy="100" r="88" fill="none" stroke="url(#gold)" stroke-opacity="0.24" stroke-width="1.5" stroke-dasharray="4 6" />
+  <circle cx="100" cy="74" r="29" fill="url(#gold)" />
+  <path d="M42 200 C44 146 66 122 100 122 C134 122 156 146 158 200 Z" fill="url(#gold)" />
+</svg>

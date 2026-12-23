@@ -22,7 +22,7 @@ import {
   leaveContingent,
   readStoredSession,
 } from "./api";
-import { useRazorpayPayment } from "./useRazorpay";
+import { usePaymentForm } from "./usePaymentForm";
 
 type DialogId = "contingent" | "info" | "rules" | "faq" | "map";
 type ContingentView = "choose" | "join" | "create";
@@ -51,7 +51,6 @@ const FALLBACK_FAQS: FaqItem[] = [
 ];
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const PHONE_RE = /^\d{10}$/;
 
 function JoinIcon() {
   return (
@@ -171,57 +170,15 @@ function PaymentPanel({
   onClose: () => void;
   onPaymentSuccess?: () => void | Promise<void>;
 }) {
-  const [checkIn, setCheckIn] = useState("");
-  const [checkOut, setCheckOut] = useState("");
-  const [emergencyNumber, setEmergencyNumber] = useState("");
-  const [validationError, setValidationError] = useState("");
-  const razorpay = useRazorpayPayment();
-
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setValidationError("");
-    razorpay.reset();
-
-    if (!checkIn) {
-      setValidationError("Please select a check-in date.");
-      return;
-    }
-    if (!checkOut) {
-      setValidationError("Please select a check-out date.");
-      return;
-    }
-    if (checkOut <= checkIn) {
-      setValidationError("Check-out date must be after the check-in date.");
-      return;
-    }
-    const cleanPhone = emergencyNumber.replace(/\D/g, "");
-    if (!PHONE_RE.test(cleanPhone)) {
-      setValidationError("Please enter a valid 10-digit emergency phone number.");
-      return;
-    }
-
-    await razorpay.startPayment(
-      session.token,
-      {
-        check_in: checkIn,
-        check_out: checkOut,
-        emergency_number: cleanPhone,
-        type_of_acco: "Common",
-        type_of_payment: paymentType,
-      },
-      {
-        name: session.user.name,
-        email: session.user.email,
-        contact: cleanPhone,
-      },
-      onPaymentSuccess
-    );
-  };
-
-  const displayError = validationError || razorpay.error;
+  const form = usePaymentForm({
+    token: session.token,
+    paymentType,
+    prefill: { name: session.user.name, email: session.user.email },
+    onSuccess: onPaymentSuccess,
+  });
 
   return (
-    <form className="acc-panel" onSubmit={handleSubmit}>
+    <form className="acc-panel" onSubmit={form.handleSubmit}>
       <div className="acc-panel-header">
         <h3>
           {paymentType === "Contingent"
@@ -242,8 +199,8 @@ function PaymentPanel({
           <span>Check-in date</span>
           <input
             type="date"
-            value={checkIn}
-            onChange={(e) => setCheckIn(e.target.value)}
+            value={form.checkIn}
+            onChange={(e) => form.setCheckIn(e.target.value)}
             required
           />
         </label>
@@ -251,9 +208,9 @@ function PaymentPanel({
           <span>Check-out date</span>
           <input
             type="date"
-            value={checkOut}
-            min={checkIn || undefined}
-            onChange={(e) => setCheckOut(e.target.value)}
+            value={form.checkOut}
+            min={form.checkIn || undefined}
+            onChange={(e) => form.setCheckOut(e.target.value)}
             required
           />
         </label>
@@ -266,23 +223,23 @@ function PaymentPanel({
           inputMode="numeric"
           maxLength={10}
           placeholder="9876543210"
-          value={emergencyNumber}
-          onChange={(e) => setEmergencyNumber(e.target.value.replace(/\D/g, "").slice(0, 10))}
+          value={form.emergencyNumber}
+          onChange={(e) => form.updatePhone(e.target.value)}
           required
         />
       </label>
 
-      {displayError && <p className="acc-alert acc-alert-error">{displayError}</p>}
-      {(razorpay.message || razorpay.paymentUrl || razorpay.paymentId) && (
+      {form.error && <p className="acc-alert acc-alert-error">{form.error}</p>}
+      {(form.message || form.paymentUrl || form.paymentId) && (
         <div className="acc-alert acc-alert-success">
-          {razorpay.message && <p>{razorpay.message}</p>}
-          {razorpay.paymentId && !razorpay.message && (
-            <p>Payment completed (ID: {razorpay.paymentId}).</p>
+          {form.message && <p>{form.message}</p>}
+          {form.paymentId && !form.message && (
+            <p>Payment completed (ID: {form.paymentId}).</p>
           )}
-          {razorpay.paymentUrl && (
+          {form.paymentUrl && (
             <a
               className="acc-btn acc-btn-primary acc-inline-btn"
-              href={razorpay.paymentUrl}
+              href={form.paymentUrl}
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -292,8 +249,8 @@ function PaymentPanel({
         </div>
       )}
 
-      <button type="submit" className="acc-btn acc-btn-primary" disabled={razorpay.loading}>
-        {razorpay.loading ? "Opening Razorpay…" : "Initiate Payment"}
+      <button type="submit" className="acc-btn acc-btn-primary" disabled={form.loading}>
+        {form.loading ? "Opening Razorpay…" : "Initiate Payment"}
       </button>
     </form>
   );
@@ -359,10 +316,22 @@ function ContingentDashboard({
     e.preventDefault();
     setError("");
 
-    const validRows = rows.map((r) => ({ sfId: r.sfId.trim(), email: r.email.trim() }));
+    const validRows = rows.map((r) => ({ sfId: r.sfId.trim().toUpperCase(), email: r.email.trim() }));
     if (validRows.some((r) => !r.sfId || !EMAIL_RE.test(r.email))) {
       setError("Please enter a valid SF ID and email address for every member.");
       return;
+    }
+
+    const seenIds = new Set<string>();
+    const seenEmails = new Set<string>();
+    for (const row of validRows) {
+      const mail = row.email.toLowerCase();
+      if (seenIds.has(row.sfId) || seenEmails.has(mail)) {
+        setError("Each member row must have a unique SF ID and email.");
+        return;
+      }
+      seenIds.add(row.sfId);
+      seenEmails.add(mail);
     }
 
     setAdding(true);
@@ -453,6 +422,7 @@ function ContingentDashboard({
 
       {paymentMode && (
         <PaymentPanel
+          key={paymentMode}
           session={session}
           paymentType={paymentMode}
           onClose={() => setPaymentMode(null)}
@@ -528,7 +498,7 @@ function ContingentDashboard({
           <ul className="acc-member-list">
             {contingent.updatedMembersInfo.map((member) => {
               const isRowLeader = member.id === contingent.leaderId;
-              const isYou = currentMember?.id === member.id;
+              const isYou = member === currentMember;
               return (
                 <li className="acc-member-item" key={`${member.id}-${member.sfId}`}>
                   <div className="acc-member-info">
@@ -610,6 +580,7 @@ export default function AccommodationClient() {
   const [createError, setCreateError] = useState("");
 
   const [soloPayOpen, setSoloPayOpen] = useState(false);
+  const [paidThisSession, setPaidThisSession] = useState(false);
 
   const [hallState, setHallState] = useState<
     HallResult | { status: "idle" } | { status: "loading" }
@@ -621,15 +592,10 @@ export default function AccommodationClient() {
   const [faqsLoading, setFaqsLoading] = useState(false);
   const [mapLoaded, setMapLoaded] = useState(false);
 
-  const dialogRefs = useRef<Record<DialogId, HTMLDialogElement | null>>({
-    contingent: null,
-    info: null,
-    rules: null,
-    faq: null,
-    map: null,
-  });
+  const dialogElRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const priorOverflowRef = useRef<string>("");
+  const scrollLockedRef = useRef(false);
 
   const refreshMembers = useCallback(async (token: string, signal?: AbortSignal) => {
     setMembersState({ status: "loading" });
@@ -643,25 +609,23 @@ export default function AccommodationClient() {
     setHallState(res);
   }, []);
 
-  const closeDialog = useCallback((id: DialogId) => {
-    const el = dialogRefs.current[id];
-    if (el && el.open) el.close();
-  }, []);
-
-  const handleNativeClose = useCallback((id: DialogId) => {
+  const closeDialog = useCallback(() => {
     setActiveDialog((current) => {
-      if (current !== id) return current;
-      document.body.style.overflow = priorOverflowRef.current;
-      triggerRef.current?.focus({ preventScroll: true });
+      if (!current) return current;
+      if (scrollLockedRef.current) {
+        document.body.style.overflow = priorOverflowRef.current;
+        scrollLockedRef.current = false;
+      }
+      const opener = triggerRef.current;
       triggerRef.current = null;
+      requestAnimationFrame(() => opener?.focus({ preventScroll: true }));
       return null;
     });
   }, []);
 
   const openDialog = useCallback(
     (id: DialogId, trigger: HTMLButtonElement) => {
-      const el = dialogRefs.current[id];
-      if (!el || el.open) return;
+      if (activeDialog === id) return;
 
       const currentSession = readStoredSession();
       setSession(currentSession);
@@ -673,15 +637,16 @@ export default function AccommodationClient() {
       setInfoPayOpen(false);
 
       triggerRef.current = trigger;
-      priorOverflowRef.current = document.body.style.overflow;
-      document.body.style.overflow = "hidden";
+      if (!scrollLockedRef.current) {
+        priorOverflowRef.current = document.body.style.overflow;
+        document.body.style.overflow = "hidden";
+        scrollLockedRef.current = true;
+      }
       setActiveDialog(id);
 
       if (id === "map" && !mapLoaded) {
         setMapLoaded(true);
       }
-
-      el.showModal();
 
       if (id === "contingent" && currentSession && !currentSession.expired) {
         void refreshMembers(currentSession.token);
@@ -706,33 +671,32 @@ export default function AccommodationClient() {
           });
       }
     },
-    [faqsLoaded, faqsLoading, mapLoaded, refreshHall, refreshMembers]
+    [activeDialog, faqsLoaded, faqsLoading, mapLoaded, refreshHall, refreshMembers]
   );
 
   useEffect(() => {
-    return () => {
-      if (activeDialog) {
-        document.body.style.overflow = priorOverflowRef.current;
+    if (!activeDialog) return;
+    dialogElRef.current?.focus({ preventScroll: true });
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        // Keep the underlying dialog open if Razorpay Checkout is active.
+        if (document.querySelector(".razorpay-container")) return;
+        e.stopPropagation();
+        closeDialog();
       }
     };
-  }, [activeDialog]);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [activeDialog, closeDialog]);
 
-  const handleBackdropClick = (
-    id: DialogId,
-    event: React.MouseEvent<HTMLDialogElement>
-  ) => {
-    const dialog = event.currentTarget;
-    if (event.target !== dialog) return;
-    const bounds = dialog.getBoundingClientRect();
-    if (
-      event.clientX < bounds.left ||
-      event.clientX > bounds.right ||
-      event.clientY < bounds.top ||
-      event.clientY > bounds.bottom
-    ) {
-      closeDialog(id);
-    }
-  };
+  useEffect(() => {
+    return () => {
+      if (scrollLockedRef.current) {
+        document.body.style.overflow = priorOverflowRef.current;
+        scrollLockedRef.current = false;
+      }
+    };
+  }, []);
 
   const handleJoinSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -795,6 +759,9 @@ export default function AccommodationClient() {
     }
 
     if (membersState.status === "error") {
+      if (membersState.expired) {
+        return <SignInNotice expired />;
+      }
       return (
         <div className="acc-auth-box">
           <p className="acc-alert acc-alert-error">{membersState.message}</p>
@@ -821,7 +788,7 @@ export default function AccommodationClient() {
       );
     }
 
-    const soloPaid = isPaidStatus(session.user.payment_status);
+    const soloPaid = paidThisSession || isPaidStatus(session.user.payment_status);
 
     return (
       <div className="acc-form-stack">
@@ -964,6 +931,10 @@ export default function AccommodationClient() {
               session={session}
               paymentType="Individual"
               onClose={() => setSoloPayOpen(false)}
+              onPaymentSuccess={() => {
+                setPaidThisSession(true);
+                void refreshHall(session.token);
+              }}
             />
           )}
         </div>
@@ -972,11 +943,19 @@ export default function AccommodationClient() {
   };
 
   const renderInfoBody = () => {
-    const soloPaid = session ? isPaidStatus(session.user.payment_status) : false;
+    const soloPaid =
+      paidThisSession ||
+      (session ? isPaidStatus(session.user.payment_status) : false) ||
+      hallState.status === "alloted";
 
     return (
       <>
         {session && !session.expired ? (
+          hallState.status === "error" && hallState.expired ? (
+            <article>
+              <SignInNotice expired />
+            </article>
+          ) : (
           <article className="acc-panel">
             <h3>Your Accommodation Status</h3>
             <p>
@@ -1011,10 +990,14 @@ export default function AccommodationClient() {
                 session={session}
                 paymentType="Individual"
                 onClose={() => setInfoPayOpen(false)}
-                onPaymentSuccess={() => refreshHall(session.token)}
+                onPaymentSuccess={() => {
+                  setPaidThisSession(true);
+                  return refreshHall(session.token);
+                }}
               />
             )}
           </article>
+          )
         ) : (
           <article>
             <SignInNotice expired={Boolean(session?.expired)} />
@@ -1042,33 +1025,42 @@ export default function AccommodationClient() {
     );
   };
 
-  const renderDialog = (id: DialogId, body: React.ReactNode) => (
-    <dialog
-      className="acc-dialog"
-      id={`acc-${id}`}
-      aria-labelledby={`acc-${id}-title`}
-      ref={(node) => {
-        dialogRefs.current[id] = node;
-      }}
-      onClose={() => handleNativeClose(id)}
-      onClick={(event) => handleBackdropClick(id, event)}
-    >
-      <div className="acc-dialog-inner">
-        <div className="acc-dialog-heading">
-          <h2 id={`acc-${id}-title`}>{DIALOG_TITLES[id]}</h2>
-          <button
-            type="button"
-            className="acc-close"
-            aria-label={`Close ${DIALOG_TITLES[id]}`}
-            onClick={() => closeDialog(id)}
-          >
-            ×
-          </button>
+  const renderDialog = (id: DialogId, body: React.ReactNode) => {
+    if (activeDialog !== id) return null;
+    return (
+      <div
+        className="acc-backdrop"
+        onMouseDown={(event) => {
+          if (event.target === event.currentTarget) closeDialog();
+        }}
+      >
+        <div
+          className="acc-dialog"
+          id={`acc-${id}`}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={`acc-${id}-title`}
+          tabIndex={-1}
+          ref={dialogElRef}
+        >
+          <div className="acc-dialog-inner">
+            <div className="acc-dialog-heading">
+              <h2 id={`acc-${id}-title`}>{DIALOG_TITLES[id]}</h2>
+              <button
+                type="button"
+                className="acc-close"
+                aria-label={`Close ${DIALOG_TITLES[id]}`}
+                onClick={closeDialog}
+              >
+                ×
+              </button>
+            </div>
+            <div className="acc-dialog-body">{body}</div>
+          </div>
         </div>
-        <div className="acc-dialog-body">{body}</div>
       </div>
-    </dialog>
-  );
+    );
+  };
 
   return (
     <div className="sf-accommodation">

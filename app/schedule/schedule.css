@@ -50,9 +50,8 @@ html:has(.sf-shell.sf-schedule-route), body:has(.sf-shell.sf-schedule-route) { h
 }
 @media(hover:hover) {
   .sf-schedule button[aria-pressed=false]:hover img { transform:scale(1.025); }
-  .sf-schedule a:hover { background:#8a10130a; }
 }
-.sf-schedule :is(button,a):focus-visible { outline:2px solid #842321; outline-offset:-2px; }
+.sf-schedule button:focus-visible { outline:2px solid #842321; outline-offset:-2px; }
 .sf-schedule aside {
   position:absolute; top:var(--roll-y); bottom:1dvh; width:var(--roll-w); left:var(--roll-x);
 }
@@ -79,7 +78,6 @@ html:has(.sf-shell.sf-schedule-route), body:has(.sf-shell.sf-schedule-route) { h
 }
 .sf-schedule time b { font:700 .65em Arial,sans-serif; letter-spacing:.05em; text-transform:uppercase; }
 .sf-schedule small { display:block; margin-top:3px; color:#753624; font:500 var(--venue-size)/1.2 Arial,sans-serif; }
-.sf-schedule svg { width:14px; height:14px; stroke:#891613; fill:none; stroke-width:1.8; }
 @media(max-aspect-ratio:11/10) {
   .sf-schedule {
     --art:url("/schedule/portrait.webp");

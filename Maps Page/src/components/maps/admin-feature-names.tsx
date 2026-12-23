@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { Map as CampusMap, setWorkerCount, setWorkerUrl } from "maplibre-gl";
-import { featureCenter } from "@maps/features/venues/feature-point";
 
 type Feature = { id: string; properties: { name?: string; mapLayer: string }; geometry: { type: string; coordinates: unknown } };
 export function AdminFeatureNames() {

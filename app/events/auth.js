@@ -46,11 +46,6 @@ export function getToken() {
   return null;
 }
 
-export function clearToken() {
-  if (!hasStorage()) return;
-  TOKEN_KEYS.forEach((k) => localStorage.removeItem(k));
-}
-
 export function decodeToken(token) {
   try {
     const part = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");

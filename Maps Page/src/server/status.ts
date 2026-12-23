@@ -14,6 +14,3 @@ export function calculateEventStatus(event: StatusInput, now = new Date()): Back
   return "LIVE";
 }
 
-export function displayInKolkata(value: string | Date) {
-  return new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(value));
-}
