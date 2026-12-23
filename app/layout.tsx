@@ -1,7 +1,7 @@
 "use client";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import ReCAPTCHA from "react-google-recaptcha";
 
 type View = "home" | "signin" | "signup" | "account";
@@ -27,8 +27,10 @@ const API_BASE = "https://masterapi.springfest.in/api/user";
 // Google OAuth Web Client ID (put it in .env.local as NEXT_PUBLIC_GOOGLE_CLIENT_ID)
 const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || "";
 // reCAPTCHA v2 site key (put it in .env.local as NEXT_PUBLIC_RECAPTCHA_SITE_KEY)
-const RECAPTCHA_SITE_KEY = "6LfvOkkuAAAAALACBzL3MuQPTiwIGURc97364xb9";
+const RECAPTCHA_SITE_KEY = "6LdXeOctAAAAAOSj5HONIcJr8Ebq8WOzYe35U2U0";
 const SESSION_KEY = "sf_session";
+// Where the homepage "Pay Now" button goes
+const PAY_NOW_PATH = "/accommodation";
 
 const links: [string, string, boolean?][] = [
   ["/", "Home"],
@@ -70,12 +72,60 @@ async function api(path: string, body?: Record<string, unknown>): Promise<ApiRes
   }
 }
 
+// The token also carries the profile. Used to fill anything the login response leaves out.
+// Only profile fields are copied, never anything else in the token.
+const PROFILE_KEYS = ["sfId", "name", "email", "mobile", "college", "yop", "city", "state", "gender", "dob", "is_ca"];
+function userFromToken(token: string): User {
+  try {
+    const bytes = Uint8Array.from(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+    const payload = JSON.parse(new TextDecoder().decode(bytes));
+    return Object.fromEntries(PROFILE_KEYS.filter((k) => payload[k] !== undefined).map((k) => [k, payload[k]]));
+  } catch (e) { return {}; }
+}
+
 // Login and Google login both return { data: { token, data: {...user} } }
 function toSession(json: ApiPayload | null): Session | null {
   const d = json?.data;
   if (!d || typeof d !== "object" || !("token" in d) || typeof d.token !== "string") return null;
   const user = "data" in d && d.data && typeof d.data === "object" ? d.data as User : {};
-  return { token: d.token, user };
+  return { token: d.token, user: { ...userFromToken(d.token), ...user } };
+}
+
+/* ======================= TOASTS ======================= */
+// Any page can raise a toast without importing anything:
+// window.dispatchEvent(new CustomEvent("sf-toast", { detail: { message: "Registered!", type: "success" } }))  // or "error"
+type ToastType = "success" | "error";
+const toast = (message: string, type: ToastType = "success") => {
+  window.dispatchEvent(new CustomEvent("sf-toast", { detail: { message, type } }));
+};
+// For signed-in calls. A 401 is skipped here because the session-expired toast already covers it.
+const toastResult = (r: ApiResult, success: string) => {
+  if (r.ok) toast(success);
+  else if (r.status !== 401) toast(r.message, "error");
+};
+
+function Toaster() {
+  const [items, setItems] = useState<{ id: number; message: string; type: ToastType }[]>([]);
+
+  useEffect(() => {
+    let lastId = 0;
+    const timers: number[] = [];
+    const onToast = (e: Event) => {
+      const { message, type = "success" } = (e as CustomEvent<{ message?: string; type?: ToastType }>).detail || {};
+      if (!message) return;
+      const id = ++lastId;
+      setItems((list) => [...list.filter((t) => t.message !== message), { id, message, type }].slice(-3));
+      timers.push(window.setTimeout(() => setItems((list) => list.filter((t) => t.id !== id)), 4000));
+    };
+    window.addEventListener("sf-toast", onToast);
+    return () => { window.removeEventListener("sf-toast", onToast); timers.forEach((t) => clearTimeout(t)); };
+  }, []);
+
+  return (
+    <div className="sf-toasts" aria-live="polite">
+      {items.map((t) => <div key={t.id} className={"sf-toast " + t.type}>{t.message}</div>)}
+    </div>
+  );
 }
 
 /* ======================= ICONS ======================= */
@@ -412,7 +462,7 @@ function HomeBackground() {
 }
 
 /* ======================= HOME ======================= */
-function Home({ onSignIn, loggedIn }: { onSignIn: () => void; loggedIn: boolean }) {
+function Home({ onSignIn, onPay, loggedIn }: { onSignIn: () => void; onPay: () => void; loggedIn: boolean }) {
   return (
     <section className="main-panel" id="home">
       <div className="hero-mark">
@@ -421,7 +471,8 @@ function Home({ onSignIn, loggedIn }: { onSignIn: () => void; loggedIn: boolean 
       <div className="divider" aria-hidden="true"><i /></div>
 
       <div className="bottom-area">
-        <SignInButton label={loggedIn ? "Account" : "Sign In"} onClick={() => setTimeout(onSignIn, 350)} />
+        <SignInButton label={loggedIn ? "Profile" : "Sign In"} onClick={() => setTimeout(onSignIn, 350)} />
+        {loggedIn && <SignInButton label="Pay Now" onClick={() => setTimeout(onPay, 350)} />}
         <div className="socials" aria-label="Social media links">
           <a href="https://www.facebook.com/springfest.iitkgp" aria-label="Facebook" title="Facebook"><svg viewBox="0 0 24 24"><path d="M13.7 21v-8h2.7l.4-3.1h-3.1v-2c0-.9.3-1.5 1.6-1.5H17V3.6c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2.1H7.5V13h2.8v8h3.4z" /></svg></a>
           <a href="https://www.instagram.com/iitkgp.springfest/" aria-label="Instagram" title="Instagram"><svg viewBox="0 0 24 24" className="stroke"><rect x="3.2" y="3.2" width="17.6" height="17.6" rx="5" /><circle cx="12" cy="12" r="4.1" /><circle cx="17.7" cy="6.6" r=".9" className="fill" /></svg></a>
@@ -524,8 +575,10 @@ function SignIn({ go, notice, onSession }: { go: Go; notice: string; onSession: 
 
   const finish = (r: ApiResult) => {
     const sess = r.ok ? toSession(r.data) : null;
-    if (sess) { onSession(sess); return; }
-    setSrv(r.ok ? "Login failed. Please try again." : r.message);
+    if (sess) { onSession(sess); toast("Signed in successfully."); return; }
+    const failure = r.ok ? "Login failed. Please try again." : r.message;
+    setSrv(failure);
+    toast(failure, "error");
   };
 
   const submit = async (e: FormEvent) => {
@@ -615,8 +668,9 @@ function ForgotPassword({ initialEmail, onBack, onDone }: { initialEmail: string
       ? await api("/forgotPassword/requestOtp", { email, security_question: f.sq, security_answer: f.sa.trim() })
       : await api("/forgotPassword/otpRemoveQA", { email });
     setBusy(false);
-    if (!r.ok) { setSrv(r.message); return; }
+    if (!r.ok) { setSrv(r.message); toast(r.message, "error"); return; }
     setInfo(r.message || "OTP sent to your email.");
+    toast("OTP sent to your email.");
     setF((x) => ({ ...x, otp: "", pw: "", confirm: "" }));
     setStep(2);
   };
@@ -636,8 +690,10 @@ function ForgotPassword({ initialEmail, onBack, onDone }: { initialEmail: string
       // A wrong OTP invalidates the old one, so the user has to start over with a fresh OTP.
       setStep(1);
       setSrv((r.message || "OTP verification failed.") + " Please request a new OTP.");
+      toast(r.message || "OTP verification failed.", "error");
       return;
     }
+    toast("Password reset successfully.");
     onDone();
   };
 
@@ -775,11 +831,13 @@ function SignUp({ go, onRegistered }: { go: Go; onRegistered: (notice: string) =
     setBusy(false);
     if (!r.ok) {
       setSrv(r.message);
+      toast(r.message, "error");
       // reCAPTCHA tokens are single-use, so reset the widget after any failed attempt
       recaptchaRef.current && recaptchaRef.current.reset();
       setCaptchaToken("");
       return;
     }
+    toast("Account created successfully.");
     onRegistered("Account created successfully. Please sign in.");
   };
 
@@ -944,6 +1002,7 @@ function PasswordTab({ user, call }: { user: User; call: ApiCall }) {
     setBusy(true);
     const r = await call("/changePassword", { email: user.email, password: f.pw });
     setBusy(false);
+    toastResult(r, "Password updated.");
     if (!r.ok) { setSrv(r.message); return; }
     setOk(r.message || "Password updated successfully.");
     setF({ pw: "", confirm: "" });
@@ -992,6 +1051,7 @@ function IdeasTab({ call }: { call: ApiCall }) {
     setBusy(true);
     const r = await call("/ideas/submitIdeas", { title: f.title.trim(), idea: f.idea.trim(), category: f.category.trim() });
     setBusy(false);
+    toastResult(r, "Idea submitted.");
     if (!r.ok) { setSrv(r.message); return; }
     setOk(r.message || "Idea submitted.");
     setF({ title: "", idea: "", category: "" });
@@ -1062,6 +1122,7 @@ function ComplaintsTab({ call }: { call: ApiCall }) {
     setBusy(true);
     const r = await call("/complaints/submitComplaints", { type: f.type.trim(), issue: f.issue.trim() });
     setBusy(false);
+    toastResult(r, "Complaint submitted.");
     if (!r.ok) { setSrv(r.message); return; }
     setOk(r.message || "Complaint submitted.");
     setF({ type: "", issue: "" });
@@ -1073,6 +1134,7 @@ function ComplaintsTab({ call }: { call: ApiCall }) {
     setSrv(""); setOk(""); setCancelling(id);
     const r = await call("/complaints/cancelComplaints", { id });
     setCancelling(null);
+    toastResult(r, "Complaint cancelled.");
     if (!r.ok) { setSrv(r.message); return; }
     setOk("Complaint cancelled.");
     load();
@@ -1119,6 +1181,7 @@ function ComplaintsTab({ call }: { call: ApiCall }) {
 /* ======================= ROOT LAYOUT ======================= */
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [view, setView] = useState<View>("home"); // home | signin | signup | account
   const [notice, setNotice] = useState("");
   const [session, setSession] = useState<Session | null>(null); // { token, user }
@@ -1130,7 +1193,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       const raw = localStorage.getItem(SESSION_KEY);
       if (raw) {
         const s = JSON.parse(raw);
-        if (s && s.token) setSession(s);
+        if (s && s.token) setSession({ ...s, user: { ...userFromToken(s.token), ...s.user } });
       }
     } catch (e) { /* ignore */ }
   }, []);
@@ -1149,12 +1212,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   const onSession = (s: Session) => {
     setSession(s);
     try { localStorage.setItem(SESSION_KEY, JSON.stringify(s)); } catch (e) { /* ignore */ }
-    go("account");
+    go("home");
   };
   const onLogout = (msg = "") => {
     setSession(null);
     try { localStorage.removeItem(SESSION_KEY); } catch (e) { /* ignore */ }
     go("signin", typeof msg === "string" ? msg : "");
+    if (msg) toast(msg, "error"); else toast("Signed out.");
   };
 
   const mode = !isHome ? "page" : view === "home" ? "home" : "auth";
@@ -1175,7 +1239,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           {mode !== "auth" && <Topbar pathname={pathname} onHome={() => go("home")} />}
           {mode === "home" && (
             <div className="sf-home"><div className="frame">
-              <Home loggedIn={!!session} onSignIn={() => go(session ? "account" : "signin")} />
+              <Home loggedIn={!!session} onSignIn={() => go(session ? "account" : "signin")} onPay={() => router.push(PAY_NOW_PATH)} />
             </div></div>
           )}
           {mode === "auth" && (
@@ -1196,6 +1260,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </div>
           )}
           {mode === "page" && <main className="sf-content">{children}</main>}
+          <Toaster />
         </div>
       </body>
     </html>
@@ -1499,9 +1564,11 @@ body:has(.sf-home) { overflow:hidden; }
 
 /* ---------- RESPONSIVE: phones & short screens (home stacks with flexbox) ---------- */
 @media (max-width:760px), (max-height:500px) and (max-width:1180px) {
-  body:has(.sf-home) { overflow-x:hidden; overflow-y:auto; }
-  .sf-home .frame { height:auto; min-height:100vh; min-height:100svh; box-shadow:none; }
-  .sf-home .main-panel { position:relative; inset:auto; min-height:100vh; min-height:100svh; display:flex; flex-direction:column; align-items:center;
+  html:has(.sf-home), body:has(.sf-home) { height:100%; min-height:0; overflow:hidden; overscroll-behavior:none; }
+  .sf-shell.sf-home { height:100vh; height:100dvh; min-height:0; overflow:hidden; }
+  .sf-shell > .sf-home { height:100%; }
+  .sf-home .frame { height:100%; min-height:0; box-shadow:none; }
+  .sf-home .main-panel { position:relative; inset:auto; height:100%; min-height:0; display:flex; flex-direction:column; align-items:center;
     padding:calc(76px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
   .bg-art { --vh:100lvh; }
   .sf-shell .topbar { height:calc(76px + env(safe-area-inset-top)); padding:calc(10px + env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 10px max(14px, env(safe-area-inset-left)); }
@@ -1522,6 +1589,11 @@ body:has(.sf-home) { overflow:hidden; }
   .sf-auth h1 { font-size:22px; }
 }
 @media (max-width:767px) { .bg-art { --artW:100vw; --artH:var(--vh); } .sf-fall { display:none; } }
+/* Mobile art has its moon elsewhere. --moonArtW is the width the image is drawn at under object-fit:cover (assumes a 941x1672 image). */
+@media (max-width:767px) {
+  .sf-moonglow { --moonArtW:max(100vw, var(--vh) * 941 / 1672);
+    left:calc(50% + var(--moonArtW) * .153) !important; top:calc(50% - var(--moonArtW) * .287) !important; width:calc(var(--moonArtW) * .555) !important; }
+}
 @media (max-width:760px) and (orientation:portrait) { .sf-home .hero-mark { width:min(64vw,380px); } }
 @media (max-height:500px) and (max-width:1180px) {
   .sf-home .main-panel { padding-top:calc(58px + env(safe-area-inset-top)); padding-bottom:calc(8px + env(safe-area-inset-bottom)); }
@@ -1532,6 +1604,7 @@ body:has(.sf-home) { overflow:hidden; }
   .sf-home .divider { margin-top:6px; }
   .sf-home .bottom-area { padding-top:8px; gap:4px; }
   .rb-btn { width:180px; }
+  .sf-home .main-panel:has(.rb-btn + .rb-btn) .hero-mark img { height:28svh; }
 }
 @media (max-width:640px) { .sf-auth .wrap { padding-top:84px; } }
 
@@ -1557,4 +1630,12 @@ body:has(.sf-home) { overflow:hidden; }
 @keyframes sf-open { from { opacity:0; transform:scale(.97); } }
 @media (prefers-reduced-motion:reduce) { .sf-auth .acard, .sf-moonglow { animation:none; } }
 a, button { touch-action:manipulation; }
+
+/* ---------- TOASTS ---------- */
+.sf-toasts { position:fixed; top:calc(90px + env(safe-area-inset-top)); left:50%; transform:translateX(-50%); z-index:20; width:min(92vw,380px); display:grid; gap:8px; pointer-events:none; }
+.sf-toast { padding:12px 16px; text-align:center; font-size:15px; letter-spacing:.4px; border:1px solid; border-radius:10px; background:#140000; box-shadow:0 8px 24px rgba(0,0,0,.55); animation:sf-toast-in .25s ease-out; }
+.sf-toast.success { color:#9be7a6; }
+.sf-toast.error { color:#ff8a80; }
+@keyframes sf-toast-in { from { opacity:0; transform:translateY(-8px); } }
+@media (prefers-reduced-motion:reduce) { .sf-toast { animation:none; } }
 `;

@@ -6,14 +6,17 @@ html:has(.sf-shell.sf-schedule-route), body:has(.sf-shell.sf-schedule-route) { h
 .sf-shell.sf-schedule-route > .sf-content { padding:0; margin:0; height:100%; width:100%; max-width:none; }
 @media(max-width:1180px){.sf-shell.sf-schedule-route > .topbar{justify-content:flex-end}}
 
-/* Keep the entire illustration in view. The soft backdrop fills only the spare space. */
+/* Scale the 2198 × 942 street and its overlays together. The original
+   1670px scene starts 264px from the left edge of the extended artwork. */
 .sf-schedule {
   --art: url("/schedule/bg.webp");
-  --scene-w: min(100vw, calc(100dvh * 1670 / 942));
-  --scene-h: calc(var(--scene-w) * 942 / 1670);
+  --scene-w: max(100vw, calc(100dvh * 2198 / 942));
+  --scene-h: calc(var(--scene-w) * 942 / 2198);
+  /* Keep the cloth reachable even on narrow landscape screens. */
+  --scene-center: max(50vw, calc(26vw + var(--scene-w) * .125));
   --roll-w: min(max(300px, 43.5vw), 49.3vw, 94dvh);
   --roll-y: 22dvh;
-  --roll-x: min(calc(100vw - var(--roll-w)), calc(50vw + var(--scene-w) * .068));
+  --roll-x: min(calc(100vw - var(--roll-w)), calc(var(--scene-center) + var(--scene-w) * .052));
   --edge: min(calc(var(--roll-w) * .157), calc((99dvh - var(--roll-y)) * .156));
   --title-size: clamp(16px, 1.45vw, 23px);
   --time-size: clamp(14px, 1.35vw, 21px);
@@ -22,23 +25,18 @@ html:has(.sf-shell.sf-schedule-route), body:has(.sf-shell.sf-schedule-route) { h
   position:relative; height:100%; overflow:hidden; isolation:isolate;
   background:#210f1d; font-family:Georgia,serif; -webkit-text-size-adjust:100%;
 }
-.sf-schedule::before {
-  content:""; position:absolute; inset:-5%; z-index:-1;
-  background:linear-gradient(#190b20a8,#210f1da8), var(--art) center/cover no-repeat;
-  filter:blur(18px); pointer-events:none;
-}
 .sf-schedule .schedule-scene {
-  position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+  position:absolute; left:var(--scene-center); top:50%; transform:translate(-50%,-50%);
   width:var(--scene-w); height:var(--scene-h);
-  background:var(--art) center/contain no-repeat;
+  background:var(--art) center/cover no-repeat;
 }
 .sf-schedule img { display:block; width:100%; height:auto; pointer-events:none; user-select:none; }
 .sf-schedule h1 {
-  margin:0; position:absolute; top:46.5%; left:35.8%; width:23%;
+  margin:0; position:absolute; top:46.5%; left:37.5%; width:min(17.5%, 34vw);
   transform:translate(-50%,-50%) rotate(-2.5deg);
 }
 .sf-schedule section {
-  position:absolute; left:33.4%; top:51.85%; width:29%; height:23.6%;
+  position:absolute; left:37.5%; top:51.85%; width:min(22%, 40vw); height:23.6%;
   transform:translateX(-50%); display:grid; grid-template-rows:repeat(4,minmax(0,1fr));
 }
 .sf-schedule button {
@@ -85,16 +83,23 @@ html:has(.sf-shell.sf-schedule-route), body:has(.sf-shell.sf-schedule-route) { h
 @media(max-aspect-ratio:11/10) {
   .sf-schedule {
     --art:url("/schedule/portrait.webp");
-    --scene-w:min(100vw, calc(100dvh * 911 / 1727));
+    --scene-center:50vw;
+    --scene-w:max(100vw, calc(100dvh * 911 / 1727));
     --scene-h:calc(var(--scene-w) * 1727 / 911);
+    /* Crop mostly the street on wider screens, keeping the menu clear. */
+    --scene-top:clamp(calc(100dvh - var(--scene-h)), calc(22.5dvh - var(--scene-h) * .25), 0px);
     --roll-w:min(100vw,78dvh);
     --roll-x:calc((100vw - var(--roll-w)) / 2);
-    --roll-y:calc(50dvh + var(--scene-h) * .104);
+    --roll-y:max(60dvh, calc(var(--scene-top) + var(--scene-h) * .5 + 1dvh));
     --title-size:clamp(15px,4.2vw,22px);
     --time-size:clamp(15px,4.1vw,21px);
   }
-  .sf-schedule h1 { top:26%; left:54%; width:57%; }
-  .sf-schedule section { left:50%; top:29.725%; width:69%; height:18.2%; }
+  .sf-schedule .schedule-scene {
+    top:var(--scene-top);
+    transform:translateX(-50%);
+  }
+  .sf-schedule h1 { top:25%; left:54%; width:min(57%, 72vw); }
+  .sf-schedule section { left:50%; top:29.725%; width:min(69%, 86vw); height:18.2%; }
 }
 @media(max-aspect-ratio:11/10),(max-height:490px) {
   .sf-schedule { --time-col:calc(var(--time-size) * 2.95); }
