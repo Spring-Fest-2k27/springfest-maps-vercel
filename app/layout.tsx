@@ -1004,7 +1004,7 @@ function ProfileTab({ user }: { user: User }) {
 }
 
 function PasswordTab({ user, call }: { user: User; call: ApiCall }) {
-  const [f, setF] = useState({ pw: "", confirm: "" });
+  const [f, setF] = useState({ email: typeof user.email === "string" ? user.email : "", old: "", pw: "", confirm: "" });
   const [err, setErr] = useState<Errors>({});
   const [srv, setSrv] = useState("");
   const [ok, setOk] = useState("");
@@ -1014,23 +1014,31 @@ function PasswordTab({ user, call }: { user: User; call: ApiCall }) {
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const n: Errors = {};
+    n.email = !isEmail(f.email.trim()) ? "Enter your account email" : "";
+    n.old = !f.old ? "Current password is required" : "";
     n.pw = !f.pw ? "New password is required" : (f.pw.length < 8 || !/[A-Za-z]/.test(f.pw) || !/\d/.test(f.pw)) ? "At least 8 characters with letters and numbers" : "";
     n.confirm = !f.confirm ? "Confirm your password" : f.confirm !== f.pw ? "Passwords do not match" : "";
     setErr(n); setSrv(""); setOk("");
     if (Object.values(n).some(Boolean)) return;
     setBusy(true);
-    const r = await call("/changePassword", { email: user.email, password: f.pw });
+    const r = await call("/changePassword", { email: f.email.trim(), oldPassword: f.old, newPassword: f.pw, password: f.pw });
     setBusy(false);
     toastResult(r, "Password updated.");
     if (!r.ok) { setSrv(r.message); return; }
     setOk(r.message || "Password updated successfully.");
-    setF({ pw: "", confirm: "" });
+    setF((x) => ({ ...x, old: "", pw: "", confirm: "" }));
   };
 
   return (
     <form onSubmit={submit} noValidate>
       {ok && <div className="ok">{ok}</div>}
       {srv && <div className="errbox" role="alert">{srv}</div>}
+      {!(typeof user.email === "string" && isEmail(user.email)) && <Field label="Account Email" req error={err.email}>
+        <input type="email" autoComplete="username" value={f.email} onChange={set("email")} placeholder="you@example.com" />
+      </Field>}
+      <Field label="Current Password" req error={err.old}>
+        <PasswordInput value={f.old} autoComplete="current-password" placeholder="Enter your current password" onChange={set("old")} />
+      </Field>
       <Field label="New Password" req error={err.pw}>
         <PasswordInput value={f.pw} autoComplete="new-password" placeholder="Min 8 chars, letters & numbers" onChange={set("pw")} />
       </Field>
