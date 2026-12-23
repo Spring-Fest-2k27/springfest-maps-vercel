@@ -68,8 +68,8 @@ html:has(.sf-shell.sf-schedule-route), body:has(.sf-shell.sf-schedule-route) { h
   overscroll-behavior:contain; touch-action:pan-y pinch-zoom;
   scrollbar-width:thin; scrollbar-color:#8c2117 #a9231415;
 }
-.sf-schedule .schedule-list a {
-  display:grid; grid-template-columns:var(--time-col) minmax(0,1fr) 15px;
+.sf-schedule .schedule-list article {
+  display:grid; grid-template-columns:var(--time-col) minmax(0,1fr);
   align-items:center; gap:max(6px,calc(var(--roll-w) * .016));
   min-height:3.65em; padding:.58em 0; color:#531222; text-decoration:none;
   border-bottom:1px solid #8d300c55; overflow-wrap:anywhere;

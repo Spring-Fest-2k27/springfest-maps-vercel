@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { sampleEvents } from "@maps/features/timeline/sample-events";
 
 const dates = ["Thursday", "Friday", "Saturday", "Sunday"];
@@ -11,7 +10,7 @@ const clock = new Intl.DateTimeFormat("en-IN", {
 
 export default function ScheduleClient() {
   const [day, setDay] = useState<number | null>(null);
-  // Maps owns the full five-day sample programme. Only the four poster dates are selectable.
+  // Only the four poster dates are selectable.
   const dayEvents = day === null ? [] : sampleEvents.slice(day * 20, (day + 1) * 20);
 
   return (
@@ -52,11 +51,10 @@ export default function ScheduleClient() {
             {dayEvents.map(event => {
               const [time, period] = clock.format(new Date(event.startsAt)).split(/\s+/);
               return (
-                <Link key={event.id} href={`/maps?sampleEvent=${encodeURIComponent(event.id)}`}>
+                <article key={event.id}>
                   <time dateTime={event.startsAt}>{time} <b>{period}</b></time>
                   <span>{event.title}<small>{event.venueName}</small></span>
-                  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 14L14 2M3 2H14V13" /></svg>
-                </Link>
+                </article>
               );
             })}
           </div>
