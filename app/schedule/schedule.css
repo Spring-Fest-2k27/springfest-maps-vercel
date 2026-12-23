@@ -84,22 +84,22 @@ html:has(.sf-shell.sf-schedule-route), body:has(.sf-shell.sf-schedule-route) { h
   .sf-schedule {
     --art:url("/schedule/portrait.webp");
     --scene-center:50vw;
-    --scene-w:min(100vw, calc(100dvh * 911 / 1727));
+    --scene-w:max(100vw, calc(100dvh * 911 / 1727));
     --scene-h:calc(var(--scene-w) * 1727 / 911);
+    /* Crop mostly the street on wider screens, keeping the menu clear. */
+    --scene-top:clamp(calc(100dvh - var(--scene-h)), calc(22.5dvh - var(--scene-h) * .25), 0px);
     --roll-w:min(100vw,78dvh);
     --roll-x:calc((100vw - var(--roll-w)) / 2);
-    --roll-y:calc(50dvh + var(--scene-h) * .104);
+    --roll-y:max(60dvh, calc(var(--scene-top) + var(--scene-h) * .5 + 1dvh));
     --title-size:clamp(15px,4.2vw,22px);
     --time-size:clamp(15px,4.1vw,21px);
   }
-  /* Portrait keeps its separate, uncropped composition. */
-  .sf-schedule::before {
-    content:""; position:absolute; inset:-5%; z-index:-1; pointer-events:none;
-    filter:blur(18px);
-    background:linear-gradient(#190b20a8,#210f1da8), var(--art) center/cover no-repeat;
+  .sf-schedule .schedule-scene {
+    top:var(--scene-top);
+    transform:translateX(-50%);
   }
-  .sf-schedule h1 { top:26%; left:54%; width:57%; }
-  .sf-schedule section { left:50%; top:29.725%; width:69%; height:18.2%; }
+  .sf-schedule h1 { top:25%; left:54%; width:min(57%, 72vw); }
+  .sf-schedule section { left:50%; top:29.725%; width:min(69%, 86vw); height:18.2%; }
 }
 @media(max-aspect-ratio:11/10),(max-height:490px) {
   .sf-schedule { --time-col:calc(var(--time-size) * 2.95); }
