@@ -27,7 +27,7 @@ const API_BASE = "https://masterapi.springfest.in/api/user";
 // Google OAuth Web Client ID (put it in .env.local as NEXT_PUBLIC_GOOGLE_CLIENT_ID)
 const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || "";
 // reCAPTCHA v2 site key (put it in .env.local as NEXT_PUBLIC_RECAPTCHA_SITE_KEY)
-const RECAPTCHA_SITE_KEY = "6LfvOkkuAAAAALACBzL3MuQPTiwIGURc97364xb9";
+const RECAPTCHA_SITE_KEY = "6LdXeOctAAAAAOSj5HONIcJr8Ebq8WOzYe35U2U0";
 const SESSION_KEY = "sf_session";
 
 const links: [string, string, boolean?][] = [
