@@ -72,12 +72,23 @@ async function api(path: string, body?: Record<string, unknown>): Promise<ApiRes
   }
 }
 
+// The token also carries the profile. Used to fill anything the login response leaves out.
+// Only profile fields are copied, never anything else in the token.
+const PROFILE_KEYS = ["sfId", "name", "email", "mobile", "college", "yop", "city", "state", "gender", "dob", "is_ca"];
+function userFromToken(token: string): User {
+  try {
+    const bytes = Uint8Array.from(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+    const payload = JSON.parse(new TextDecoder().decode(bytes));
+    return Object.fromEntries(PROFILE_KEYS.filter((k) => payload[k] !== undefined).map((k) => [k, payload[k]]));
+  } catch (e) { return {}; }
+}
+
 // Login and Google login both return { data: { token, data: {...user} } }
 function toSession(json: ApiPayload | null): Session | null {
   const d = json?.data;
   if (!d || typeof d !== "object" || !("token" in d) || typeof d.token !== "string") return null;
   const user = "data" in d && d.data && typeof d.data === "object" ? d.data as User : {};
-  return { token: d.token, user };
+  return { token: d.token, user: { ...userFromToken(d.token), ...user } };
 }
 
 /* ======================= TOASTS ======================= */
@@ -1182,7 +1193,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       const raw = localStorage.getItem(SESSION_KEY);
       if (raw) {
         const s = JSON.parse(raw);
-        if (s && s.token) setSession(s);
+        if (s && s.token) setSession({ ...s, user: { ...userFromToken(s.token), ...s.user } });
       }
     } catch (e) { /* ignore */ }
   }, []);
