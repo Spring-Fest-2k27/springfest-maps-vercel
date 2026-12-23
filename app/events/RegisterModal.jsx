@@ -1,15 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LOGIN_URL } from "./config";
-import { useViewport } from "./hooks";
 import { participationLabel } from "./genres";
-import { CloseIcon, Ornament, UsersIcon } from "./icons";
 import RegisterPanel from "./RegisterPanel";
 import "./RegisterModal.css";
 
 export default function RegisterModal({
   genre,
   status,
-  initialEventId,
   session,
   registeredIds,
   markRegistered,
@@ -17,25 +14,18 @@ export default function RegisterModal({
   onRetry,
   onClose,
 }) {
-  const { w } = useViewport();
-  const mobile = w <= 800;
   const events = genre.events;
-  const [selectedId, setSelectedId] = useState(initialEventId ?? null);
   const dialogRef = useRef(null);
-  const detailRef = useRef(null);
+  const bodyRef = useRef(null);
 
-  /* desktop: always show an event on the right */
-  useEffect(() => {
-    if (mobile || selectedId != null || !events.length) return;
-    setSelectedId((events.find((e) => e.event_status) || events[0]).id);
-  }, [mobile, selectedId, events]);
-
+  /* the first open event is selected until the person picks another */
+  const [pick, setPick] = useState(null);
+  const firstId = useMemo(() => (events.find((e) => e.event_status) || events[0])?.id ?? null, [events]);
+  const selectedId = events.some((e) => e.id === pick) ? pick : firstId;
   const selected = useMemo(() => events.find((e) => e.id === selectedId) || null, [events, selectedId]);
 
-  /* body scroll lock + Esc + focus trap */
+  /* Esc + focus trap + remember where focus was */
   useEffect(() => {
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
     const opener = document.activeElement;
     dialogRef.current?.querySelector("[data-autofocus]")?.focus();
 
@@ -44,7 +34,7 @@ export default function RegisterModal({
         e.stopPropagation();
         onClose();
       } else if (e.key === "Tab") {
-        const f = [...dialogRef.current.querySelectorAll('button:not([disabled]), input:not([readonly]), a[href], summary, [tabindex="0"]')].filter(
+        const f = [...dialogRef.current.querySelectorAll('button:not([disabled]), input:not([readonly]), a[href], summary')].filter(
           (el) => el.offsetParent !== null
         );
         if (!f.length) return;
@@ -61,14 +51,13 @@ export default function RegisterModal({
     };
     window.addEventListener("keydown", onKey, true);
     return () => {
-      document.body.style.overflow = prev;
       window.removeEventListener("keydown", onKey, true);
       if (opener && opener.focus) opener.focus();
     };
   }, [onClose]);
 
   useEffect(() => {
-    if (detailRef.current) detailRef.current.scrollTop = 0;
+    if (bodyRef.current) bodyRef.current.scrollTop = 0;
   }, [selectedId]);
 
   const login = useCallback(() => {
@@ -76,72 +65,46 @@ export default function RegisterModal({
     window.location.href = `${LOGIN_URL}${sep}redirect=${encodeURIComponent(window.location.href)}`;
   }, []);
 
-  const showList = !mobile || !selected;
-  const showDetail = !mobile || selected;
+  const rules = selected && Array.isArray(selected.rules) ? selected.rules.filter((r) => String(r).trim()) : [];
 
   return (
     <div className="modal-root" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" ref={dialogRef}>
-        <button type="button" className="modal-x" aria-label="Close" onClick={onClose} data-autofocus>
-          <CloseIcon />
-        </button>
+      <div className="modal" role="dialog" aria-modal="true" aria-label={`${genre.name} events`} ref={dialogRef}>
+        <div className="m-roof" aria-hidden="true" />
 
-        {showList && (
-          <aside className="modal-list">
-            <header>
-              <span className="eyebrow">Events</span>
-              <h2 id="modal-title">{genre.name}</h2>
-              <Ornament />
-            </header>
+        <button type="button" className="m-x" aria-label="Close" onClick={onClose} data-autofocus />
 
-            {status === "loading" && !events.length && <p className="reg-hint pad">Loading events…</p>}
-            {status === "error" && !events.length && (
-              <p className="note error pad">
-                Couldn’t load the events. <button type="button" className="linklike" onClick={onRetry}>Retry</button>
-              </p>
-            )}
+        {/* one tab per event */}
+        <div className="m-tabs" role="tablist" aria-label={`${genre.name} events`}>
+          {events.map((e) => {
+            const done = registeredIds.has(Number(e.id));
+            return (
+              <button
+                key={e.id}
+                type="button"
+                role="tab"
+                aria-selected={e.id === selectedId}
+                className={`m-tab ${e.id === selectedId ? "on" : ""} ${e.event_status ? "" : "closed"}`}
+                onClick={() => setPick(e.id)}
+              >
+                <span className="m-tab-name">{e.name.trim()}</span>
+                {done && <span className="m-tab-mark" aria-label="Registered">✓</span>}
+              </button>
+            );
+          })}
+        </div>
 
-            <ul>
-              {events.map((e, i) => {
-                const done = registeredIds.has(Number(e.id));
-                return (
-                  <li key={e.id} style={{ "--i": i }}>
-                    <button
-                      type="button"
-                      className={`ev-item ${e.id === selectedId ? "on" : ""} ${e.event_status ? "" : "closed"}`}
-                      onClick={() => setSelectedId(e.id)}
-                    >
-                      <span className="ev-name">{e.name.trim()}</span>
-                      <span className="ev-sub">{(e.tagline || "").trim()}</span>
-                      <span className="ev-tags">
-                        <i><UsersIcon />{participationLabel(e)}</i>
-                        {done && <i className="ok">Registered</i>}
-                        {!e.event_status && <i className="no">Closed</i>}
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </aside>
-        )}
-
-        {showDetail && (
-          <section className="modal-detail" ref={detailRef}>
+        <div className="m-content">
+          <div className="m-scene" aria-hidden="true" />
+          <section className="m-body" ref={bodyRef}>
             {selected ? (
               <div className="detail-in" key={selected.id}>
-                {mobile && (
-                  <button type="button" className="back" onClick={() => setSelectedId(null)}>
-                    ← All {genre.name} events
-                  </button>
-                )}
-                <h2 className="ev-title" id={mobile ? "modal-title" : undefined}>{selected.name.trim()}</h2>
-                <p className="ev-tagline">{(selected.tagline || "").trim()}</p>
-                <div className="badges">
-                  <span><UsersIcon />{participationLabel(selected)}</span>
-                  <span className={selected.event_status ? "open" : "shut"}>{selected.event_status ? "Registrations open" : "Closed"}</span>
-                </div>
-                <p className="writeup">{(selected.writeup || "").trim()}</p>
+                <h2 className="ev-title">{selected.name.trim()}</h2>
+                <p className="ev-meta">
+                  {participationLabel(selected)}
+                  {(selected.tagline || "").trim() ? ` · ${selected.tagline.trim()}` : ""}
+                </p>
+                {(selected.writeup || "").trim() && <p className="writeup">{selected.writeup.trim()}</p>}
 
                 <RegisterPanel
                   ev={selected}
@@ -152,24 +115,32 @@ export default function RegisterModal({
                   onLogin={login}
                 />
 
-                {Array.isArray(selected.rules) && selected.rules.filter((r) => String(r).trim()).length > 0 && (
+                {rules.length > 0 && (
                   <details className="rules">
-                    <summary>Rules &amp; judging</summary>
+                    <summary>Rules</summary>
                     <ul>
-                      {selected.rules
-                        .filter((r) => String(r).trim())
-                        .map((r, i) => (
-                          <li key={i}>{String(r).trim()}</li>
-                        ))}
+                      {rules.map((r, i) => (
+                        <li key={i}>{String(r).trim()}</li>
+                      ))}
                     </ul>
                   </details>
                 )}
               </div>
+            ) : status === "error" ? (
+              <p className="note error">
+                Couldn’t load the events.{" "}
+                <button type="button" className="linklike" onClick={onRetry}>
+                  Retry
+                </button>
+              </p>
             ) : (
-              <p className="reg-hint pad">Pick an event to see the details and register.</p>
+              <p className="reg-hint">{status === "loading" ? "Loading events…" : "No events in this category yet."}</p>
             )}
           </section>
-        )}
+        </div>
+
+        <div className="m-cloud m-cloud-l" aria-hidden="true" />
+        <div className="m-cloud m-cloud-r" aria-hidden="true" />
       </div>
     </div>
   );

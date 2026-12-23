@@ -1,26 +1,45 @@
 "use client";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ICONS, TrophyIcon, UsersIcon, ArrowRight } from "./icons";
-import { buildGenres, genreMix, placeholderGenres } from "./genres";
-import { getSession } from "./auth";
+import "./theme.css";
+import { Suspense, lazy, memo, useCallback, useEffect, useRef, useState } from "react";
+
+import "./EventsCarousel.css";
+import { ICONS, ArrowRight } from "./icons";
+import { buildGenres, placeholderGenres } from "./genres";
+import { captureTokenFromUrl, getSession } from "./auth";
 import { extractRegisteredIds, fetchGenres, fetchRegistered } from "./api";
-import RegisterModal from "./RegisterModal";
+import { useAppHeight } from "./hooks";
+
+/* the dialog (and its artwork) is only needed on click: load it in the background, not up front */
+const loadModal = () => import("./RegisterModal");
+const RegisterModal = lazy(loadModal);
+const MODAL_ART = ["/events/modal-stage.webp", "/events/modal-roof.webp"];
+
+const CACHE_KEY = "sf-events-cache-v1";
+const readCache = () => {
+  try {
+    const c = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
+    return c && Array.isArray(c.list) && c.list.length ? c.list : null;
+  } catch {
+    return null;
+  }
+};
+const writeCache = (list) => {
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify({ t: Date.now(), list }));
+  } catch {
+    /* storage full / blocked: not fatal */
+  }
+};
+
+const sameSession = (a, b) => (a && a.token) === (b && b.token) && (a && a.expired) === (b && b.expired);
+const idle = (fn) => (window.requestIdleCallback ? window.requestIdleCallback(fn, { timeout: 2500 }) : setTimeout(fn, 900));
 
 /* ------------------------------------------------------------------ */
 /*  One slide on the board                                             */
 /* ------------------------------------------------------------------ */
-function Banner({ g, eager }) {
+const Banner = memo(function Banner({ g }) {
   if (g.banner) {
-    return (
-      <img
-        className="banner-img"
-        src={g.banner}
-        alt={g.name}
-        draggable={false}
-        decoding="async"
-        loading={eager ? "eager" : "lazy"}
-      />
-    );
+    return <img className="banner-img" src={g.banner} alt={g.name} draggable={false} decoding="async" />;
   }
   /* no artwork for this genre: same navy + gold board, generated */
   return (
@@ -34,17 +53,23 @@ function Banner({ g, eager }) {
       <span className="bf-icon">{ICONS[g.icon] || ICONS.star}</span>
     </div>
   );
-}
+});
 
 /* ------------------------------------------------------------------ */
 /*  Page                                                               */
 /* ------------------------------------------------------------------ */
 export default function EventsCarousel() {
-  const [genres, setGenres] = useState(placeholderGenres);
-  const [status, setStatus] = useState("loading"); // loading | ready | error
+  useAppHeight();
+
+  const cached = useRef(undefined);
+  if (cached.current === undefined) cached.current = readCache();
+
+  const [genres, setGenres] = useState(() => (cached.current ? buildGenres(cached.current) : placeholderGenres()));
+  const [status, setStatus] = useState(cached.current ? "ready" : "loading"); // loading | ready | error
   const [active, setActive] = useState(0);
-  const [modal, setModal] = useState(null); // { eventId: number | null }
+  const [modal, setModal] = useState(false);
   const [session, setSession] = useState(() => {
+    captureTokenFromUrl();
     return getSession();
   });
   const [registeredIds, setRegisteredIds] = useState(() => new Set());
@@ -57,27 +82,51 @@ export default function EventsCarousel() {
     return d;
   };
 
-  /* ---------- events from the API ---------- */
+  /* ---------- events from the API (cached copy shows instantly, then refreshes quietly) ---------- */
   const loadEvents = useCallback(async () => {
-    setStatus("loading");
+    setStatus((s) => (s === "ready" ? s : "loading"));
     try {
       const list = await fetchGenres();
       if (!list.length) throw new Error("empty");
+      writeCache(list);
       setGenres(buildGenres(list));
-      setActive(0);
+      setActive((a) => (a < list.length ? a : 0));
       setStatus("ready");
     } catch {
-      setStatus("error");
+      setStatus((s) => (s === "ready" ? s : "error"));
     }
   }, []);
   useEffect(() => {
-    const timer = window.setTimeout(() => void loadEvents(), 0);
-    return () => window.clearTimeout(timer);
+    loadEvents();
   }, [loadEvents]);
+
+  /* warm up the dialog + the neighbouring banners once the page is idle */
+  useEffect(() => {
+    const id = idle(() => {
+      loadModal();
+      MODAL_ART.forEach((src) => {
+        const i = new Image();
+        i.src = src;
+      });
+    });
+    return () => (window.cancelIdleCallback ? window.cancelIdleCallback(id) : clearTimeout(id));
+  }, []);
+  useEffect(() => {
+    [-2, -1, 1, 2].forEach((d) => {
+      const gr = genres[(((active + d) % N) + N) % N];
+      if (gr && gr.banner) {
+        const i = new Image();
+        i.src = gr.banner;
+      }
+    });
+  }, [active, genres, N]);
 
   /* ---------- session (login happens elsewhere; we just read the token) ---------- */
   useEffect(() => {
-    const sync = () => setSession(getSession());
+    const sync = () => setSession((s) => {
+      const n = getSession();
+      return sameSession(s, n) ? s : n;
+    });
     window.addEventListener("storage", sync);
     window.addEventListener("focus", sync);
     return () => {
@@ -87,29 +136,30 @@ export default function EventsCarousel() {
   }, []);
 
   /* ---------- which events is the user already in? ---------- */
-  const eventsById = useMemo(() => {
-    const m = new Map();
-    genres.forEach((g) => g.events.forEach((e) => m.set(Number(e.id), e)));
-    return m;
-  }, [genres]);
-
   const refreshRegistered = useCallback(async () => {
-    if (!session || session.expired || !eventsById.size) return;
+    if (!session || session.expired) return;
+    const byId = new Map();
+    genres.forEach((g) => g.events.forEach((e) => byId.set(Number(e.id), e)));
+    if (!byId.size) return;
     try {
       const json = await fetchRegistered(session.token);
-      const { ids, count } = extractRegisteredIds(json, eventsById);
+      const { ids, count } = extractRegisteredIds(json, byId);
       if (ids.size || count === 0) setRegisteredIds(ids);
       else console.warn("registered_events: response shape not recognised", json);
     } catch {
       /* not fatal – the register call reports "already registered" if so */
     }
-  }, [session, eventsById]);
+  }, [session, genres]);
 
+  const registeredFor = useRef(null);
   useEffect(() => {
-    if (status !== "ready") return;
-    const timer = window.setTimeout(() => void refreshRegistered(), 0);
-    return () => window.clearTimeout(timer);
-  }, [status, refreshRegistered]);
+    /* once per login, after the events are known */
+    const key = session && !session.expired ? session.token : null;
+    if (status === "ready" && key && registeredFor.current !== key && genres.some((g) => g.events.length)) {
+      registeredFor.current = key;
+      refreshRegistered();
+    }
+  }, [status, session, genres, refreshRegistered]);
 
   const markRegistered = useCallback((id) => setRegisteredIds((s) => new Set(s).add(Number(id))), []);
   const markUnregistered = useCallback(
@@ -125,7 +175,6 @@ export default function EventsCarousel() {
   /* ---------- navigation ---------- */
   const go = useCallback((dir) => setActive((a) => (a + dir + N) % N), [N]);
 
-  /* keyboard (paused while the registration dialog is open) */
   useEffect(() => {
     if (modal) return undefined;
     const onKey = (e) => {
@@ -149,14 +198,13 @@ export default function EventsCarousel() {
       setTimeout(() => (drag.current.moved = false), 80);
     }
   };
-  const openGenre = () => {
+  const openModal = () => {
     if (drag.current.moved) return;
-    setModal({ eventId: null });
+    setModal(true);
   };
 
   const g = genres[active] || genres[0];
-  const count = g.events.length;
-  const mix = genreMix(g.events);
+  const hasEvents = g.events.length > 0;
 
   return (
     <div className="events-page">
@@ -166,7 +214,7 @@ export default function EventsCarousel() {
       <div className="frame">
         <picture>
           <source media="(orientation: portrait)" srcSet="/events/gate-mobile.webp" />
-          <img className="gate" src="/events/gate.webp" alt="" draggable={false} decoding="async" fetchPriority="high" />
+          <img className="gate" src="/events/gate.webp" alt="" draggable={false} decoding="async" fetchpriority="high" />
         </picture>
         <div className="gate-glow" aria-hidden="true" />
 
@@ -178,20 +226,23 @@ export default function EventsCarousel() {
           aria-label={`${g.name} – open events and register`}
           onPointerDown={onPointerDown}
           onPointerUp={onPointerUp}
-          onClick={openGenre}
+          onClick={openModal}
+          onPointerEnter={loadModal}
           onKeyDown={(e) => {
             if (e.key === "Enter" || e.key === " ") {
               e.preventDefault();
-              setModal({ eventId: null });
+              setModal(true);
             }
           }}
         >
+          {/* only the current banner and its two neighbours exist in the page */}
           {genres.map((gr, i) => {
             const off = offsetOf(i, active);
+            if (Math.abs(off) > 1) return null;
             const cls = off === 0 ? "is-active" : off < 0 ? "is-before" : "is-after";
             return (
-              <div key={gr.id} className={`slide ${cls} ${Math.abs(off) > 1 ? "far" : ""}`} aria-hidden={off !== 0}>
-                <Banner g={gr} eager={Math.abs(off) <= 1} />
+              <div key={gr.id} className={`slide ${cls}`} aria-hidden={off !== 0}>
+                <Banner g={gr} />
               </div>
             );
           })}
@@ -206,41 +257,23 @@ export default function EventsCarousel() {
         </button>
       </div>
 
-      {/* ---------- info + register + dots ---------- */}
+      {/* ---------- register + dots ---------- */}
       <footer className="dock">
-        <div className="dock-info" key={g.id}>
-          <p className="tagline">{g.tagline}</p>
-          <div className="meta">
-            {status === "ready" && count > 0 && (
-              <span>
-                <TrophyIcon />
-                {count} {count === 1 ? "event" : "events"}
-              </span>
-            )}
-            {status === "ready" && mix && (
-              <span>
-                <UsersIcon />
-                {mix}
-              </span>
-            )}
-            {status === "loading" && <span className="soft">Loading events…</span>}
-            {status === "error" && (
-              <span className="soft">
-                Couldn’t load events ·{" "}
-                <button type="button" className="linklike" onClick={loadEvents}>
-                  Retry
-                </button>
-              </span>
-            )}
-          </div>
-          <p className="desc">{g.desc}</p>
-        </div>
-
+        {status === "error" && (
+          <p className="dock-note">
+            Couldn’t load events ·{" "}
+            <button type="button" className="linklike" onClick={loadEvents}>
+              Retry
+            </button>
+          </p>
+        )}
         <button
           type="button"
           className="btn primary cta"
-          disabled={status === "loading" && count === 0}
-          onClick={() => setModal({ eventId: null })}
+          disabled={status === "loading" && !hasEvents}
+          onPointerEnter={loadModal}
+          onTouchStart={loadModal}
+          onClick={() => setModal(true)}
         >
           Explore &amp; Register
           <ArrowRight />
@@ -262,17 +295,18 @@ export default function EventsCarousel() {
       </footer>
 
       {modal && (
-        <RegisterModal
-          genre={g}
-          status={status}
-          initialEventId={modal.eventId}
-          session={session}
-          registeredIds={registeredIds}
-          markRegistered={markRegistered}
-          markUnregistered={markUnregistered}
-          onRetry={loadEvents}
-          onClose={() => setModal(null)}
-        />
+        <Suspense fallback={null}>
+          <RegisterModal
+            genre={g}
+            status={status}
+            session={session}
+            registeredIds={registeredIds}
+            markRegistered={markRegistered}
+            markUnregistered={markUnregistered}
+            onRetry={loadEvents}
+            onClose={() => setModal(false)}
+          />
+        </Suspense>
       )}
     </div>
   );

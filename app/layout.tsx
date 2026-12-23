@@ -1136,6 +1136,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     } catch (e) { /* ignore */ }
   }, []);
 
+  useEffect(() => {
+    if (pathname === "/" && new URLSearchParams(window.location.search).get("login") === "1") {
+      setView("signin");
+      window.history.replaceState({}, "", "/");
+    }
+  }, [pathname]);
+
   useEffect(() => { window.scrollTo(0, 0); }, [view]);
 
   const go: Go = (v, msg = "") => { setNotice(msg); setView(v); };

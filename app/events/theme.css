@@ -1,0 +1,86 @@
+.events-page {
+  --ink: #04152f;
+  --navy: #071d44;
+  --navy-2: #0a2757;
+  --gold: #fcc31f;
+  --gold-soft: #ffd75e;
+  --blood: #fcc31f;      /* strong accent (focus rings, active borders) */
+  --rose: #fcc31f;       /* labels, eyebrows, links */
+  --danger: #ff7a70;
+  --paper: #fbf0cf;
+  --paper-dim: #d3c391;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --app-h: 100vh; /* replaced by the real visible height at runtime (see hooks.js) */
+}
+.events-page {font-family:"EB Garamond","Cormorant Garamond",Georgia,serif;}
+/* ---------- shared bits used by the page and the registration modal ---------- */
+.events-page .ornament { display: inline-flex; align-items: center; gap: 8px; color: var(--gold); }
+.events-page .ornament i {
+  display: block;
+  width: clamp(38px, 5vw, 76px);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, currentColor);
+}
+.events-page .ornament i:last-child { transform: scaleX(-1); }
+.events-page .ornament b {
+  width: 7px;
+  height: 7px;
+  border: 1px solid currentColor;
+  transform: rotate(45deg);
+  box-shadow: 0 0 8px rgba(252, 195, 31, 0.7);
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.events-page .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 11px 22px;
+  border: 1px solid rgba(252, 195, 31, 0.7);
+  border-radius: 6px;
+  background: rgba(7, 29, 68, 0.6);
+  color: var(--paper);
+  font: 600 1.05rem "Cormorant Garamond", serif;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.35s, box-shadow 0.35s, transform 0.35s var(--ease), border-color 0.35s, color 0.35s;
+}
+.events-page .btn svg { transition: transform 0.4s var(--ease); }
+.events-page .btn:hover {
+  background: rgba(252, 195, 31, 0.18);
+  border-color: var(--gold);
+  box-shadow: 0 0 22px rgba(252, 195, 31, 0.4);
+  transform: translateY(-2px);
+}
+.events-page .btn:hover svg { transform: translateX(5px); }
+.events-page .btn.ghost { border-color: rgba(251, 240, 207, 0.25); background: transparent; color: var(--paper-dim); }
+.events-page .btn.ghost:hover { color: var(--paper); border-color: rgba(252, 195, 31, 0.6); box-shadow: none; }
+.events-page .btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+.events-page .btn:disabled { opacity: 0.5; cursor: not-allowed; pointer-events: none; }
+.events-page .btn.primary {
+  background: linear-gradient(135deg, #ffd24a, #f0a900);
+  border-color: #ffd96b;
+  color: var(--ink);
+  box-shadow: 0 0 20px rgba(252, 195, 31, 0.3);
+}
+.events-page .btn.primary:hover { background: linear-gradient(135deg, #ffdc6a, #f7b410); box-shadow: 0 0 32px rgba(252, 195, 31, 0.65); }
+.events-page .btn.small { padding: 8px 16px; font-size: 0.98rem; }
+.events-page .btn.danger { border-color: var(--danger); color: #ffd6d2; background: rgba(200, 40, 35, 0.4); }
+.events-page .btn.danger:hover { background: rgba(220, 50, 45, 0.6); box-shadow: 0 0 22px rgba(255, 90, 80, 0.5); }
+
+.events-page .linklike {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--gold);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
