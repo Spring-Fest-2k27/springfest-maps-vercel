@@ -72,23 +72,42 @@ async function api(path: string, body?: Record<string, unknown>): Promise<ApiRes
   }
 }
 
-// The token also carries the profile. Used to fill anything the login response leaves out.
-// Only profile fields are copied, never anything else in the token.
-const PROFILE_KEYS = ["sfId", "name", "email", "mobile", "college", "yop", "city", "state", "gender", "dob", "is_ca"];
-function userFromToken(token: string): User {
-  try {
-    const bytes = Uint8Array.from(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
-    const payload = JSON.parse(new TextDecoder().decode(bytes));
-    return Object.fromEntries(PROFILE_KEYS.filter((k) => payload[k] !== undefined).map((k) => [k, payload[k]]));
-  } catch (e) { return {}; }
+function objectValue(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? value as Record<string, unknown> : null;
 }
 
-// Login and Google login both return { data: { token, data: {...user} } }
-function toSession(json: ApiPayload | null): Session | null {
-  const d = json?.data;
-  if (!d || typeof d !== "object" || !("token" in d) || typeof d.token !== "string") return null;
-  const user = "data" in d && d.data && typeof d.data === "object" ? d.data as User : {};
-  return { token: d.token, user: { ...userFromToken(d.token), ...user } };
+function tokenClaims(token: string): Record<string, unknown> {
+  try {
+    const part = token.split(".")[1];
+    if (!part) return {};
+    const base64 = part.replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64 + "=".repeat((4 - base64.length % 4) % 4);
+    return objectValue(JSON.parse(new TextDecoder().decode(
+      Uint8Array.from(atob(padded), (c) => c.charCodeAt(0))
+    ))) || {};
+  } catch { return {}; }
+}
+
+function normalizeUser(raw: Record<string, unknown>): User {
+  const user: User = {};
+  const fields: (keyof User)[] = ["sfId", "name", "email", "mobile", "college", "yop", "city", "state", "gender", "dob", "is_ca"];
+  for (const field of fields) {
+    const value = raw[field] ?? (field === "sfId" ? raw.sf_id : undefined);
+    if (value !== undefined && value !== null) Object.assign(user, { [field]: value });
+  }
+  return user;
+}
+
+// The login endpoints may place the user in data, user, or the JWT claims.
+function toSession(json: ApiPayload | null, email = ""): Session | null {
+  const d = objectValue(json?.data);
+  if (!d || typeof d.token !== "string" || !d.token) return null;
+  const claims = tokenClaims(d.token);
+  const nested = objectValue(d.data) || objectValue(d.user) || objectValue(d.profile) || {};
+  const user = normalizeUser({ ...claims, ...d, ...nested });
+  if (!user.email && email) user.email = email;
+  return { token: d.token, user };
 }
 
 /* ======================= TOASTS ======================= */
@@ -573,8 +592,8 @@ function SignIn({ go, notice, onSession }: { go: Go; notice: string; onSession: 
 
   useEffect(() => { setMsg(notice || ""); }, [notice]);
 
-  const finish = (r: ApiResult) => {
-    const sess = r.ok ? toSession(r.data) : null;
+  const finish = (r: ApiResult, fallbackEmail = "") => {
+    const sess = r.ok ? toSession(r.data, fallbackEmail) : null;
     if (sess) { onSession(sess); toast("Signed in successfully."); return; }
     const failure = r.ok ? "Login failed. Please try again." : r.message;
     setSrv(failure);
@@ -591,7 +610,7 @@ function SignIn({ go, notice, onSession }: { go: Go; notice: string; onSession: 
     setBusy(true);
     const r = await api("/login", { email: email.trim(), password: pw });
     setBusy(false);
-    finish(r);
+    finish(r, email.trim());
   };
 
   const google = async (credential: string) => {
@@ -1192,8 +1211,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     try {
       const raw = localStorage.getItem(SESSION_KEY);
       if (raw) {
-        const s = JSON.parse(raw);
-        if (s && s.token) setSession({ ...s, user: { ...userFromToken(s.token), ...s.user } });
+        const s = objectValue(JSON.parse(raw));
+        if (s && typeof s.token === "string" && s.token) {
+          const storedUser = objectValue(s.user) || {};
+          setSession({ token: s.token, user: normalizeUser({ ...tokenClaims(s.token), ...storedUser }) });
+        }
       }
     } catch (e) { /* ignore */ }
   }, []);
