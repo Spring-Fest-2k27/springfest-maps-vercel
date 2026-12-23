@@ -76,6 +76,27 @@ export type PaymentPayload = {
   type_of_payment: PaymentType;
 };
 
+export type RazorpayOrderData = {
+  orderId?: string;
+  amount?: number;
+  currency?: string;
+  key?: string;
+  name?: string;
+  description?: string;
+};
+
+export type RazorpaySuccessResponse = {
+  razorpay_payment_id: string;
+  razorpay_order_id?: string;
+  razorpay_signature?: string;
+};
+
+export type InitiatePaymentResult = {
+  message: string;
+  paymentUrl: string | null;
+  razorpayOrder: RazorpayOrderData | null;
+};
+
 export type FaqItem = {
   question: string;
   answer: string;
@@ -552,11 +573,85 @@ export function extractSafePaymentUrl(json: ApiEnvelope | null): string | null {
   return null;
 }
 
+export function extractRazorpayOrder(json: ApiEnvelope | null): RazorpayOrderData | null {
+  if (!json) return null;
+  const root = json as Record<string, unknown>;
+  const dataObj =
+    json.data && typeof json.data === "object"
+      ? (json.data as Record<string, unknown>)
+      : null;
+  const nestedOrder =
+    dataObj?.order && typeof dataObj.order === "object"
+      ? (dataObj.order as Record<string, unknown>)
+      : root.order && typeof root.order === "object"
+        ? (root.order as Record<string, unknown>)
+        : null;
+
+  const pickString = (...vals: unknown[]): string | undefined => {
+    for (const v of vals) {
+      if (typeof v === "string" && v.trim()) return v.trim();
+    }
+    return undefined;
+  };
+
+  const pickNumber = (...vals: unknown[]): number | undefined => {
+    for (const v of vals) {
+      if (typeof v === "number" && Number.isFinite(v) && v > 0) return v;
+      if (typeof v === "string" && /^\d+(\.\d+)?$/.test(v.trim())) {
+        const n = Number(v.trim());
+        if (Number.isFinite(n) && n > 0) return n;
+      }
+    }
+    return undefined;
+  };
+
+  const rawId = pickString(
+    dataObj?.razorpay_order_id,
+    dataObj?.order_id,
+    dataObj?.orderId,
+    nestedOrder?.id,
+    root.razorpay_order_id,
+    root.order_id,
+    root.orderId
+  );
+  const fallbackDataId =
+    typeof dataObj?.id === "string" && dataObj.id.startsWith("order_")
+      ? dataObj.id
+      : undefined;
+  const orderId = rawId || fallbackDataId;
+
+  const amount = pickNumber(
+    dataObj?.amount,
+    nestedOrder?.amount,
+    root.amount
+  );
+  const currency = pickString(
+    dataObj?.currency,
+    nestedOrder?.currency,
+    root.currency
+  );
+  const key = pickString(
+    dataObj?.key,
+    dataObj?.key_id,
+    dataObj?.keyId,
+    dataObj?.razorpay_key,
+    root.key,
+    root.key_id,
+    root.keyId,
+    root.razorpay_key
+  );
+  const name = pickString(dataObj?.name, root.name);
+  const description = pickString(dataObj?.description, root.description);
+
+  if (!orderId && amount === undefined && !key) return null;
+  return { orderId, amount, currency, key, name, description };
+}
+
 /** API 3 (Acco_and_Payment.md): POST /payment/initiate */
 export async function initiatePayment(
   token: string,
   payload: PaymentPayload
-): Promise<{ message: string; paymentUrl: string | null }> {
+): Promise<InitiatePaymentResult> {
   const { res, json } = await requestJson<Record<string, unknown>>("/payment/initiate", {
     body: {
       token,
@@ -579,7 +674,46 @@ export async function initiatePayment(
   return {
     message: getMessage(json, res.status, "Payment initiated successfully."),
     paymentUrl: extractSafePaymentUrl(json),
+    razorpayOrder: extractRazorpayOrder(json),
   };
+}
+
+/** Optional verification hook if NEXT_PUBLIC_RAZORPAY_VERIFY_URL is configured. */
+export async function verifyPayment(
+  token: string,
+  response: RazorpaySuccessResponse
+): Promise<string | null> {
+  const verifyUrl = process.env.NEXT_PUBLIC_RAZORPAY_VERIFY_URL;
+  if (!verifyUrl) return null;
+
+  const res = await fetch(verifyUrl, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      token,
+      razorpay_payment_id: response.razorpay_payment_id,
+      razorpay_order_id: response.razorpay_order_id,
+      razorpay_signature: response.razorpay_signature,
+    }),
+  });
+
+  let json: ApiEnvelope | null = null;
+  try {
+    json = (await res.json()) as ApiEnvelope;
+  } catch {
+    json = null;
+  }
+
+  const code = json?.code !== undefined ? Number(json.code) : undefined;
+  const okCode = code === undefined || code === 0 || code === 200;
+  if (!res.ok || !okCode) {
+    throw new AccoApiError(
+      getMessage(json, res.status, `Payment verification failed (${res.status}).`),
+      json?.code,
+      res.status
+    );
+  }
+  return getMessage(json, res.status, "Payment verified successfully.");
 }
 
 function normalizeFaqItem(raw: unknown): FaqItem | null {

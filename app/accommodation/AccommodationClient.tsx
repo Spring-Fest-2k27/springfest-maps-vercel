@@ -16,15 +16,16 @@ import {
   findCurrentMember,
   getContingentMembers,
   getUserHall,
-  initiatePayment,
   isContingentLeader,
   isPaidStatus,
   joinContingent,
   leaveContingent,
   readStoredSession,
 } from "./api";
+import { useRazorpayPayment } from "./useRazorpay";
 
-type DialogId = "join" | "create" | "info" | "rules" | "faq" | "map";
+type DialogId = "contingent" | "info" | "rules" | "faq" | "map";
+type ContingentView = "choose" | "join" | "create";
 
 const MAP_EMBED_SRC =
   "https://www.openstreetmap.org/export/embed.html?bbox=87.296%2C22.304%2C87.326%2C22.326&layer=mapnik";
@@ -51,14 +52,6 @@ const FALLBACK_FAQS: FaqItem[] = [
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const PHONE_RE = /^\d{10}$/;
-
-function ArrowIcon() {
-  return (
-    <span className="acc-arrow" aria-hidden="true">
-      →
-    </span>
-  );
-}
 
 function JoinIcon() {
   return (
@@ -145,8 +138,7 @@ function MapIcon() {
 }
 
 const DIALOG_TITLES: Record<DialogId, string> = {
-  join: "Join Contingent",
-  create: "Create Contingent",
+  contingent: "Contingent",
   info: "Accommodation Info",
   rules: "Accommodation Rules",
   faq: "Frequently Asked Questions",
@@ -162,67 +154,71 @@ function SignInNotice({ expired }: { expired?: boolean }) {
           : "Please sign in to join or create a contingent, check hall allotment, or make a payment."}
       </p>
       <Link className="acc-btn acc-btn-primary" href="/?login=1">
-        Sign in →
+        Sign in
       </Link>
     </div>
   );
 }
 
 function PaymentPanel({
-  token,
+  session,
   paymentType,
   onClose,
+  onPaymentSuccess,
 }: {
-  token: string;
+  session: AccoSession;
   paymentType: PaymentType;
   onClose: () => void;
+  onPaymentSuccess?: () => void | Promise<void>;
 }) {
   const [checkIn, setCheckIn] = useState("");
   const [checkOut, setCheckOut] = useState("");
   const [emergencyNumber, setEmergencyNumber] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState("");
-  const [result, setResult] = useState<{ message: string; paymentUrl: string | null } | null>(null);
+  const [validationError, setValidationError] = useState("");
+  const razorpay = useRazorpayPayment();
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setError("");
-    setResult(null);
+    setValidationError("");
+    razorpay.reset();
 
     if (!checkIn) {
-      setError("Please select a check-in date.");
+      setValidationError("Please select a check-in date.");
       return;
     }
     if (!checkOut) {
-      setError("Please select a check-out date.");
+      setValidationError("Please select a check-out date.");
       return;
     }
     if (checkOut <= checkIn) {
-      setError("Check-out date must be after the check-in date.");
+      setValidationError("Check-out date must be after the check-in date.");
       return;
     }
     const cleanPhone = emergencyNumber.replace(/\D/g, "");
     if (!PHONE_RE.test(cleanPhone)) {
-      setError("Please enter a valid 10-digit emergency phone number.");
+      setValidationError("Please enter a valid 10-digit emergency phone number.");
       return;
     }
 
-    setSubmitting(true);
-    try {
-      const res = await initiatePayment(token, {
+    await razorpay.startPayment(
+      session.token,
+      {
         check_in: checkIn,
         check_out: checkOut,
         emergency_number: cleanPhone,
         type_of_acco: "Common",
         type_of_payment: paymentType,
-      });
-      setResult(res);
-    } catch (err) {
-      setError(err instanceof AccoApiError ? err.message : "Could not initiate payment.");
-    } finally {
-      setSubmitting(false);
-    }
+      },
+      {
+        name: session.user.name,
+        email: session.user.email,
+        contact: cleanPhone,
+      },
+      onPaymentSuccess
+    );
   };
+
+  const displayError = validationError || razorpay.error;
 
   return (
     <form className="acc-panel" onSubmit={handleSubmit}>
@@ -238,7 +234,7 @@ function PaymentPanel({
       </div>
       <p className="acc-hint">
         Accommodation type: <strong>Common</strong> · Payment type:{" "}
-        <strong>{paymentType}</strong>
+        <strong>{paymentType}</strong> · Powered by Razorpay
       </p>
 
       <div className="acc-field-row">
@@ -276,25 +272,28 @@ function PaymentPanel({
         />
       </label>
 
-      {error && <p className="acc-alert acc-alert-error">{error}</p>}
-      {result && (
+      {displayError && <p className="acc-alert acc-alert-error">{displayError}</p>}
+      {(razorpay.message || razorpay.paymentUrl || razorpay.paymentId) && (
         <div className="acc-alert acc-alert-success">
-          <p>{result.message}</p>
-          {result.paymentUrl && (
+          {razorpay.message && <p>{razorpay.message}</p>}
+          {razorpay.paymentId && !razorpay.message && (
+            <p>Payment completed (ID: {razorpay.paymentId}).</p>
+          )}
+          {razorpay.paymentUrl && (
             <a
               className="acc-btn acc-btn-primary acc-inline-btn"
-              href={result.paymentUrl}
+              href={razorpay.paymentUrl}
               target="_blank"
               rel="noopener noreferrer"
             >
-              Proceed to Payment →
+              Proceed to Razorpay
             </a>
           )}
         </div>
       )}
 
-      <button type="submit" className="acc-btn acc-btn-primary" disabled={submitting}>
-        {submitting ? "Initiating…" : "Initiate Payment"}
+      <button type="submit" className="acc-btn acc-btn-primary" disabled={razorpay.loading}>
+        {razorpay.loading ? "Opening Razorpay…" : "Initiate Payment"}
       </button>
     </form>
   );
@@ -454,9 +453,10 @@ function ContingentDashboard({
 
       {paymentMode && (
         <PaymentPanel
-          token={session.token}
+          session={session}
           paymentType={paymentMode}
           onClose={() => setPaymentMode(null)}
+          onPaymentSuccess={() => onRefresh()}
         />
       )}
 
@@ -594,6 +594,7 @@ export default function AccommodationClient() {
   const [activeDialog, setActiveDialog] = useState<DialogId | null>(null);
   const [session, setSession] = useState<AccoSession | null>(null);
 
+  const [contingentView, setContingentView] = useState<ContingentView>("choose");
   const [membersState, setMembersState] = useState<
     MembersResult | { status: "idle" } | { status: "loading" }
   >({ status: "idle" });
@@ -621,8 +622,7 @@ export default function AccommodationClient() {
   const [mapLoaded, setMapLoaded] = useState(false);
 
   const dialogRefs = useRef<Record<DialogId, HTMLDialogElement | null>>({
-    join: null,
-    create: null,
+    contingent: null,
     info: null,
     rules: null,
     faq: null,
@@ -665,6 +665,7 @@ export default function AccommodationClient() {
 
       const currentSession = readStoredSession();
       setSession(currentSession);
+      setContingentView("choose");
       setJoinError("");
       setCreateError("");
       setContingentNotice("");
@@ -682,7 +683,7 @@ export default function AccommodationClient() {
 
       el.showModal();
 
-      if ((id === "join" || id === "create") && currentSession && !currentSession.expired) {
+      if (id === "contingent" && currentSession && !currentSession.expired) {
         void refreshMembers(currentSession.token);
       }
 
@@ -784,7 +785,7 @@ export default function AccommodationClient() {
     }
   };
 
-  const renderContingentDialogBody = (mode: "join" | "create") => {
+  const renderContingentDialogBody = () => {
     if (!session || session.expired) {
       return <SignInNotice expired={Boolean(session?.expired)} />;
     }
@@ -829,8 +830,58 @@ export default function AccommodationClient() {
         )}
         <p className="acc-status">{membersState.message}</p>
 
-        {mode === "join" ? (
+        {contingentView === "choose" && (
+          <div className="acc-choice-grid">
+            <button
+              type="button"
+              className="acc-choice-card"
+              onClick={() => {
+                setJoinError("");
+                setContingentView("join");
+              }}
+            >
+              <span className="acc-choice-icon">
+                <JoinIcon />
+              </span>
+              <span className="acc-choice-title">
+                Join
+                <br />
+                Contingent
+              </span>
+            </button>
+
+            <button
+              type="button"
+              className="acc-choice-card"
+              onClick={() => {
+                setCreateError("");
+                setContingentView("create");
+              }}
+            >
+              <span className="acc-choice-icon">
+                <CreateIcon />
+              </span>
+              <span className="acc-choice-title">
+                Create
+                <br />
+                Contingent
+              </span>
+            </button>
+          </div>
+        )}
+
+        {contingentView === "join" && (
           <form className="acc-panel" onSubmit={handleJoinSubmit}>
+            <div className="acc-panel-header">
+              <h3>Join Contingent</h3>
+              <button
+                type="button"
+                className="acc-link-btn"
+                onClick={() => setContingentView("choose")}
+              >
+                Back
+              </button>
+            </div>
             <label className="acc-field">
               <span>Contingent ID</span>
               <input
@@ -860,8 +911,20 @@ export default function AccommodationClient() {
               {joinSubmitting ? "Joining…" : "Join Contingent"}
             </button>
           </form>
-        ) : (
+        )}
+
+        {contingentView === "create" && (
           <form className="acc-panel" onSubmit={handleCreateSubmit}>
+            <div className="acc-panel-header">
+              <h3>Create Contingent</h3>
+              <button
+                type="button"
+                className="acc-link-btn"
+                onClick={() => setContingentView("choose")}
+              >
+                Back
+              </button>
+            </div>
             <label className="acc-field">
               <span>Contingent Name</span>
               <input
@@ -898,7 +961,7 @@ export default function AccommodationClient() {
             </button>
           ) : (
             <PaymentPanel
-              token={session.token}
+              session={session}
               paymentType="Individual"
               onClose={() => setSoloPayOpen(false)}
             />
@@ -945,9 +1008,10 @@ export default function AccommodationClient() {
             )}
             {infoPayOpen && (
               <PaymentPanel
-                token={session.token}
+                session={session}
                 paymentType="Individual"
                 onClose={() => setInfoPayOpen(false)}
+                onPaymentSuccess={() => refreshHall(session.token)}
               />
             )}
           </article>
@@ -1025,36 +1089,13 @@ export default function AccommodationClient() {
               className="acc-action"
               type="button"
               aria-haspopup="dialog"
-              aria-controls="acc-join"
-              onClick={(e) => openDialog("join", e.currentTarget)}
+              aria-controls="acc-contingent"
+              onClick={(e) => openDialog("contingent", e.currentTarget)}
             >
               <span className="acc-action-icon">
                 <JoinIcon />
               </span>
-              <span className="acc-action-title">
-                Join
-                <br />
-                Contingent
-              </span>
-              <ArrowIcon />
-            </button>
-
-            <button
-              className="acc-action"
-              type="button"
-              aria-haspopup="dialog"
-              aria-controls="acc-create"
-              onClick={(e) => openDialog("create", e.currentTarget)}
-            >
-              <span className="acc-action-icon">
-                <CreateIcon />
-              </span>
-              <span className="acc-action-title">
-                Create
-                <br />
-                Contingent
-              </span>
-              <ArrowIcon />
+              <span className="acc-action-title">Contingent</span>
             </button>
           </section>
 
@@ -1071,7 +1112,6 @@ export default function AccommodationClient() {
                   <InfoIcon />
                 </span>
                 <span className="acc-board-label">Info</span>
-                <ArrowIcon />
               </span>
             </button>
 
@@ -1087,7 +1127,6 @@ export default function AccommodationClient() {
                   <RulesIcon />
                 </span>
                 <span className="acc-board-label">Rules</span>
-                <ArrowIcon />
               </span>
             </button>
 
@@ -1103,7 +1142,6 @@ export default function AccommodationClient() {
                   <FaqIcon />
                 </span>
                 <span className="acc-board-label">FAQ</span>
-                <ArrowIcon />
               </span>
             </button>
 
@@ -1119,15 +1157,13 @@ export default function AccommodationClient() {
                   <MapIcon />
                 </span>
                 <span className="acc-board-label">Map</span>
-                <ArrowIcon />
               </span>
             </button>
           </nav>
         </div>
       </div>
 
-      {renderDialog("join", renderContingentDialogBody("join"))}
-      {renderDialog("create", renderContingentDialogBody("create"))}
+      {renderDialog("contingent", renderContingentDialogBody())}
       {renderDialog("info", renderInfoBody())}
       {renderDialog(
         "rules",

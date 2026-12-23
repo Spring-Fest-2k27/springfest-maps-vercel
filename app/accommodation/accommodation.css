@@ -83,13 +83,13 @@
 .sf-accommodation .acc-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(205px, 19vw, 255px);
-  gap: clamp(18px, 2.4vw, 38px);
+  gap: clamp(20px, 2.6vw, 42px);
   align-items: stretch;
-  width: min(100%, 980px);
+  width: min(100%, 760px);
 }
 .sf-accommodation .acc-actions {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: clamp(16px, 2vw, 30px);
 }
 .sf-accommodation button { font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -98,12 +98,12 @@
   isolation: isolate;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
   justify-content: center;
   min-height: clamp(228px, 31vh, 300px);
-  padding: clamp(23px, 2.4vw, 40px);
+  padding: clamp(28px, 2.8vw, 44px);
   overflow: hidden;
-  text-align: left;
+  text-align: center;
   color: var(--acc-cream);
   background: linear-gradient(125deg, rgba(64,13,31,.96), rgba(81,16,36,.83) 52%, rgba(28,8,16,.90)), url("/accommodation/background.webp") 44% center / auto 130%;
   border: 1px solid rgba(246,112,110,.83);
@@ -115,9 +115,6 @@
 .sf-accommodation .acc-action-icon { display:block; width: clamp(44px, 4.9vw, 70px); height: clamp(44px, 4.9vw, 70px); color: #e88ad9; filter: drop-shadow(0 2px 8px rgba(0,0,0,.3)); }
 .sf-accommodation .acc-action-icon svg, .sf-accommodation .acc-board-icon svg { width:100%; height:100%; display:block; }
 .sf-accommodation .acc-action-title { display:block; margin: 18px 0 0; font-size:clamp(24px, 2.4vw, 39px); font-weight:700; line-height:1.08; letter-spacing:-.025em; }
-.sf-accommodation .acc-arrow { flex:none; width:35px; height:35px; display:grid; place-items:center; border:1px solid currentColor; border-radius:50%; font:400 23px/1 Arial,sans-serif; transition:transform .2s ease; }
-.sf-accommodation .acc-action .acc-arrow { position:absolute; right:17px; bottom:17px; color:#ffd0cc; }
-.sf-accommodation .acc-action:hover .acc-arrow, .sf-accommodation .acc-board:hover .acc-arrow { transform:translateX(3px); }
 .sf-accommodation .acc-board-list {
   display: flex;
   flex-direction: column;
@@ -173,8 +170,8 @@
   inset: 12% 14%;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: clamp(4px,.55vw,10px);
+  justify-content: center;
+  gap: clamp(6px,.8vw,14px);
 }
 .sf-accommodation .acc-board-icon { position:relative; flex:none; width:clamp(16px,1.8vw,28px); aspect-ratio:1; }
 .sf-accommodation .acc-board-label {
@@ -183,13 +180,6 @@
   font-weight: 700;
   color: #421a10;
   text-shadow: 0 1px 0 rgba(255,211,154,.35);
-}
-.sf-accommodation .acc-board .acc-arrow {
-  position: relative;
-  width: clamp(18px,2.05vw,30px);
-  height: clamp(18px,2.05vw,30px);
-  font-size: clamp(14px,1.5vw,21px);
-  border-color: #572313;
 }
 .sf-accommodation .acc-board:hover {
   transform: translateY(-3px) scale(1.02);
@@ -235,6 +225,31 @@
 /* Contingent, payment, and hall status UI inside dialogs */
 .sf-accommodation .acc-form-stack,
 .sf-accommodation .acc-dashboard { display:flex; flex-direction:column; gap:16px; }
+.sf-accommodation .acc-choice-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.sf-accommodation .acc-choice-card {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:12px;
+  min-height:160px;
+  padding:22px 16px;
+  text-align:center;
+  color:var(--acc-cream);
+  background:linear-gradient(135deg, rgba(84,18,40,.92), rgba(32,10,19,.92));
+  border:1px solid rgba(246,112,110,.72);
+  border-radius:14px;
+  box-shadow:0 8px 24px rgba(0,0,0,.28), inset 0 0 20px rgba(227,67,74,.08);
+  transition:transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+.sf-accommodation .acc-choice-card:hover {
+  transform:translateY(-3px);
+  border-color:#ffc68a;
+  box-shadow:0 10px 30px rgba(0,0,0,.45), 0 0 14px rgba(235,83,67,.25);
+}
+.sf-accommodation .acc-choice-icon { display:block; width:46px; height:46px; color:#e88ad9; }
+.sf-accommodation .acc-choice-icon svg { width:100%; height:100%; display:block; }
+.sf-accommodation .acc-choice-title { font:700 22px/1.12 Georgia,serif; color:#fff2dc; }
 .sf-accommodation .acc-auth-box { display:flex; flex-direction:column; align-items:flex-start; gap:14px; }
 .sf-accommodation .acc-panel {
   display:flex;
@@ -416,9 +431,9 @@
   .sf-accommodation h1 { font-size:clamp(33px,8.5vw,54px); letter-spacing:-.045em; }
   .sf-accommodation .acc-layout { grid-template-columns: 1fr; gap: 34px; width: 100%; }
   .sf-accommodation .acc-actions { width:100%; gap:12px; }
-  .sf-accommodation .acc-action { min-height:190px; padding:18px 13px 45px; border-radius:13px; }
+  .sf-accommodation .acc-action { min-height:190px; padding:22px 16px; border-radius:13px; }
+  .sf-accommodation .acc-choice-grid { grid-template-columns:1fr; }
   .sf-accommodation .acc-action-title { font-size:clamp(19px,4.9vw,30px); margin:12px 0 0; }
-  .sf-accommodation .acc-action .acc-arrow { width:29px; height:29px; right:12px; bottom:11px; font-size:19px; }
   .sf-accommodation .acc-board-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px 10px; margin-top:0; }
   .sf-accommodation .acc-board-label { font-size:clamp(15px,4vw,19px); }
   .sf-accommodation .acc-map iframe { height:240px; }
