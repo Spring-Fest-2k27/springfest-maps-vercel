@@ -6,8 +6,22 @@
 .acc-main-card { width: 100%; min-height: 104px; }
 .acc-main-card .lq-icon svg { width: 46px; height: 46px; }
 .acc-main-card .lq-text b { font-size: clamp(23px, 2vw, 32px); }
-.acc-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+.acc-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
 .acc-cards .lq-card { flex-direction: column; justify-content: center; gap: 6px; min-height: 100px; padding: 8px 8px 20px; text-align: center; }
+.acc-rules { margin-top: 16px; padding: 14px 20px 16px; border: 1px solid rgba(255, 179, 128, 0.5); border-radius: 10px; background: rgba(31, 20, 48, 0.94); color: #fbeee0; font-size: 17px; line-height: 1.45; }
+.sf-accommodation .acc-rules h2 { margin: 0 0 6px; font: 700 21px/1.2 "Cinzel", Georgia, serif; color: #ffe3ad; }
+.acc-rules ul { margin: 0; padding-left: 20px; }
+.acc-rules li::marker { color: #ff8a6b; }
+.acc-rules p { margin: 6px 0 0; font-size: 16px; color: #cdb8c4; }
+/* wide screens: kept short, so the couple with incense stays in view below it */
+@media (min-width: 1000px) and (min-aspect-ratio: 3/4) {
+  .acc-main-card { min-height: max(98px, 6.2vw); }
+  .acc-cards { margin-top: 10px; }
+  .acc-cards .lq-card { flex-direction: row; min-height: 68px; gap: 10px; padding: 6px 8px 18px; }
+  .acc-rules { display: grid; grid-template-columns: auto 1fr; column-gap: 26px; margin-top: 10px; padding: 8px 20px 9px; line-height: 1.32; }
+  .sf-accommodation .acc-rules h2 { grid-row: 1 / 3; align-self: center; margin: 0; }
+  .acc-rules p { margin-top: 2px; }
+}
 /* Upright painting (same query as the scene): title over the waterfall, cards on the rocks under the bridge. */
 @media (max-width: 600px), (max-aspect-ratio: 3/4) {
   .sf-accommodation .lv-stage { top: -6vh; mask-image: linear-gradient(#000 88%, transparent); }

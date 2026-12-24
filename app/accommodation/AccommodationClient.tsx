@@ -33,7 +33,7 @@ import type { PendingPayment } from "./pendingPayment";
 import { usePaymentForm } from "./usePaymentForm";
 import { usePendingPayment } from "./usePendingPayment";
 
-type DialogId = "contingent" | "info" | "rules" | "faq" | "map";
+type DialogId = "contingent" | "info" | "faq" | "map";
 type ContingentView = "choose" | "join" | "create";
 
 const MAP_EMBED_SRC =
@@ -100,27 +100,6 @@ function InfoIcon() {
   );
 }
 
-function RulesIcon() {
-  return (
-    <svg viewBox="0 0 32 32" aria-hidden="true">
-      <rect x="4" y="2" width="24" height="28" rx="3" fill="currentColor" />
-      <path
-        d="M14 9h9M14 16h9M14 23h9"
-        stroke="#ffca82"
-        strokeWidth="2.3"
-        strokeLinecap="round"
-      />
-      <path
-        d="m8 9 1 1 2-3m-3 9 1 1 2-3m-3 9 1 1 2-3"
-        fill="none"
-        stroke="#ffca82"
-        strokeLinecap="round"
-        strokeWidth="1.8"
-      />
-    </svg>
-  );
-}
-
 function FaqIcon() {
   return (
     <svg viewBox="0 0 32 32" aria-hidden="true">
@@ -151,7 +130,6 @@ function MapIcon() {
 
 const INFO_CARDS: Array<{ id: DialogId; label: string; Icon: () => React.JSX.Element }> = [
   { id: "info", label: "Info", Icon: InfoIcon },
-  { id: "rules", label: "Rules", Icon: RulesIcon },
   { id: "faq", label: "FAQ", Icon: FaqIcon },
   { id: "map", label: "Map", Icon: MapIcon },
 ];
@@ -159,7 +137,6 @@ const INFO_CARDS: Array<{ id: DialogId; label: string; Icon: () => React.JSX.Ele
 const DIALOG_TITLES: Record<DialogId, string> = {
   contingent: "Contingent",
   info: "Accommodation info",
-  rules: "Accommodation rules",
   faq: "Frequently asked questions",
   map: "Campus map",
 };
@@ -1179,26 +1156,19 @@ export default function AccommodationClient() {
             />
           ))}
         </nav>
+        <section className="acc-rules" aria-labelledby="acc-rules-title">
+          <h2 id="acc-rules-title">Rules</h2>
+          <ul>
+            <li>Respect the campus and other guests.</li>
+            <li>Keep shared spaces clean.</li>
+            <li>Follow instructions from the accommodation team.</li>
+          </ul>
+          <p>The official accommodation rulebook is awaiting publication.</p>
+        </section>
       </div>
 
       {renderDialog("contingent", renderContingentDialogBody())}
       {renderDialog("info", renderInfoBody())}
-      {renderDialog(
-        "rules",
-        <>
-          <p>
-            We care about our campus as much as we care about making Spring Fest memorable
-            for everyone.
-          </p>
-          <p>
-            Respect the campus and other guests, keep shared spaces clean, and follow
-            instructions from the accommodation team.
-          </p>
-          <p className="acc-hint">
-            The official accommodation rulebook is awaiting publication.
-          </p>
-        </>
-      )}
       {renderDialog(
         "faq",
         <>
