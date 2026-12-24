@@ -226,7 +226,7 @@ export function useRazorpayPayment(): UseRazorpayResult {
                     verifyMsg ||
                       `Payment received (ID: ${response.razorpay_payment_id}). Waiting for confirmation.`
                   );
-                  toast("Payment received. Confirming it now.", "info");
+                  toast("Payment received. Confirming it now.");
                 } catch (err) {
                   setError(
                     err instanceof Error

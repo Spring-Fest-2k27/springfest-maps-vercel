@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { HomeShellProvider, type View } from "./home-shell-context";
-import { flushPendingToast, type ToastType } from "./toast";
+import Toaster from "./Toaster";
 
 const links: [string, string, boolean?][] = [
   ["/", "Home"],
@@ -18,39 +18,6 @@ const links: [string, string, boolean?][] = [
   ["https://sponsors.springfest.in/", "Sponsors", true],
   ["https://teams.springfest.in/", "Our Team", true],
 ];
-
-/* ======================= TOASTS ======================= */
-function Toaster() {
-  const [items, setItems] = useState<{ id: number; message: string; type: ToastType }[]>([]);
-  const box = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    let lastId = 0;
-    const timers: number[] = [];
-    const onToast = (e: Event) => {
-      const { message, type = "success" } = (e as CustomEvent<{ message?: string; type?: ToastType }>).detail || {};
-      if (!message) return;
-      const id = ++lastId;
-      setItems((list) => [...list.filter((t) => t.message !== message), { id, message, type }].slice(-3));
-      // Re-opening the popover puts it above any <dialog> or Razorpay overlay opened since the last toast.
-      const el = box.current;
-      if (el?.showPopover) {
-        if (el.matches(":popover-open")) el.hidePopover();
-        el.showPopover();
-      }
-      timers.push(window.setTimeout(() => setItems((list) => list.filter((t) => t.id !== id)), type === "error" ? 6000 : 4000));
-    };
-    window.addEventListener("sf-toast", onToast);
-    flushPendingToast();
-    return () => { window.removeEventListener("sf-toast", onToast); timers.forEach((t) => clearTimeout(t)); };
-  }, []);
-
-  return (
-    <div ref={box} popover="manual" className="sf-toasts" aria-live="polite">
-      {items.map((t) => <div key={t.id} className={"sf-toast " + t.type}>{t.message}</div>)}
-    </div>
-  );
-}
 
 /* ======================= TOP BAR ======================= */
 function Topbar({ pathname, onHome }: { pathname: string; onHome: () => void }) {
@@ -153,7 +120,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         <HomeShellProvider value={shellValue}>
-          <div className={"sf-shell sf-" + mode + (pathname === "/maps" ? " sf-maps-route" : pathname === "/events" ? " sf-events-route" : pathname === "/dashboard" ? " sf-dashboard-route" : pathname === "/schedule" ? " sf-schedule-route" : pathname === "/aftermovie" ? " sf-aftermovie-route" : pathname === "/faq" ? " sf-faq-route" : pathname === "/accommodation" ? " sf-accommodation-route" : pathname === "/artist" ? " sf-artist-route" : "")}>
+          <div className={"sf-shell sf-" + mode + (pathname === "/maps" ? " sf-maps-route" : pathname === "/events" ? " sf-events-route" : pathname === "/dashboard" ? " sf-dashboard-route" : pathname === "/schedule" ? " sf-schedule-route" : pathname === "/aftermovie" ? " sf-aftermovie-route" : pathname === "/faq" ? " sf-faq-route" : pathname === "/accommodation" ? " sf-accommodation-route" : pathname === "/artist" ? " sf-artist-route" : pathname === "/merch" ? " sf-merch-route" : "")}>
             {mode !== "auth" && <Topbar pathname={pathname} onHome={() => go("home")} />}
             <main className={isHome ? "sf-home-content" : "sf-content"}>{children}</main>
             <Toaster />
@@ -385,9 +352,10 @@ canvas.bg-image { opacity:0; }
 .sf-pay-options.two { grid-template-columns:1fr 1fr; }
 .sf-pay-opt { display:grid; gap:6px; padding:14px 16px; text-align:left; cursor:pointer; color:var(--gold);
   background:var(--field); border:1px solid var(--line); border-radius:12px; font-family:inherit; transition:.2s; }
-.sf-pay-opt:hover { border-color:var(--red-hot); }
-.sf-pay-opt.on { border-color:var(--gold-bright); background:linear-gradient(160deg, rgba(181,27,28,.35), rgba(40,4,6,.95));
-  box-shadow:0 0 0 2px rgba(243,199,126,.16); }
+.sf-pay-opt:hover { border-color:#4fbf80; }
+.sf-pay-opt.on { border-color:#4fbf80; background:#10301f; }
+.sf-pay-card .btn.pay { background:#17784a; border-color:#4fbf80; color:#fff; }
+.sf-pay-card .btn.pay:hover { background:#1c8755; box-shadow:0 6px 18px rgba(0,0,0,.4); }
 .sf-pay-opt-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
 .sf-pay-opt b { font-weight:500; font-size:15px; letter-spacing:1.1px; text-transform:uppercase; color:var(--gold-bright); }
 .sf-pay-opt small { font-size:12.5px; letter-spacing:.3px; opacity:.82; color:var(--gold); }
@@ -529,13 +497,4 @@ canvas.bg-image { opacity:0; }
 @media (prefers-reduced-motion:reduce) { .sf-auth .acard, .sf-moonglow { animation:none; } }
 a, button { touch-action:manipulation; }
 
-/* ---------- TOASTS ---------- */
-.sf-toasts { position:fixed; inset:calc(90px + env(safe-area-inset-top)) auto auto 50%; transform:translateX(-50%); z-index:1000; width:min(92vw,380px); display:grid; gap:8px; pointer-events:none;
-  margin:0; padding:0; border:0; background:none; overflow:visible; font-family:"Oswald","Arial Narrow",sans-serif; }
-.sf-toast { padding:12px 16px; text-align:center; font-size:15px; letter-spacing:.4px; border:1px solid; border-radius:10px; background:#140000; box-shadow:0 8px 24px rgba(0,0,0,.55); animation:sf-toast-in .25s ease-out; }
-.sf-toast.success { color:#9be7a6; }
-.sf-toast.error { color:#ff8a80; }
-.sf-toast.info { color:#f3c77e; }
-@keyframes sf-toast-in { from { opacity:0; transform:translateY(-8px); } }
-@media (prefers-reduced-motion:reduce) { .sf-toast { animation:none; } }
 `;

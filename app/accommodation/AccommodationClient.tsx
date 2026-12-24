@@ -4,6 +4,7 @@ import Link from "next/link";
 import { toast } from "../toast";
 import LiquidCard from "../components/scene/LiquidCard";
 import LivingScene from "../components/scene/LivingScene";
+import { SfIdBarcode } from "../SfIdBarcode";
 import { CHECK_IN_DATES, checkOutDates } from "./stayDates";
 import { DRAGON_WHEEL, DRAGON_WHEEL_TALL } from "./scene";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -36,6 +37,14 @@ type DialogId = "contingent" | "info" | "faq" | "rules" | "map";
 type ContingentView = "choose" | "join" | "create";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+function CrownIcon() {
+  return (
+    <svg className="acc-crown" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M3 7.5l4.6 4L12 4.5l4.4 7 4.6-4L19.2 17H4.8zM4.8 18.6h14.4V21H4.8z" />
+    </svg>
+  );
+}
 
 function JoinIcon() {
   return (
@@ -248,7 +257,7 @@ function PaymentPanel({
           )}
           {form.paymentUrl && (
             <a
-              className="acc-btn acc-btn-primary acc-inline-btn"
+              className="acc-btn acc-btn-pay acc-inline-btn"
               href={form.paymentUrl}
               target="_blank"
               rel="noopener noreferrer"
@@ -259,7 +268,7 @@ function PaymentPanel({
         </div>
       )}
 
-      <button type="submit" className="acc-btn acc-btn-primary" disabled={form.loading}>
+      <button type="submit" className="acc-btn acc-btn-pay" disabled={form.loading}>
         {form.loading ? "Opening Razorpay…" : "Continue to payment"}
       </button>
     </form>
@@ -296,6 +305,8 @@ function ContingentDashboard({
   const [adding, setAdding] = useState(false);
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  // the backend deletes a contingent when its leader leaves, and only once everyone else is out
+  const hasOthers = contingent.updatedMembersInfo.some((m) => m.id !== contingent.leaderId);
 
   const handleCopyCode = async () => {
     if (!contingent.code) return;
@@ -316,11 +327,11 @@ function ContingentDashboard({
     try {
       const res = await leaveContingent(session.token);
       setConfirmLeave(false);
-      if (res.code === 0) toast("You left the contingent.");
+      if (res.code === 0) toast(isLeader ? "Contingent deleted." : "You left the contingent.");
       else toast(res.message, "info");
       await onRefresh();
     } catch (err) {
-      const message = err instanceof AccoApiError ? err.message : "Could not leave contingent.";
+      const message = err instanceof AccoApiError ? err.message : `Could not ${isLeader ? "delete" : "leave"} contingent.`;
       toast(message, "error");
     } finally {
       setLeaving(false);
@@ -454,10 +465,14 @@ function ContingentDashboard({
         <div>
           <h3 className="acc-contingent-name">{contingent.contingent_name}</h3>
           <p className="acc-meta">
-            {isLeader ? "You lead this contingent" : "You are a member"} · ID {contingent.id}
+            {isLeader ? "You lead this contingent" : "You are a member"}
           </p>
         </div>
-        <PaidState paid={contingent.contingent_payment_status} />
+      </div>
+
+      <div className="acc-id">
+        <span className="acc-code-label">Contingent ID</span>
+        <SfIdBarcode sfId={String(contingent.id)} />
       </div>
 
       {contingent.code && (
@@ -478,7 +493,7 @@ function ContingentDashboard({
         {isLeader && (
           <button
             type="button"
-            className="acc-btn acc-btn-primary"
+            className={"acc-btn acc-btn-pay" + (contingent.contingent_payment_status ? " is-done" : "")}
             disabled={contingent.contingent_payment_status || Boolean(pendingNotice)}
             onClick={() => setPaymentMode("Contingent")}
           >
@@ -487,7 +502,7 @@ function ContingentDashboard({
         )}
         <button
           type="button"
-          className={`acc-btn ${isLeader ? "acc-btn-secondary" : "acc-btn-primary"}`}
+          className={`acc-btn acc-btn-pay ${isLeader ? "is-second" : ""} ${individualPaid ? "is-done" : ""}`}
           disabled={individualPaid || Boolean(pendingNotice)}
           onClick={() => setPaymentMode("Individual")}
         >
@@ -522,6 +537,7 @@ function ContingentDashboard({
                 <li className="acc-member-item" key={`${member.id}-${member.sfId}`}>
                   <div className="acc-member-info">
                     <strong>
+                      {isRowLeader && <CrownIcon />}
                       {member.name}
                       {isYou ? " (You)" : ""}
                       {isRowLeader ? " · Leader" : ""}
@@ -541,23 +557,32 @@ function ContingentDashboard({
 
       <div className="acc-leave-bar">
         {!confirmLeave ? (
-          <button
-            type="button"
-            className="acc-text-btn is-danger"
-            onClick={() => setConfirmLeave(true)}
-          >
-            Leave contingent
-          </button>
+          <>
+            <button
+              type="button"
+              className="acc-text-btn is-danger"
+              disabled={isLeader && hasOthers}
+              onClick={() => setConfirmLeave(true)}
+            >
+              {isLeader ? "Delete contingent" : "Leave contingent"}
+            </button>
+            {isLeader && hasOthers && (
+              <p className="acc-hint">You can delete the contingent after all other members have left it.</p>
+            )}
+          </>
         ) : (
           <div className="acc-confirm-row">
-            <span>Leave {contingent.contingent_name}?</span>
+            <span>
+              {isLeader ? "Delete" : "Leave"} {contingent.contingent_name}?
+              {isLeader && (contingent.contingent_payment_status ? " It is already paid for, and this can’t be undone." : " This can’t be undone.")}
+            </span>
             <button
               type="button"
               className="acc-btn acc-btn-danger"
               disabled={leaving}
               onClick={handleLeave}
             >
-              {leaving ? "Leaving…" : "Yes, leave"}
+              {isLeader ? (leaving ? "Deleting…" : "Yes, delete") : leaving ? "Leaving…" : "Yes, leave"}
             </button>
             <button
               type="button"
@@ -928,7 +953,7 @@ export default function AccommodationClient() {
             </p>
             <button
               type="button"
-              className="acc-btn acc-btn-secondary"
+              className={"acc-btn acc-btn-pay" + (soloPaid ? " is-done" : "")}
               disabled={soloPaid || Boolean(pending) || paid.status === "loading"}
               onClick={() => setSoloPayOpen(true)}
             >
@@ -985,7 +1010,7 @@ export default function AccommodationClient() {
             {!pending && (paid.status === "unpaid" || paid.status === "error") && (
               <button
                 type="button"
-                className="acc-btn acc-btn-primary"
+                className="acc-btn acc-btn-pay"
                 onClick={() => setInfoPayOpen(true)}
               >
                 Pay individually

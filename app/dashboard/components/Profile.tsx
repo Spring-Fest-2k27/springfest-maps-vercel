@@ -3,11 +3,12 @@ import { SfIdBarcode } from "../../SfIdBarcode";
 import { toast } from "../../toast";
 import { type DashSession, userApi } from "../session";
 import { Field } from "./Panel";
+import { Sheet } from "./Sheet";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const GENDERS: Record<string, string> = { M: "Male", F: "Female", O: "Other", N: "Prefer not to say" };
 
-function ChangePassword({ session }: { session: DashSession }) {
+function ChangePassword({ session, onDone }: { session: DashSession; onDone: () => void }) {
   const knownEmail = session.user.email && EMAIL_RE.test(session.user.email) ? session.user.email : "";
   const blank = { email: knownEmail, old: "", pw: "", confirm: "" };
   const [f, setF] = useState(blank);
@@ -32,7 +33,7 @@ function ChangePassword({ session }: { session: DashSession }) {
     const r = await userApi(session.token, "/changePassword", { email: f.email.trim(), oldPassword: f.old, newPassword: f.pw, password: f.pw });
     setBusy(false);
     toast(r.ok ? "Password updated." : r.message, r.ok ? "success" : "error");
-    if (r.ok) setF(blank);
+    if (r.ok) onDone();
   };
 
   return (
@@ -48,6 +49,7 @@ function ChangePassword({ session }: { session: DashSession }) {
 
 export default function Profile({ session }: { session: DashSession }) {
   const { user } = session;
+  const [changing, setChanging] = useState(false);
   const rows: [string, unknown][] = [
     ["Name", user.name], ["SF ID", user.sfId], ["Email", user.email], ["Mobile", user.mobile],
     ["College", user.college], ["Year of passing", user.yop],
@@ -64,8 +66,12 @@ export default function Profile({ session }: { session: DashSession }) {
           <div key={k}><dt>{k}</dt><dd>{String(v)}</dd></div>
         ))}
       </dl>
-      <h3>Change password</h3>
-      <ChangePassword session={session} />
+      <button type="button" className="btn dsh-change" aria-haspopup="dialog" onClick={() => setChanging(true)}>Change password</button>
+      {changing && (
+        <Sheet title="Change password" onClose={() => setChanging(false)}>
+          <ChangePassword session={session} onDone={() => setChanging(false)} />
+        </Sheet>
+      )}
     </>
   );
 }

@@ -11,7 +11,7 @@ export const INFO: Section[] = [
     heading: "About us",
     body: [
       "Spring Fest, since its inception in 1960, has stood as a shining example of cultural excellence, growing in scale, participation and grandeur. Renowned for its performances, diverse events and vibrant atmosphere, the fest attracts massive crowds. Hospitality is a cornerstone of that, and part of making every guest feel welcome.",
-      "Our team works hard to provide secure and comfortable accommodation and make you feel at home even away from home. Guests are provided with accommodation from the date of their arrival to 24 January, along with free access to all the events of Spring Fest.",
+      "Our team works hard to provide secure and comfortable accommodation and make you feel at home even away from home. Guests are provided with accommodation from the date of their arrival to 25 January, along with free access to all the events of Spring Fest.",
     ],
   },
   {
@@ -25,7 +25,7 @@ export const INFO: Section[] = [
   {
     heading: "Registration charges",
     body: [
-      "₹2,449 per head. This includes 3 pronite passes, complimentary accommodation and the SF Kit, from 8:00 am on 21 January 2027 to 24 January 2027.",
+      "₹2,449 per head. This includes 3 pronite passes, complimentary accommodation and the SF Kit, from 8:00 am on 21 January 2027 to 25 January 2027.",
     ],
   },
   {
@@ -55,7 +55,7 @@ export const INFO: Section[] = [
 export const FAQS: { question: string; answer: string }[] = [
   {
     question: "What are the dates of Spring Fest 2027?",
-    answer: "The 68th edition of Spring Fest runs from 21 to 24 January 2027. Stays can be booked within those dates.",
+    answer: "The 68th edition of Spring Fest runs from 21 to 24 January 2027. Stays can be booked from 21 to 25 January.",
   },
   {
     question: "When is registration open during the fest?",
@@ -107,7 +107,7 @@ export const FAQS: { question: string; answer: string }[] = [
 export const KEY_RULES = [
   "Carry your college ID card at all times.",
   "No smoking, alcohol or drugs in the hostels.",
-  "Vacate your room by 2 pm on 24 January.",
+  "Vacate your room by the end of 25 January.",
 ];
 
 export const RULES = [
@@ -120,7 +120,7 @@ export const RULES = [
   "You may be required to share mattresses, as per the allotment guidelines.",
   "Blankets are available from the accommodation tent for a security deposit of ₹100 each, refunded when the blanket is returned in good condition.",
   "Return blankets at the accommodation tent before you leave the campus, or the deposit is not refunded. To get the deposit back, show your accommodation slip at the finance tent along with the blankets.",
-  "Do not exchange blankets, and do not take blankets or mattresses outside the hall. A misplaced mattress is fined at ₹500.",
+  "Do not exchange blankets, and do not take blankets or mattresses outside the hall. A lost mattress is fined at ₹1,000.",
   "Anyone found littering within the hall premises will be penalised by the hall authorities.",
   "Smoking, alcohol and any form of substance abuse are strictly prohibited inside the hostels. The Organizing Committee may fine or deport any participant or team that breaks this rule, with no refund.",
   "Security officials may check your belongings, in your presence, if alcohol, drugs or other prohibited substances are suspected. Please cooperate with them.",
@@ -128,7 +128,7 @@ export const RULES = [
   "If a complaint is made about a participant’s behaviour towards hostel boarders or other participants, the Organizing Committee’s decision is final and binding.",
   "Look after the hostel property. For any damage, participants will be fined or deported depending on its extent, as decided by the Organizing Committee.",
   "Carry your institute ID card, medical book and library card with you at all times.",
-  "All rooms must be vacated by 2 pm on 24 January 2027.",
+  "All rooms must be vacated by the end of the day on 25 January 2027.",
 ];
 
 export const MAP_SRC = "https://www.google.com/maps?q=Indian+Institute+of+Technology+Kharagpur&output=embed";

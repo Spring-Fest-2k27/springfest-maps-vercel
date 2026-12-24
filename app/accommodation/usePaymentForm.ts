@@ -49,7 +49,7 @@ export function usePaymentForm({
         return;
       }
       if (!CHECK_IN_DATES.some((d) => d.value === checkIn) || !checkOutDates(checkIn).some((d) => d.value === checkOut)) {
-        setValidationError("Stays are from 21 to 24 January, with check-out after check-in.");
+        setValidationError("Check-in is from 21 to 23 January and check-out is by 25 January, after check-in.");
         return;
       }
       const cleanPhone = emergencyNumber.replace(/\D/g, "");

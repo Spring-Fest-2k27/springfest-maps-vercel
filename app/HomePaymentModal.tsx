@@ -103,7 +103,7 @@ function ModalPaymentForm({
           {form.message && <p>{form.message}</p>}
           {form.paymentUrl && (
             <a
-              className="btn sm"
+              className="btn sm pay"
               href={form.paymentUrl}
               target="_blank"
               rel="noopener noreferrer"
@@ -115,7 +115,7 @@ function ModalPaymentForm({
         </div>
       )}
 
-      <button className="btn" type="submit" disabled={form.loading}>
+      <button className="btn pay" type="submit" disabled={form.loading}>
         {form.loading
           ? "Opening Razorpay..."
           : paymentType === "Contingent"
