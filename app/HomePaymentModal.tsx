@@ -240,7 +240,6 @@ export default function HomePaymentModal({
 
           <img className="alogo" src="/assets/springfest-logo.webp" alt="Spring Fest — 68th Edition" />
           <h1 id="sf-pay-title">Accommodation Payment</h1>
-          <div className="divider" aria-hidden="true"><i /></div>
 
           {membersState.status === "loading" ? (
             <p className="note">Checking your contingent &amp; payment status...</p>

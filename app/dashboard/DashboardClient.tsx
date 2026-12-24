@@ -11,7 +11,7 @@ import Profile from "./components/Profile";
 import RegisteredEvents from "./components/RegisteredEvents";
 import ReportIssue from "./components/ReportIssue";
 import { type DashSession, signOut, useDashSession } from "./session";
-import { CAULDRON } from "./scene";
+import { CAULDRON, CAULDRON_TALL } from "./scene";
 
 const CARDS = [
   { id: "events", label: "Registered Events", art: "/dashboard/lantern-10.webp", href: "#events" },
@@ -46,7 +46,10 @@ export default function DashboardClient() {
 
   return (
     <div className="sf-dashboard">
-      <LivingScene src="/scenes/cauldron.webp" width={1668} height={943} motion={CAULDRON} focus={0.05} from={0.8} />
+      <LivingScene
+        src="/scenes/cauldron.webp" width={1668} height={943} motion={CAULDRON} focus={0.05} from={0.8}
+        tall={{ src: "/scenes/cauldron-tall.webp", width: 941, height: 1672, motion: CAULDRON_TALL, focus: 0.7, from: 0 }}
+      />
       <div className="dsh-bar">
         {Section ? <a className="dsh-back" href="#"><Arrow />Dashboard</a> : <Link className="dsh-back" href="/"><Arrow />Home</Link>}
         {signedIn && <button type="button" className="btn dsh-logout" onClick={() => signOut()}>Logout</button>}

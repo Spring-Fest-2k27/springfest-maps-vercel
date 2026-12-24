@@ -2,13 +2,12 @@
 .merch-soon { position: fixed; inset: 0; background: #04182a; }
 /* Night sky deepens behind the menu so it stays readable over the blossoms. */
 .merch-soon::after { content: ""; position: absolute; inset: 0 0 auto; height: 110px; background: linear-gradient(rgba(3, 16, 29, 0.88) 45%, transparent); }
-.merch-soon .lv-stage { top: calc((var(--vh) - var(--w) / var(--ratio)) * 0.6); }
+.merch-soon .lv-stage { top: calc((var(--vh) - var(--w) / var(--r)) * 0.6); }
 .merch-soon h1, .merch-soon h1 span { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* Too narrow for the whole sign at full height: show the painting smaller, rising into its own night sky. */
 @media (max-aspect-ratio: 3/4) {
-  .merch-soon .lv-scene { --w: 250vw; }
-  .merch-soon .lv-stage { top: auto; bottom: calc(var(--vh) - 100dvh); mask-image: linear-gradient(transparent, #000 22%); }
+  .merch-soon .lv-stage { --w: 250vw; top: auto; bottom: calc(var(--vh) - 100dvh); mask-image: linear-gradient(transparent, #000 22%); }
 }
 /* Only tall phones have empty sky above the lanterns for a title. */
 @media (max-aspect-ratio: 3/5) {

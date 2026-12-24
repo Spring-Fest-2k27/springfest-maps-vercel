@@ -2,8 +2,8 @@
 type Rect = [x: number, y: number, w: number, h: number];
 type Blob = [x: number, y: number, rx: number, ry: number, strength?: number];
 export type SceneMotion = {
-  /** falling liquid; the strength (0-1) sets the speed */
-  flow: { rect: Rect; strength: number }[];
+  /** falling liquid; the strength (0-1) sets the speed. With `ends` it eases in from and out to still paint, so nothing above or below is dragged along. */
+  flow: { rect: Rect; strength: number; ends?: boolean }[];
   /** true when some of the falling liquid is molten gold rather than water */
   gold: boolean;
   /** lanterns and candles that flicker */
@@ -54,8 +54,14 @@ function drawMask(motion: SceneMotion, w: number, h: number) {
   ctx.fillRect(0, 0, mask.width, mask.height);
   ctx.scale(mask.width / w, mask.height / h);
   ctx.globalCompositeOperation = "lighter";
-  for (const { rect, strength } of motion.flow) {
-    ctx.fillStyle = `rgb(${Math.round(strength * 255)},0,0)`;
+  for (const { rect, strength, ends } of motion.flow) {
+    const red = `rgb(${Math.round(strength * 255)},0,0)`;
+    const fade = ctx.createLinearGradient(0, rect[1], 0, rect[1] + rect[3]);
+    fade.addColorStop(0, "#000");
+    fade.addColorStop(0.45, red);
+    fade.addColorStop(0.7, red);
+    fade.addColorStop(1, "#000");
+    ctx.fillStyle = ends ? fade : red;
     ctx.fillRect(...rect);
   }
   ctx.fillStyle = "#00f";
@@ -148,5 +154,6 @@ export function startSceneMotion(img: HTMLImageElement, canvas: HTMLCanvasElemen
     img.removeEventListener("load", begin);
     cancelAnimationFrame(frame);
     resize?.disconnect();
+    canvas.style.opacity = "";
   };
 }

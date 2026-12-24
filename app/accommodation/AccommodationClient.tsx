@@ -4,7 +4,7 @@ import Link from "next/link";
 import { toast } from "../toast";
 import LiquidCard from "../components/scene/LiquidCard";
 import LivingScene from "../components/scene/LivingScene";
-import { DRAGON_WHEEL } from "./scene";
+import { DRAGON_WHEEL, DRAGON_WHEEL_TALL } from "./scene";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AccoApiError,
@@ -1148,7 +1148,10 @@ export default function AccommodationClient() {
 
   return (
     <div className="sf-accommodation">
-      <LivingScene src="/scenes/dragon-wheel.webp" width={1670} height={941} motion={DRAGON_WHEEL} focus={0.94} from={0.1} />
+      <LivingScene
+        src="/scenes/dragon-wheel.webp" width={1670} height={941} motion={DRAGON_WHEEL} focus={0.94} from={0.1}
+        tall={{ src: "/scenes/dragon-wheel-tall.webp", width: 941, height: 1671, motion: DRAGON_WHEEL_TALL, focus: 0.3, from: 1 }}
+      />
 
       <div className="acc-stay">
         <h1>Accommodation</h1>

@@ -7,13 +7,16 @@
 .acc-main-card .lq-icon svg { width: 46px; height: 46px; }
 .acc-main-card .lq-text b { font-size: clamp(23px, 2vw, 32px); }
 .acc-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
-@media (min-width: 761px) {
-  .acc-cards .lq-card { flex-direction: column; justify-content: center; gap: 6px; min-height: 100px; padding: 8px 8px 20px; text-align: center; }
-}
-@media (max-width: 760px) {
-  .acc-stay { width: auto; margin: 0; padding: 92px 16px 40px; }
-  .acc-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .acc-cards .lq-card { min-height: 78px; }
+.acc-cards .lq-card { flex-direction: column; justify-content: center; gap: 6px; min-height: 100px; padding: 8px 8px 20px; text-align: center; }
+/* Upright painting (same query as the scene): title over the waterfall, cards on the rocks under the bridge. */
+@media (max-width: 600px), (max-aspect-ratio: 3/4) {
+  .sf-accommodation .lv-stage { top: -6vh; mask-image: linear-gradient(#000 88%, transparent); }
+  .sf-accommodation .lv-scene::after { content: ""; position: absolute; inset: 0 0 auto; height: 200px; background: linear-gradient(rgba(20, 14, 38, 0.94) 65%, transparent); }
+  .acc-stay { width: auto; max-width: none; min-height: 100vh; min-height: 100svh; margin: 0; padding: calc(84px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; }
+  .sf-accommodation .acc-stay h1 { margin-bottom: auto; font-size: clamp(30px, 9vw, 60px); }
+  .acc-main-card { flex: none; min-height: 88px; margin-top: 300px; }
+  .acc-cards { gap: 8px; margin-top: 10px; }
+  .acc-cards .lq-card { min-height: 88px; padding: 8px 4px 18px; }
 }
 
 /* ---------- dialogs: one flat surface, hairlines between groups, one main action per view ---------- */
