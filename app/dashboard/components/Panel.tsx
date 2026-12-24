@@ -10,7 +10,7 @@ export function Panel({ title, art, children }: { title: string; art: string; ch
         <img src={art} alt="" />
         <h2 id="dsh-panel-title" ref={heading} tabIndex={-1}>{title}</h2>
       </header>
-      {children}
+      <div className="dsh-scroll">{children}</div>
     </section>
   );
 }

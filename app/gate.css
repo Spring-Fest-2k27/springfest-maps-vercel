@@ -76,4 +76,30 @@
   .gate-card, .gate-card.wide { padding-top: 14vh; }
   .sf-auth.sf-gate .acard { padding: 36px 40px 32px; }
 }
+/* Sign in and forgot password: one still screen with the form in the middle. Only the long sign-up form scrolls.
+   (.sf-shell matters, see layout.tsx; the wrap scrolls only if a screen is too small for the form.) */
+html:has(.sf-shell.sf-auth .gate-card:not(.wide)), body:has(.sf-shell.sf-auth .gate-card:not(.wide)) { height: 100%; min-height: 0; overflow: hidden; overscroll-behavior: none; }
+.sf-shell.sf-auth:has(.gate-card:not(.wide)) { height: var(--app-h); min-height: 0; overflow: hidden; }
+.sf-auth.sf-gate .wrap:has(.gate-card:not(.wide)) { height: var(--app-h); min-height: 0; align-items: safe center; overflow: hidden auto; }
+@media (max-width: 860px) {
+  .gate-card:not(.wide) { display: flex; flex-direction: column; justify-content: center; min-height: 100%; padding-block: calc(66px + env(safe-area-inset-top)) calc(66px + env(safe-area-inset-bottom)); }
+  .gate-card:not(.wide) .acard { flex: none; width: 100%; align-self: center; }
+}
+/* small phones: a tighter form, so it still fits between the Back button and the bottom */
+@media (max-width: 860px) and (max-height: 620px) {
+  .gate-card:not(.wide) { padding-block: calc(62px + env(safe-area-inset-top)) calc(54px + env(safe-area-inset-bottom)); }
+  .sf-auth.sf-gate .gate-card:not(.wide) .acard { padding: 16px 18px 12px; }
+  .sf-auth.sf-gate .gate-card:not(.wide) .acard header { margin-bottom: 12px; }
+  .sf-auth.sf-gate .gate-card:not(.wide) form { gap: 12px; }
+  .sf-auth.sf-gate .gate-card:not(.wide) .btn { height: 50px; margin-top: 0; }
+  .sf-auth.sf-gate .gate-card:not(.wide) .foot { margin-top: 10px; }
+}
+/* phones held sideways: the two fields share a row */
+@media (max-width: 960px) and (max-height: 500px) and (orientation: landscape) {
+  .gate-card:not(.wide) { padding-block: 10px; }
+  .sf-auth.sf-gate .gate-card:not(.wide) .acard { max-width: 520px; padding: 14px 22px 8px; }
+  .sf-auth.sf-gate .gate-card:not(.wide) form { grid-template-columns: 1fr 1fr; gap: 10px 16px; }
+  .sf-auth.sf-gate .gate-card:not(.wide) form > :not(.field) { grid-column: 1 / -1; }
+  .sf-auth.sf-gate .gate-card:not(.wide) h1 { font-size: 24px; }
+}
 @media (prefers-reduced-motion: reduce) { .gate-card, .sf-auth.sf-gate .acard { animation: none; } }
