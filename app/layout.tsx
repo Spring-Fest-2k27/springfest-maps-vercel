@@ -93,12 +93,37 @@ function Topbar({ pathname, onHome }: { pathname: string; onHome: () => void }) 
   );
 }
 
+/**
+ * Measures the part of the screen a page can really use, for --app-h. Phone browsers with a bottom
+ * toolbar can report the height as if their bars were hidden, so the smallest measurement wins.
+ */
+function useVisibleHeight() {
+  useEffect(() => {
+    const root = document.documentElement;
+    const vv = window.visualViewport;
+    const measure = () => {
+      const heights = [window.innerHeight, root.clientHeight];
+      // the on-screen keyboard also shrinks this one, and pages should not squash while typing
+      if (vv && !document.activeElement?.matches("input, textarea, select")) heights.push(vv.height * vv.scale);
+      root.style.setProperty("--seen-h", `${Math.floor(Math.min(...heights))}px`);
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    vv?.addEventListener("resize", measure);
+    return () => {
+      window.removeEventListener("resize", measure);
+      vv?.removeEventListener("resize", measure);
+    };
+  }, []);
+}
+
 /* ======================= ROOT LAYOUT ======================= */
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [view, setView] = useState<View>("home"); // home | signin | signup | account
   const [notice, setNotice] = useState("");
   const isHome = pathname === "/";
+  useVisibleHeight();
 
   const go = useCallback((v: View, msg = "") => {
     setNotice(msg);
@@ -128,7 +153,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         <HomeShellProvider value={shellValue}>
-          <div className={"sf-shell sf-" + mode + (pathname === "/maps" ? " sf-maps-route" : pathname === "/events" ? " sf-events-route" : pathname === "/dashboard" ? " sf-dashboard-route" : pathname === "/schedule" ? " sf-schedule-route" : pathname === "/aftermovie" ? " sf-aftermovie-route" : pathname === "/faq" ? " sf-faq-route" : "")}>
+          <div className={"sf-shell sf-" + mode + (pathname === "/maps" ? " sf-maps-route" : pathname === "/events" ? " sf-events-route" : pathname === "/dashboard" ? " sf-dashboard-route" : pathname === "/schedule" ? " sf-schedule-route" : pathname === "/aftermovie" ? " sf-aftermovie-route" : pathname === "/faq" ? " sf-faq-route" : pathname === "/accommodation" ? " sf-accommodation-route" : "")}>
             {mode !== "auth" && <Topbar pathname={pathname} onHome={() => go("home")} />}
             <main className={isHome ? "sf-home-content" : "sf-content"}>{children}</main>
             <Toaster />
@@ -143,6 +168,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 const CSS = `
 * { box-sizing: border-box; }
 html, body { width:100%; min-height:100%; margin:0; }
+:root { --app-h:var(--seen-h, 100vh); } /* the visible height, browser bars excluded: see useVisibleHeight */
+@supports (height:100svh) { :root { --app-h:min(100svh, var(--seen-h, 100svh)); } }
 body { min-height:100vh; background:#1a0000; color:#f3c77e; font-family:"Oswald","Arial Narrow",sans-serif; }
 /* .sf-shell matters: Next keeps visited pages hidden in the document, so a page's own class would lock every later page too */
 body:has(.sf-shell.sf-home) { overflow:hidden; }

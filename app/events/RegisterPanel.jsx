@@ -17,7 +17,7 @@ function checkMember(m, label) {
 /* ------------------------------------------------------------------ */
 /*  Not registered yet: solo summary or team form                      */
 /* ------------------------------------------------------------------ */
-function RegisterForm({ ev, session, min, max, onDone, onAlready }) {
+function RegisterForm({ ev, session, min, max, onDone }) {
   const self = session.user;
   const selfKnown = Boolean(self.sfId && self.email);
   const lockSelf = INCLUDE_SELF_IN_TEAM && selfKnown;
@@ -61,16 +61,15 @@ function RegisterForm({ ev, session, min, max, onDone, onAlready }) {
     setError("");
     setBusy(true);
     try {
-      const res = await api.registerForEvent(session.token, ev.id, team);
+      await api.registerForEvent(session.token, ev.id, team);
       toast(`Registered for ${ev.name.trim()}.`);
-      onDone((res && res.message) || "You’re registered!");
+      onDone();
     } catch (err) {
       if (/already/i.test(err.message)) {
         toast(err.message, "info");
-        onAlready(err.message);
+        onDone();
       } else {
         toast(err.message, "error");
-        setError(err.message);
       }
     } finally {
       setBusy(false);
@@ -144,10 +143,11 @@ function RegisterForm({ ev, session, min, max, onDone, onAlready }) {
 /* ------------------------------------------------------------------ */
 /*  Already registered: members, add, remove, deregister               */
 /* ------------------------------------------------------------------ */
-function ManageTeam({ ev, session, max, flash, onGone }) {
-  const [state, setState] = useState({ status: "loading", members: [], error: "" });
+function ManageTeam({ ev, session, max, onGone }) {
+  const [state, setState] = useState({ status: max === 1 ? "ready" : "loading", members: [], error: "" });
   const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState(flash ? { type: "ok", text: flash } : null);
+  const [bad, setBad] = useState(""); // only for input mistakes: results are shown as toasts
+  const solo = max === 1;
   const [confirm, setConfirm] = useState(null);
   const [add, setAdd] = useState(blank());
 
@@ -161,8 +161,9 @@ function ManageTeam({ ev, session, max, flash, onGone }) {
     }
   }, [session.token, ev.id]);
   useEffect(() => {
-    load();
-  }, [load]);
+    /* solo events have no team to list, and the server answers with an error if asked */
+    if (!solo) load();
+  }, [load, solo]);
 
   useEffect(() => {
     if (!confirm) return undefined;
@@ -172,14 +173,12 @@ function ManageTeam({ ev, session, max, flash, onGone }) {
 
   const run = async (fn, okText, after) => {
     setBusy(true);
-    setMsg(null);
+    setBad("");
     try {
       await fn();
-      setMsg({ type: "ok", text: okText });
       toast(okText);
       if (after) await after();
     } catch (e) {
-      setMsg({ type: "error", text: e.message });
       toast(e.message, "error");
     } finally {
       setBusy(false);
@@ -193,8 +192,8 @@ function ManageTeam({ ev, session, max, flash, onGone }) {
   const addMember = (e) => {
     e.preventDefault();
     const m = clean(add);
-    const bad = checkMember(m, "New member");
-    if (bad) return setMsg({ type: "error", text: bad });
+    const mistake = checkMember(m, "New member");
+    if (mistake) return setBad(mistake);
     run(
       () => api.addMembers(session.token, ev.id, [m]),
       `${m.sfId} added to your team.`,
@@ -219,10 +218,10 @@ function ManageTeam({ ev, session, max, flash, onGone }) {
   };
 
   const leave = () => {
-    const solo = members.length <= 1;
-    const key = solo ? "leave" : "team";
+    const alone = members.length <= 1;
+    const key = alone ? "leave" : "team";
     if (confirm !== key) return setConfirm(key);
-    if (solo) {
+    if (alone) {
       const me = members[0] || { email: session.user.email, sfId: session.user.sfId };
       run(() => api.deregisterMembers(session.token, ev.id, [{ email: me.email, sfId: me.sfId }]), "You’re deregistered.", onGone);
     } else {
@@ -294,7 +293,7 @@ function ManageTeam({ ev, session, max, flash, onGone }) {
         </form>
       )}
 
-      {msg && <p className={`note ${msg.type}`} role={msg.type === "error" ? "alert" : "status"}>{msg.text}</p>}
+      {bad && <p className="note error" role="alert">{bad}</p>}
 
       <div className="reg-actions">
         <button type="button" className={`btn ghost small ${confirm === "leave" || confirm === "team" ? "danger" : ""}`} disabled={busy} onClick={leave}>
@@ -315,9 +314,6 @@ function ManageTeam({ ev, session, max, flash, onGone }) {
 export default function RegisterPanel({ ev, session, registered, onRegistered, onUnregistered, onLogin }) {
   const min = Math.max(1, ev.min_participation || 1);
   const max = Math.max(min, ev.max_participation || min);
-  const [flash, setFlash] = useState(null);
-
-  useEffect(() => setFlash(null), [ev.id]);
 
   if (!ev.event_status) {
     return <div className="reg-box"><p className="note">Registrations for this event are closed.</p></div>;
@@ -340,21 +336,14 @@ export default function RegisterPanel({ ev, session, registered, onRegistered, o
   return (
     <div className="reg-box">
       {registered ? (
-        <ManageTeam ev={ev} session={session} max={max} flash={flash} onGone={() => onUnregistered(ev.id)} />
+        <ManageTeam ev={ev} session={session} max={max} onGone={() => onUnregistered(ev.id)} />
       ) : (
         <RegisterForm
           ev={ev}
           session={session}
           min={min}
           max={max}
-          onDone={(text) => {
-            setFlash(text);
-            onRegistered(ev.id);
-          }}
-          onAlready={(text) => {
-            setFlash(text);
-            onRegistered(ev.id);
-          }}
+          onDone={() => onRegistered(ev.id)}
         />
       )}
     </div>

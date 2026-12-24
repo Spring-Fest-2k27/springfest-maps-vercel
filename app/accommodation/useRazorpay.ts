@@ -191,7 +191,6 @@ export function useRazorpayPayment(): UseRazorpayResult {
         // If backend returned a hosted payment link without a Razorpay order ID, use it directly.
         if (initiated.paymentUrl && !order?.orderId) {
           setPaymentUrl(initiated.paymentUrl);
-          setMessage(initiated.message);
           toast(LINK_READY, "info");
           setLoading(false);
           return;
@@ -208,10 +207,7 @@ export function useRazorpayPayment(): UseRazorpayResult {
               );
               toast(LINK_READY, "info");
             } else {
-              setError(
-                "Could not load Razorpay Checkout. Check your internet connection or ad blocker and try again."
-              );
-              toast("Could not load Razorpay Checkout. Please try again.", "error");
+              toast("Could not load Razorpay Checkout. Check your connection or ad blocker and try again.", "error");
             }
             setLoading(false);
             return;
@@ -246,13 +242,12 @@ export function useRazorpayPayment(): UseRazorpayResult {
             },
             () => {
               setLoading(false);
-              setMessage("Razorpay checkout was closed before completing payment.");
               toast("Checkout closed. Payment was not completed.", "info");
             }
           );
 
           if (!options) {
-            setError("Razorpay key is missing. Set NEXT_PUBLIC_RAZORPAY_KEY_ID in .env.local.");
+            console.error("Razorpay key is missing: set NEXT_PUBLIC_RAZORPAY_KEY_ID.");
             toast(UNAVAILABLE, "error");
             setLoading(false);
             return;
@@ -265,7 +260,6 @@ export function useRazorpayPayment(): UseRazorpayResult {
               failure?.error?.description ||
               failure?.error?.reason ||
               "Payment failed. Please try again.";
-            setError(reason);
             toast(reason, "error");
           });
           rzp.open();
@@ -275,22 +269,16 @@ export function useRazorpayPayment(): UseRazorpayResult {
         // Fallback when backend returns neither order_id/amount nor paymentUrl.
         if (initiated.paymentUrl) {
           setPaymentUrl(initiated.paymentUrl);
-          setMessage(initiated.message);
           toast(LINK_READY, "info");
         } else if (!resolvedKey) {
-          setMessage(initiated.message);
-          setError(
-            "Razorpay key is not configured. Set NEXT_PUBLIC_RAZORPAY_KEY_ID in .env.local or return key_id from /payment/initiate."
-          );
+          console.error("Razorpay key is not configured: set NEXT_PUBLIC_RAZORPAY_KEY_ID, or return key_id from /payment/initiate.");
           toast(UNAVAILABLE, "error");
         } else {
-          setMessage(initiated.message);
           toast(initiated.message, "info");
         }
         setLoading(false);
       } catch (err) {
         const reason = err instanceof Error ? err.message : "Could not initiate payment.";
-        setError(reason);
         toast(reason, "error");
         setLoading(false);
       }

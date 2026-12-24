@@ -7,7 +7,6 @@ import { ICONS, ArrowRight } from "./icons";
 import { buildGenres, placeholderGenres } from "./genres";
 import { captureTokenFromUrl, getSession } from "./auth";
 import { extractRegisteredIds, fetchGenres, fetchRegistered } from "./api";
-import { useAppHeight } from "./hooks";
 
 /* the dialog (and its artwork) is only needed on click: load it in the background, not up front */
 const loadModal = () => import("./RegisterModal");
@@ -59,8 +58,6 @@ const Banner = memo(function Banner({ g }) {
 /*  Page                                                               */
 /* ------------------------------------------------------------------ */
 export default function EventsCarousel() {
-  useAppHeight();
-
   /* first render must match the prerendered page, so the cached list is only read in loadEvents */
   const [genres, setGenres] = useState(placeholderGenres);
   const [status, setStatus] = useState("loading"); // loading | ready | error
@@ -268,9 +265,6 @@ export default function EventsCarousel() {
                 <span className="side-art" key={gr.id}>
                   <Banner g={gr} />
                 </span>
-                <span className="side-go" aria-hidden="true">
-                  <ArrowRight />
-                </span>
               </button>
             );
           })}
@@ -286,17 +280,24 @@ export default function EventsCarousel() {
             </button>
           </p>
         )}
-        <button
-          type="button"
-          className="btn primary cta"
+        <div className="cta-row">
+          <button type="button" className="step step-prev" aria-label="Previous genre" onClick={() => go(-1)}>
+            <ArrowRight />
+          </button>
+          <button
+            type="button"
+            className="btn primary cta"
           disabled={status === "loading" && !hasEvents}
           onPointerEnter={loadModal}
           onTouchStart={loadModal}
           onClick={() => setModal(true)}
         >
           Explore &amp; Register
+        </button>
+        <button type="button" className="step" aria-label="Next genre" onClick={() => go(1)}>
           <ArrowRight />
         </button>
+        </div>
 
         <div className="dots" role="tablist" aria-label="Choose genre">
           {genres.map((gr, i) => (

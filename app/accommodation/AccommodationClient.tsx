@@ -287,22 +287,18 @@ function PaymentPanel({
 function ContingentDashboard({
   session,
   contingent,
-  notice,
   selfPaid,
   pendingNotice,
   onPaid,
   onRefresh,
-  onNotice,
 }: {
   session: AccoSession;
   contingent: ContingentData;
-  notice: string;
   selfPaid: boolean;
   /** Shown, with both pay buttons locked, while a payment is being confirmed. */
   pendingNotice: React.ReactNode;
   onPaid: (type: PaymentType, paymentId: string) => void;
   onRefresh: () => Promise<void>;
-  onNotice: (msg: string) => void;
 }) {
   const isLeader = isContingentLeader(contingent, session.user);
   const currentMember = findCurrentMember(contingent, session.user);
@@ -338,13 +334,11 @@ function ContingentDashboard({
     try {
       const res = await leaveContingent(session.token);
       setConfirmLeave(false);
-      onNotice(res.message);
       if (res.code === 0) toast("You left the contingent.");
       else toast(res.message, "info");
       await onRefresh();
     } catch (err) {
       const message = err instanceof AccoApiError ? err.message : "Could not leave contingent.";
-      setError(message);
       toast(message, "error");
     } finally {
       setLeaving(false);
@@ -376,14 +370,12 @@ function ContingentDashboard({
     setAdding(true);
     try {
       const res = await addContingentMembers(session.token, validRows);
-      onNotice(`${res.message} (${res.count} added)`);
       toast(`${res.count} member${res.count === 1 ? "" : "s"} added to your contingent.`);
       setRows([{ sfId: "", email: "" }]);
       setShowAdd(false);
       await onRefresh();
     } catch (err) {
       const message = err instanceof AccoApiError ? err.message : "Could not add members.";
-      setError(message);
       toast(message, "error");
     } finally {
       setAdding(false);
@@ -476,9 +468,6 @@ function ContingentDashboard({
 
   return (
     <div className="acc-dashboard">
-      {notice && <p className="acc-alert acc-alert-success">{notice}</p>}
-      {error && <p className="acc-alert acc-alert-error">{error}</p>}
-
       <div className="acc-summary-top">
         <div>
           <h3 className="acc-contingent-name">{contingent.contingent_name}</h3>
@@ -610,7 +599,6 @@ export default function AccommodationClient() {
   const [membersState, setMembersState] = useState<
     MembersResult | { status: "idle" } | { status: "loading" }
   >({ status: "idle" });
-  const [contingentNotice, setContingentNotice] = useState("");
 
   const [joinId, setJoinId] = useState("");
   const [joinCode, setJoinCode] = useState("");
@@ -696,7 +684,6 @@ export default function AccommodationClient() {
       setContingentView("choose");
       setJoinError("");
       setCreateError("");
-      setContingentNotice("");
       setSoloPayOpen(false);
       setInfoPayOpen(false);
 
@@ -790,15 +777,13 @@ export default function AccommodationClient() {
 
     setJoinSubmitting(true);
     try {
-      const res = await joinContingent(session.token, joinId, joinCode);
+      await joinContingent(session.token, joinId, joinCode);
       setJoinId("");
       setJoinCode("");
-      setContingentNotice(res.message);
       toast("You joined the contingent.");
       await refreshMembers(session.token);
     } catch (err) {
       const message = err instanceof AccoApiError ? err.message : "Could not join contingent.";
-      setJoinError(message);
       toast(message, "error");
     } finally {
       setJoinSubmitting(false);
@@ -816,18 +801,12 @@ export default function AccommodationClient() {
 
     setCreateSubmitting(true);
     try {
-      const res = await createContingent(session.token, createName);
+      await createContingent(session.token, createName);
       setCreateName("");
-      setContingentNotice(
-        res.contingentId
-          ? `${res.message} Contingent ID: ${res.contingentId}`
-          : res.message
-      );
       toast("Contingent created.");
       await refreshMembers(session.token);
     } catch (err) {
       const message = err instanceof AccoApiError ? err.message : "Could not create contingent.";
-      setCreateError(message);
       toast(message, "error");
     } finally {
       setCreateSubmitting(false);
@@ -864,11 +843,9 @@ export default function AccommodationClient() {
         <ContingentDashboard
           session={session}
           contingent={membersState.contingent}
-          notice={contingentNotice}
           selfPaid={paid.status === "paid"}
           pendingNotice={pendingNotice}
           onPaid={handlePaid}
-          onNotice={setContingentNotice}
           onRefresh={() => refreshMembers(session.token)}
         />
       );
@@ -889,9 +866,6 @@ export default function AccommodationClient() {
 
     return (
       <div className="acc-form-stack">
-        {contingentNotice && (
-          <p className="acc-alert acc-alert-success">{contingentNotice}</p>
-        )}
         {contingentView === "choose" && <p className="acc-hint">{membersState.message}</p>}
 
         {contingentView === "choose" && (
@@ -1163,7 +1137,7 @@ export default function AccommodationClient() {
             <li>Keep shared spaces clean.</li>
             <li>Follow instructions from the accommodation team.</li>
           </ul>
-          <p>The official accommodation rulebook is awaiting publication.</p>
+          <p>The official rulebook is awaiting publication.</p>
         </section>
       </div>
 

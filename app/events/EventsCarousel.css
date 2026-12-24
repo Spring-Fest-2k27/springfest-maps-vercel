@@ -14,12 +14,9 @@
   /* pull the board toward mid-screen, but never crop far enough to cut the moon */
   --ft: clamp(var(--fh) * -0.006, calc(var(--app-h) / 2 - var(--fh) * 0.472), 0px);
 
-  /* pinned to the visible screen: nothing can scroll, so no blank strip can open up */
+  /* fills the whole screen; what matters inside is laid out within --app-h, the part browser bars never cover */
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: var(--app-h);
+  inset: 0;
   overflow: clip;
   color: var(--paper);
   background: var(--ink);
@@ -193,28 +190,6 @@
 .events-page .side-prev .side-art { --from: -40%; }
 .events-page .side-next .side-art { --from: 40%; }
 @keyframes sideIn { from { opacity: 0; transform: translateX(var(--from)); } }
-/* gold arrow on the outer corner: says the card is a button and which way it goes */
-.events-page .side-go {
-  --d: clamp(28px, calc(var(--fw) * 0.026), 46px);
-  position: absolute;
-  bottom: calc(var(--d) * -0.36);
-  display: grid;
-  place-items: center;
-  width: var(--d);
-  height: var(--d);
-  border: 2px solid #5a0d12;
-  border-radius: 50%;
-  background: var(--gold);
-  color: #4a0a0e;
-  animation: sideNudge 1.8s ease-in-out infinite;
-  transition: background 0.2s;
-}
-.events-page .side-go svg { display: block; width: 62%; height: 62%; margin: 0; stroke-width: 3; }
-.events-page .side-prev .side-go { left: -10px; --nudge: -5px; }
-.events-page .side-prev .side-go svg { transform: scaleX(-1); }
-.events-page .side-next .side-go { right: -10px; --nudge: 5px; }
-.events-page .side-card:hover .side-go { background: #fff1c9; }
-@keyframes sideNudge { 0%, 55%, 100% { transform: none; } 75% { transform: translateX(var(--nudge)); } }
 .events-page .side-card .bf-title { font-size: calc(var(--w) * 0.12); }
 .events-page .side-card:hover { transform: translateY(-50%) scale(1.05); border-color: #ffd97a; }
 .events-page .side-card:active { transform: translateY(-50%) scale(0.97); }
@@ -227,7 +202,8 @@
   z-index: 3;
   left: 0;
   right: 0;
-  bottom: 0;
+  top: var(--app-h);
+  translate: 0 -100%;
   display: grid;
   justify-items: center;
   gap: 8px;
@@ -240,7 +216,28 @@
 .events-page .dock { pointer-events: none; }
 .events-page .dock button { pointer-events: auto; }
 .events-page .dock-note { margin: 0; font-size: 1rem; color: var(--paper-dim); font-style: italic; }
-.events-page .cta { padding: 12px 28px; font-size: 1.12rem; }
+.events-page .cta { padding: 12px 28px; font-size: 1.12rem; white-space: nowrap; }
+.events-page .cta-row { display: flex; align-items: center; gap: 14px; }
+.events-page .step {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  padding: 0;
+  border: 2px solid #5a0d12;
+  border-radius: 50%;
+  background: var(--gold);
+  color: #4a0a0e;
+  cursor: pointer;
+  transition: background 0.2s, scale 0.2s var(--ease);
+}
+.events-page .step svg { width: 26px; height: 26px; stroke-width: 3; animation: stepNudge 1.8s ease-in-out infinite; }
+.events-page .step-prev { rotate: 180deg; }
+.events-page .step:hover { background: #ffe49a; }
+.events-page .step:active { scale: 0.92; }
+.events-page .step:focus-visible { outline: 3px solid #fff1c9; outline-offset: 3px; }
+@keyframes stepNudge { 0%, 55%, 100% { transform: none; } 75% { transform: translateX(4px); } }
 
 .events-page .dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; }
 .events-page .dots button {
@@ -271,23 +268,43 @@
 /* ============================ PORTRAIT / MOBILE ============================ */
 @media (orientation: portrait) {
   .events-page {
-    --fw: max(100vw, calc(var(--app-h) * 0.5625));
+    /* the gate is lifted until the dragons sit just under the menu button; the crowd below fades into the dock */
+    --fw: clamp(100vw, calc(var(--app-h) * 0.5625), 112vw);
     --fh: calc(var(--fw) * 1.77778);
     --bx: 0.4994;
-    --ft: clamp(var(--fh) * -0.056, calc(var(--app-h) / 2 - var(--fh) * 0.4626), 0px);
+    --ft: min(64px - var(--fh) * 0.205, 0px);
   }
   .events-page .board { left: 14.77%; top: 36.81%; width: 70.33%; height: 18.89%; }
-  /* the two cards sit side by side just under the board */
-  .events-page .side-card { --w: min(var(--fw) * 0.34, 46vw); top: 64.5%; border-width: 2px; }
+  /* the two cards sit side by side between the board and the buttons, never on top of either */
+  .events-page .side-card {
+    --w: min(var(--fw) * 0.4, 46vw);
+    --low: calc(var(--app-h) - var(--ft) - 128px - var(--w) * 0.4507);
+    top: max(var(--fh) * 0.585, min(var(--low), var(--fh) * 0.62));
+    border-width: 2px;
+    transform: none;
+  }
   .events-page .side-prev { right: calc(50.06% + 5px); }
   .events-page .side-next { left: calc(49.94% + 5px); }
+  .events-page .side-card:active { transform: scale(0.97); }
+  .events-page .frame::after { content: ""; position: absolute; inset: 72% 0 0; background: linear-gradient(transparent, var(--ink) 92%); pointer-events: none; }
+  .events-page .dock { padding-top: 24px; gap: 6px; background: none; }
+  .events-page .cta { padding: 12px clamp(10px, 4vw, 22px); font-size: clamp(1rem, 4.8vw, 1.12rem); }
+  .events-page .cta-row { gap: 12px; }
+}
+
+/* phones held sideways: one slim row, clear of the board */
+@media (max-height: 500px) and (orientation: landscape) {
+  .events-page .dock { padding: 0 18px 8px; background: none; }
+  .events-page .dots { display: none; }
+  .events-page .cta { padding: 6px 22px; }
+  .events-page .step { width: 44px; height: 44px; }
 }
 
 @media (hover: none) {
-  .events-page .side-card:hover { transform: translateY(-50%); border-color: #e8961f; }
+  .events-page .side-card:hover { border-color: #e8961f; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .events-page .frame, .events-page .board, .events-page .dock, .events-page .sweep, .events-page .side-art, .events-page .side-go { animation: none !important; }
+  .events-page .frame, .events-page .board, .events-page .dock, .events-page .sweep, .events-page .side-art, .events-page .step svg { animation: none !important; }
   .events-page .slide { transition-duration: 0.01s; }
 }

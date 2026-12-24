@@ -483,17 +483,12 @@ function GoogleButton({ onToken, disabled }: { onToken: (token: string) => void;
 }
 
 /* ======================= SIGN IN ======================= */
-function SignIn({ go, notice, onSession }: { go: Go; notice: string; onSession: (session: Session) => void }) {
+function SignIn({ go, onSession }: { go: Go; onSession: (session: Session) => void }) {
   const [email, setEmail] = useState("");
   const [pw, setPw] = useState("");
   const [err, setErr] = useState<Errors>({});
-  const [srv, setSrv] = useState("");
   const [busy, setBusy] = useState(false);
   const [forgot, setForgot] = useState(false);
-  const [msg, setMsg] = useState(notice || "");
-
-  // eslint-disable-next-line react-hooks/set-state-in-effect
-  useEffect(() => { setMsg(notice || ""); }, [notice]);
 
   const finish = (r: ApiResult, fallbackEmail = "", fallbackPicture = "") => {
     const sess = r.ok ? toSession(r.data, fallbackEmail) : null;
@@ -503,9 +498,7 @@ function SignIn({ go, notice, onSession }: { go: Go; notice: string; onSession: 
       toast("Signed in successfully.");
       return;
     }
-    const failure = r.ok ? "Login failed. Please try again." : r.message;
-    setSrv(failure);
-    toast(failure, "error");
+    toast(r.ok ? "Login failed. Please try again." : r.message, "error");
   };
 
   const submit = async (e: FormEvent) => {
@@ -513,7 +506,7 @@ function SignIn({ go, notice, onSession }: { go: Go; notice: string; onSession: 
     const n: Errors = {};
     if (!email.trim()) n.email = "Email is required"; else if (!isEmail(email.trim())) n.email = "Enter a valid email";
     if (!pw) n.pw = "Password is required";
-    setErr(n); setSrv(""); setMsg("");
+    setErr(n);
     if (Object.keys(n).length) { focusFirstError(e.currentTarget as HTMLFormElement); return; }
     setBusy(true);
     const r = await api("/login", { email: email.trim(), password: pw });
@@ -522,7 +515,7 @@ function SignIn({ go, notice, onSession }: { go: Go; notice: string; onSession: 
   };
 
   const google = async (credential: string) => {
-    setSrv(""); setMsg(""); setBusy(true);
+    setBusy(true);
     const r = await api("/login/google", { token: credential });
     setBusy(false);
     finish(r, "", safeImageUrl(tokenClaims(credential).picture));
@@ -533,7 +526,7 @@ function SignIn({ go, notice, onSession }: { go: Go; notice: string; onSession: 
       <ForgotPassword
         initialEmail={email}
         onBack={() => setForgot(false)}
-        onDone={() => { setForgot(false); setPw(""); setMsg("Password updated. Please sign in with your new password."); }}
+        onDone={() => { setForgot(false); setPw(""); }}
       />
     );
 
@@ -541,8 +534,6 @@ function SignIn({ go, notice, onSession }: { go: Go; notice: string; onSession: 
     <section className="acard">
       <AuthHeader title="Sign In" />
       <form onSubmit={submit} noValidate>
-        {msg && <div className="ok">{msg}</div>}
-        {srv && <div className="errbox" role="alert">{srv}</div>}
         <Field label="Email" req error={err.email}>
           <input type="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => { setEmail(e.target.value); setErr((x) => ({ ...x, email: "" })); }} />
         </Field>
@@ -569,8 +560,6 @@ function ForgotPassword({ initialEmail, onBack, onDone }: { initialEmail: string
   const [useQA, setUseQA] = useState(true);
   const [f, setF] = useState({ email: initialEmail || "", sq: "", sa: "", otp: "", pw: "", confirm: "" });
   const [err, setErr] = useState<Errors>({});
-  const [srv, setSrv] = useState("");
-  const [info, setInfo] = useState("");
   const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof f) => (e: FormChange) => {
     const v = k === "otp" ? e.target.value.replace(/\D/g, "") : e.target.value;
@@ -587,15 +576,14 @@ function ForgotPassword({ initialEmail, onBack, onDone }: { initialEmail: string
       n.sq = f.sq ? "" : "Select your security question";
       n.sa = f.sa.trim() ? "" : "Security answer is required";
     }
-    setErr(n); setSrv(""); setInfo("");
+    setErr(n);
     if (Object.values(n).some(Boolean)) { focusFirstError(e.currentTarget as HTMLFormElement); return; }
     setBusy(true);
     const r = useQA
       ? await api("/forgotPassword/requestOtp", { email, security_question: f.sq, security_answer: f.sa.trim() })
       : await api("/forgotPassword/otpRemoveQA", { email });
     setBusy(false);
-    if (!r.ok) { setSrv(r.message); toast(r.message, "error"); return; }
-    setInfo(r.message || "OTP sent to your email.");
+    if (!r.ok) { toast(r.message, "error"); return; }
     toast("OTP sent to your email.");
     setF((x) => ({ ...x, otp: "", pw: "", confirm: "" }));
     setStep(2);
@@ -607,7 +595,7 @@ function ForgotPassword({ initialEmail, onBack, onDone }: { initialEmail: string
     n.otp = !f.otp ? "Enter the OTP" : !/^\d{4,8}$/.test(f.otp) ? "Enter the numeric OTP from your email" : "";
     n.pw = !f.pw ? "New password is required" : (f.pw.length < 8 || !/[A-Za-z]/.test(f.pw) || !/\d/.test(f.pw)) ? "At least 8 characters with letters and numbers" : "";
     n.confirm = !f.confirm ? "Confirm your password" : f.confirm !== f.pw ? "Passwords do not match" : "";
-    setErr(n); setSrv(""); setInfo("");
+    setErr(n);
     if (Object.values(n).some(Boolean)) { focusFirstError(e.currentTarget as HTMLFormElement); return; }
     setBusy(true);
     const r = await api("/forgotPassword/verifyOtp", { email: f.email.trim(), otp: f.otp, password: f.pw });
@@ -615,11 +603,10 @@ function ForgotPassword({ initialEmail, onBack, onDone }: { initialEmail: string
     if (!r.ok) {
       // A wrong OTP invalidates the old one, so the user has to start over with a fresh OTP.
       setStep(1);
-      setSrv((r.message || "OTP verification failed.") + " Please request a new OTP.");
-      toast(r.message || "OTP verification failed.", "error");
+      toast((r.message || "OTP verification failed.") + " Please request a new OTP.", "error");
       return;
     }
-    toast("Password reset successfully.");
+    toast("Password updated. Please sign in with your new password.");
     onDone();
   };
 
@@ -634,7 +621,6 @@ function ForgotPassword({ initialEmail, onBack, onDone }: { initialEmail: string
               : "Enter your registered email and we'll email you an OTP."}
           </p>
           <form onSubmit={requestOtp} noValidate>
-            {srv && <div className="errbox" role="alert">{srv}</div>}
             <Field label="Email" req error={err.email}>
               <input type="email" autoComplete="email" placeholder="you@example.com" value={f.email} onChange={set("email")} />
             </Field>
@@ -652,7 +638,7 @@ function ForgotPassword({ initialEmail, onBack, onDone }: { initialEmail: string
               </>
             )}
             <div className="row">
-              <a className="lnk" href="#" onClick={(e) => { e.preventDefault(); setUseQA((q) => !q); setErr({}); setSrv(""); }}>
+              <a className="lnk" href="#" onClick={(e) => { e.preventDefault(); setUseQA((q) => !q); setErr({}); }}>
                 {useQA ? "Forgot your security answer?" : "I remember my security answer"}
               </a>
             </div>
@@ -664,8 +650,6 @@ function ForgotPassword({ initialEmail, onBack, onDone }: { initialEmail: string
         <>
           <p className="note">Enter the OTP sent to <b>{f.email.trim()}</b> and choose a new password.</p>
           <form onSubmit={verify} noValidate>
-            {info && <div className="ok">{info}</div>}
-            {srv && <div className="errbox" role="alert">{srv}</div>}
             <Field label="OTP" req error={err.otp}>
               <input type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={8} placeholder="Enter OTP" value={f.otp} onChange={set("otp")} />
             </Field>
@@ -692,10 +676,9 @@ function ForgotPassword({ initialEmail, onBack, onDone }: { initialEmail: string
 /* ======================= SIGN UP ======================= */
 const EMPTY = { name: "", email: "", password: "", confirm: "", gender: "", dob: "", mobile: "", year: "", college: "", addr: "", state: "", city: "", sq: "", sa: "" };
 
-function SignUp({ go, onRegistered }: { go: Go; onRegistered: (notice: string) => void }) {
+function SignUp({ go, onRegistered }: { go: Go; onRegistered: () => void }) {
   const [f, setF] = useState(EMPTY);
   const [err, setErr] = useState<Errors>({});
-  const [srv, setSrv] = useState("");
   const [busy, setBusy] = useState(false);
   const recaptchaRef = useRef<ReCAPTCHA>(null);
   const [captchaToken, setCaptchaToken] = useState("");
@@ -734,7 +717,7 @@ function SignUp({ go, onRegistered }: { go: Go; onRegistered: (notice: string) =
     n.sq = f.sq ? "" : "Select a security question";
     n.sa = t("sa") ? "" : "Security answer is required";
     n.captcha = captchaToken ? "" : "Please complete the captcha";
-    setErr(n); setSrv("");
+    setErr(n);
     if (Object.values(n).some(Boolean)) { focusFirstError(e.currentTarget as HTMLFormElement); return; }
 
     setBusy(true);
@@ -756,22 +739,20 @@ function SignUp({ go, onRegistered }: { go: Go; onRegistered: (notice: string) =
     });
     setBusy(false);
     if (!r.ok) {
-      setSrv(r.message);
       toast(r.message, "error");
       // reCAPTCHA tokens are single-use, so reset the widget after any failed attempt
       recaptchaRef.current?.reset();
       setCaptchaToken("");
       return;
     }
-    toast("Account created successfully.");
-    onRegistered("Account created successfully. Please sign in.");
+    toast("Account created. Please sign in.");
+    onRegistered();
   };
 
   return (
     <section className="acard wide">
       <AuthHeader title="Create New Profile" />
       <form onSubmit={submit} noValidate>
-        {srv && <div className="errbox" role="alert">{srv}</div>}
         <fieldset className="grid">
           <legend>Your account</legend>
           <Field label="Full Name" req full error={err.name}>
@@ -980,7 +961,7 @@ function RegisteredEventCard({
   const [loadingMembers, setLoadingMembers] = useState(false);
   const [memberErr, setMemberErr] = useState("");
   const [addForm, setAddForm] = useState({ sfId: "", email: "" });
-  const [msg, setMsg] = useState<{ type: "ok" | "error"; text: string } | null>(null);
+  const [bad, setBad] = useState(""); // only for input mistakes: results are shown as toasts
   const [busy, setBusy] = useState(false);
   const [confirmKey, setConfirmKey] = useState<string | null>(null);
 
@@ -1008,27 +989,25 @@ function RegisteredEventCard({
     const next = !open;
     setOpen(next);
     setConfirmKey(null);
-    setMsg(null);
-    if (next) void loadMembers();
+    setBad("");
+    if (next && item.isGroup) void loadMembers(); // solo events have no team to list
   };
 
   const handleAdd = async (e: FormEvent) => {
     e.preventDefault();
     const sfId = addForm.sfId.trim().toUpperCase();
     const email = addForm.email.trim();
-    if (!sfId) { setMsg({ type: "error", text: "Enter the member's SF ID." }); return; }
-    if (!isEmail(email)) { setMsg({ type: "error", text: "Enter a valid member email." }); return; }
-    setBusy(true); setMsg(null);
+    if (!sfId) { setBad("Enter the member's SF ID."); return; }
+    if (!isEmail(email)) { setBad("Enter a valid member email."); return; }
+    setBusy(true); setBad("");
     try {
       await addEventMembers(session.token, item.eventId, [{ sfId, email }]);
       setAddForm({ sfId: "", email: "" });
-      setMsg({ type: "ok", text: `${sfId} added to your team.` });
       toast(`${sfId} added to team.`);
       await loadMembers();
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) { onLogout("Your session expired. Please sign in again."); return; }
       const m = err instanceof Error ? err.message : "Could not add member.";
-      setMsg({ type: "error", text: m });
       toast(m, "error");
     } finally {
       setBusy(false);
@@ -1038,7 +1017,7 @@ function RegisteredEventCard({
   const removeMember = async (m: RegisteredMember) => {
     const key = `rm:${m.sfId || m.email}`;
     if (confirmKey !== key) { setConfirmKey(key); return; }
-    setBusy(true); setMsg(null);
+    setBusy(true); setBad("");
     try {
       await deregisterEventMembers(session.token, item.eventId, [{ email: m.email, sfId: m.sfId }]);
       toast(`${m.sfId || m.email} removed.`);
@@ -1048,7 +1027,6 @@ function RegisteredEventCard({
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) { onLogout("Your session expired. Please sign in again."); return; }
       const errMsg = err instanceof Error ? err.message : "Could not remove member.";
-      setMsg({ type: "error", text: errMsg });
       toast(errMsg, "error");
     } finally {
       setBusy(false);
@@ -1059,7 +1037,7 @@ function RegisteredEventCard({
     const solo = members.length <= 1;
     const key = solo ? "leave" : "team";
     if (confirmKey !== key) { setConfirmKey(key); return; }
-    setBusy(true); setMsg(null);
+    setBusy(true); setBad("");
     try {
       if (solo) {
         const me = members[0] || { email: session.user.email || "", sfId: session.user.sfId || "" };
@@ -1074,7 +1052,6 @@ function RegisteredEventCard({
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) { onLogout("Your session expired. Please sign in again."); return; }
       const errMsg = err instanceof Error ? err.message : "Could not deregister.";
-      setMsg({ type: "error", text: errMsg });
       toast(errMsg, "error");
     } finally {
       setBusy(false);
@@ -1157,7 +1134,7 @@ function RegisteredEventCard({
             </form>
           )}
 
-          {msg && <div className={msg.type === "error" ? "errbox" : "ok"}>{msg.text}</div>}
+          {bad && <div className="errbox" role="alert">{bad}</div>}
 
           <div className="meta">
             <button
@@ -1289,8 +1266,6 @@ function RegisteredEventsTab({
 function PasswordTab({ user, call }: { user: User; call: ApiCall }) {
   const [f, setF] = useState({ email: typeof user.email === "string" ? user.email : "", old: "", pw: "", confirm: "" });
   const [err, setErr] = useState<Errors>({});
-  const [srv, setSrv] = useState("");
-  const [ok, setOk] = useState("");
   const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof f) => (e: FormChange) => { setF((x) => ({ ...x, [k]: e.target.value })); setErr((x) => ({ ...x, [k]: "" })); };
 
@@ -1301,21 +1276,18 @@ function PasswordTab({ user, call }: { user: User; call: ApiCall }) {
     n.old = !f.old ? "Current password is required" : "";
     n.pw = !f.pw ? "New password is required" : (f.pw.length < 8 || !/[A-Za-z]/.test(f.pw) || !/\d/.test(f.pw)) ? "At least 8 characters with letters and numbers" : "";
     n.confirm = !f.confirm ? "Confirm your password" : f.confirm !== f.pw ? "Passwords do not match" : "";
-    setErr(n); setSrv(""); setOk("");
+    setErr(n);
     if (Object.values(n).some(Boolean)) return;
     setBusy(true);
     const r = await call("/changePassword", { email: f.email.trim(), oldPassword: f.old, newPassword: f.pw, password: f.pw });
     setBusy(false);
     toastResult(r, "Password updated.");
-    if (!r.ok) { setSrv(r.message); return; }
-    setOk(r.message || "Password updated successfully.");
+    if (!r.ok) return;
     setF((x) => ({ ...x, old: "", pw: "", confirm: "" }));
   };
 
   return (
     <form onSubmit={submit} noValidate>
-      {ok && <div className="ok">{ok}</div>}
-      {srv && <div className="errbox" role="alert">{srv}</div>}
       {!(typeof user.email === "string" && isEmail(user.email)) && <Field label="Account Email" req error={err.email}>
         <input type="email" autoComplete="username" value={f.email} onChange={set("email")} placeholder="you@example.com" />
       </Field>}
@@ -1339,7 +1311,6 @@ function IdeasTab({ call }: { call: ApiCall }) {
   const [f, setF] = useState({ title: "", idea: "", category: "" });
   const [err, setErr] = useState<Errors>({});
   const [srv, setSrv] = useState("");
-  const [ok, setOk] = useState("");
   const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof f) => (e: FormChange) => { setF((x) => ({ ...x, [k]: e.target.value })); setErr((x) => ({ ...x, [k]: "" })); };
 
@@ -1356,14 +1327,13 @@ function IdeasTab({ call }: { call: ApiCall }) {
     n.title = f.title.trim() ? "" : "Title is required";
     n.idea = f.idea.trim() ? "" : "Describe your idea";
     n.category = f.category.trim() ? "" : "Category is required";
-    setErr(n); setSrv(""); setOk("");
+    setErr(n); setSrv("");
     if (Object.values(n).some(Boolean)) return;
     setBusy(true);
     const r = await call("/ideas/submitIdeas", { title: f.title.trim(), idea: f.idea.trim(), category: f.category.trim() });
     setBusy(false);
     toastResult(r, "Idea submitted.");
-    if (!r.ok) { setSrv(r.message); return; }
-    setOk(r.message || "Idea submitted.");
+    if (!r.ok) return;
     setF({ title: "", idea: "", category: "" });
     load();
   };
@@ -1371,7 +1341,6 @@ function IdeasTab({ call }: { call: ApiCall }) {
   return (
     <>
       <form onSubmit={submit} noValidate>
-        {ok && <div className="ok">{ok}</div>}
         {srv && <div className="errbox" role="alert">{srv}</div>}
         <Field label="Title" req error={err.title}>
           <input type="text" placeholder="Idea title" value={f.title} onChange={set("title")} />
@@ -1425,11 +1394,9 @@ function ComplaintsTab({ call, userEmail }: { call: ApiCall; userEmail?: string 
   const [f, setF] = useState({ type: "", issue: "" });
   const [err, setErr] = useState<Errors>({});
   const [srv, setSrv] = useState("");
-  const [ok, setOk] = useState("");
   const [busy, setBusy] = useState(false);
   const [cancelling, setCancelling] = useState<string | null>(null);
   const [confirmKey, setConfirmKey] = useState<string | null>(null);
-  const [cancelErr, setCancelErr] = useState<{ key: string; message: string } | null>(null);
   const set = (k: keyof typeof f) => (e: FormChange) => { setF((x) => ({ ...x, [k]: e.target.value })); setErr((x) => ({ ...x, [k]: "" })); };
 
   const load = useCallback(async () => {
@@ -1444,14 +1411,13 @@ function ComplaintsTab({ call, userEmail }: { call: ApiCall; userEmail?: string 
     const n: Errors = {};
     n.type = f.type.trim() ? "" : "Complaint type is required";
     n.issue = f.issue.trim() ? "" : "Describe the issue";
-    setErr(n); setSrv(""); setOk("");
+    setErr(n); setSrv("");
     if (Object.values(n).some(Boolean)) return;
     setBusy(true);
     const r = await call("/complaints/submitComplaints", { type: f.type.trim(), issue: f.issue.trim() });
     setBusy(false);
     toastResult(r, "Complaint submitted.");
-    if (!r.ok) { setSrv(r.message); return; }
-    setOk(r.message || "Complaint submitted.");
+    if (!r.ok) return;
     setF({ type: "", issue: "" });
     load();
   };
@@ -1459,13 +1425,10 @@ function ComplaintsTab({ call, userEmail }: { call: ApiCall; userEmail?: string 
   const cancel = async (it: Complaint, itemKey: string) => {
     const complaintId = getComplaintId(it);
     if (complaintId === null) {
-      const msg = "Complaint ID is missing from the server response.";
-      setSrv(msg);
-      setCancelErr({ key: itemKey, message: msg });
-      toast(msg, "error");
+      toast("Complaint ID is missing from the server response.", "error");
       return;
     }
-    setSrv(""); setOk(""); setCancelErr(null); setCancelling(itemKey);
+    setCancelling(itemKey);
     try {
       let r = await call("/complaints/cancelComplaints", { id: complaintId });
       // Fallback if backend validates an alias key (e.g. complaintId/complaint_id) or email alongside id
@@ -1480,13 +1443,8 @@ function ComplaintsTab({ call, userEmail }: { call: ApiCall; userEmail?: string 
         });
       }
       toastResult(r, "Complaint cancelled.");
-      if (!r.ok) {
-        setSrv(r.message);
-        setCancelErr({ key: itemKey, message: r.message });
-        return;
-      }
+      if (!r.ok) return;
       setConfirmKey(null);
-      setOk("Complaint cancelled.");
       await load();
     } finally {
       setCancelling(null);
@@ -1496,7 +1454,6 @@ function ComplaintsTab({ call, userEmail }: { call: ApiCall; userEmail?: string 
   return (
     <>
       <form onSubmit={submit} noValidate>
-        {ok && <div className="ok">{ok}</div>}
         {srv && <div className="errbox" role="alert">{srv}</div>}
         <Field label="Type" req error={err.type}>
           <input type="text" placeholder="e.g. Payment, Login, Accommodation" value={f.type} onChange={set("type")} />
@@ -1542,7 +1499,7 @@ function ComplaintsTab({ call, userEmail }: { call: ApiCall; userEmail?: string 
                           className="btn sm"
                           type="button"
                           disabled={isCancelling}
-                          onClick={() => { setConfirmKey(null); setCancelErr(null); }}
+                          onClick={() => setConfirmKey(null)}
                           style={{ marginLeft: 0, background: "transparent", borderColor: "var(--line)" }}
                         >
                           Keep
@@ -1553,7 +1510,7 @@ function ComplaintsTab({ call, userEmail }: { call: ApiCall; userEmail?: string 
                         className="btn sm"
                         type="button"
                         disabled={isCancelling}
-                        onClick={() => { setCancelErr(null); setConfirmKey(itemKey); }}
+                        onClick={() => setConfirmKey(itemKey)}
                         style={{ marginLeft: 0 }}
                       >
                         Cancel
@@ -1562,9 +1519,6 @@ function ComplaintsTab({ call, userEmail }: { call: ApiCall; userEmail?: string 
                   </span>
                 )}
               </div>
-              {cancelErr?.key === itemKey && (
-                <div className="errbox" role="alert" style={{ marginTop: 10 }}>{cancelErr.message}</div>
-              )}
             </div>
           );
         })}
@@ -1575,7 +1529,7 @@ function ComplaintsTab({ call, userEmail }: { call: ApiCall; userEmail?: string 
 
 /* ======================= HOME PAGE CLIENT ======================= */
 export default function HomeClient() {
-  const { view, notice, go } = useHomeShell();
+  const { view, go } = useHomeShell();
   const router = useRouter();
   const [session, setSession] = useState<Session | null>(null); // { token, user }
   const [payModalOpen, setPayModalOpen] = useState(false);
@@ -1651,8 +1605,8 @@ export default function HomeClient() {
               <div className={"gate-card" + (view === "signup" ? " wide" : "")}>
                 <GateArt onBack={() => go("home")} />
                 {view === "signup"
-                  ? <SignUp go={go} onRegistered={(m) => go("signin", m)} />
-                  : <SignIn go={go} notice={notice} onSession={onSession} />}
+                  ? <SignUp go={go} onRegistered={() => go("signin")} />
+                  : <SignIn go={go} onSession={onSession} />}
               </div>
             )}
           </div>

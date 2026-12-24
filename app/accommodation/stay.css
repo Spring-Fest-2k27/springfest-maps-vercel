@@ -26,11 +26,33 @@
 @media (max-width: 600px), (max-aspect-ratio: 3/4) {
   .sf-accommodation .lv-stage { top: -6vh; mask-image: linear-gradient(#000 88%, transparent); }
   .sf-accommodation .lv-scene::after { content: ""; position: absolute; inset: 0 0 auto; height: 200px; background: linear-gradient(rgba(20, 14, 38, 0.94) 65%, transparent); }
-  .acc-stay { width: auto; max-width: none; min-height: 100vh; min-height: 100svh; margin: 0; padding: calc(84px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; }
-  .sf-accommodation .acc-stay h1 { margin-bottom: auto; font-size: clamp(30px, 9vw, 60px); }
-  .acc-main-card { flex: none; min-height: 88px; margin-top: 300px; }
-  .acc-cards { gap: 8px; margin-top: 10px; }
-  .acc-cards .lq-card { min-height: 88px; padding: 8px 4px 18px; }
+  .acc-stay { width: auto; max-width: none; height: var(--app-h); margin: 0; padding: calc(76px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; overflow-y: auto; }
+  .acc-stay > * { flex: none; }
+  .sf-accommodation .acc-stay h1 { margin-bottom: auto; font-size: clamp(28px, 8.6vw, 60px); }
+  .acc-rules { order: 1; margin-top: 12px; padding: 9px 14px 10px; font-size: 15px; line-height: 1.38; }
+  .sf-accommodation .acc-rules h2 { margin-bottom: 2px; font-size: 18px; }
+  .acc-rules p { margin-top: 2px; font-size: 14px; }
+  .acc-main-card { order: 2; min-height: 90px; margin-top: 10px; }
+  .acc-cards { order: 3; gap: 8px; margin-top: 8px; }
+  .acc-cards .lq-card { min-height: 84px; padding: 8px 4px 18px; }
+}
+/* phones held sideways */
+@media (max-height: 500px) and (min-aspect-ratio: 3/4) {
+  .sf-shell.sf-accommodation-route > .topbar { background: none; }
+  .acc-stay { height: var(--app-h); padding: 10px 0 8px; overflow-y: auto; }
+  .sf-accommodation .acc-stay h1 { margin: 0 70px 6px 0; font-size: 22px; }
+  .acc-main-card { min-height: 74px; }
+  .acc-main-card .lq-text b { font-size: 20px; }
+  .acc-cards { margin-top: 8px; gap: 8px; }
+  .acc-cards .lq-card { flex-direction: row; min-height: 62px; gap: 6px; padding: 4px 4px 16px; }
+  .acc-rules { margin-top: 8px; padding: 7px 14px 8px; font-size: 14px; line-height: 1.3; }
+  .sf-accommodation .acc-rules h2 { margin: 0; font-size: 16px; }
+  .acc-rules p { margin: 0; font-size: 13px; }
+}
+/* one screen on phones: the page itself never scrolls (.sf-shell matters, see layout.tsx) */
+@media (max-width: 600px), (max-aspect-ratio: 3/4), (max-height: 500px) {
+  html:has(.sf-shell.sf-accommodation-route), body:has(.sf-shell.sf-accommodation-route) { height: 100%; min-height: 0; overflow: hidden; overscroll-behavior: none; }
+  .sf-shell.sf-accommodation-route { height: var(--app-h); min-height: 0; overflow: hidden; }
 }
 
 /* ---------- dialogs: one flat surface, hairlines between groups, one main action per view ---------- */
@@ -141,8 +163,8 @@
 
 @media (max-width: 600px) {
   /* bottom sheet */
-  .sf-accommodation .acc-backdrop { align-items: flex-end; padding: 0; }
-  .sf-accommodation .acc-dialog { width: 100%; max-width: none; max-height: 90vh; max-height: 90dvh; margin: auto 0 0; border-width: 1px 0 0; border-radius: 18px 18px 0 0; }
+  .sf-accommodation .acc-backdrop { bottom: auto; height: var(--app-h); align-items: flex-end; padding: 0; } /* above the browser's own bottom bar */
+  .sf-accommodation .acc-dialog { width: 100%; max-width: none; max-height: calc(var(--app-h) * 0.92); margin: auto 0 0; border-width: 1px 0 0; border-radius: 18px 18px 0 0; }
   @keyframes acc-in { from { transform: translateY(60%); } }
   .sf-accommodation .acc-dialog-heading { padding: 14px 10px 10px 20px; }
   .sf-accommodation .acc-dialog h2 { font-size: 22px; }
