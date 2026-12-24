@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { INCLUDE_SELF_IN_TEAM } from "./config";
 import * as api from "./api";
 import { CheckIcon } from "./icons";
+import { toast } from "../toast";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const blank = () => ({ sfId: "", email: "" });
@@ -61,10 +62,16 @@ function RegisterForm({ ev, session, min, max, onDone, onAlready }) {
     setBusy(true);
     try {
       const res = await api.registerForEvent(session.token, ev.id, team);
+      toast(`Registered for ${ev.name.trim()}.`);
       onDone((res && res.message) || "You’re registered!");
     } catch (err) {
-      if (/already/i.test(err.message)) onAlready(err.message);
-      else setError(err.message);
+      if (/already/i.test(err.message)) {
+        toast(err.message, "info");
+        onAlready(err.message);
+      } else {
+        toast(err.message, "error");
+        setError(err.message);
+      }
     } finally {
       setBusy(false);
     }
@@ -169,9 +176,11 @@ function ManageTeam({ ev, session, max, flash, onGone }) {
     try {
       await fn();
       setMsg({ type: "ok", text: okText });
+      toast(okText);
       if (after) await after();
     } catch (e) {
       setMsg({ type: "error", text: e.message });
+      toast(e.message, "error");
     } finally {
       setBusy(false);
       setConfirm(null);

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import { toast } from "../toast";
 import {
   type PaymentPayload,
   type RazorpayOrderData,
@@ -10,6 +11,8 @@ import {
 } from "./api";
 
 const RAZORPAY_SCRIPT_SRC = "https://checkout.razorpay.com/v1/checkout.js";
+const LINK_READY = "Payment link ready. Use Proceed to Razorpay to continue.";
+const UNAVAILABLE = "Online payment is unavailable right now. Please try again later.";
 
 type RazorpayFailureResponse = {
   error?: {
@@ -189,6 +192,7 @@ export function useRazorpayPayment(): UseRazorpayResult {
         if (initiated.paymentUrl && !order?.orderId) {
           setPaymentUrl(initiated.paymentUrl);
           setMessage(initiated.message);
+          toast(LINK_READY, "info");
           setLoading(false);
           return;
         }
@@ -202,10 +206,12 @@ export function useRazorpayPayment(): UseRazorpayResult {
               setMessage(
                 "Could not load Razorpay Checkout script. Use the payment link below to continue."
               );
+              toast(LINK_READY, "info");
             } else {
               setError(
                 "Could not load Razorpay Checkout. Check your internet connection or ad blocker and try again."
               );
+              toast("Could not load Razorpay Checkout. Please try again.", "error");
             }
             setLoading(false);
             return;
@@ -222,14 +228,16 @@ export function useRazorpayPayment(): UseRazorpayResult {
                   const verifyMsg = await verifyPayment(token, response);
                   setMessage(
                     verifyMsg ||
-                      `Payment completed (ID: ${response.razorpay_payment_id}).`
+                      `Payment received (ID: ${response.razorpay_payment_id}). Waiting for confirmation.`
                   );
+                  toast("Payment received. Confirming it now.", "info");
                 } catch (err) {
                   setError(
                     err instanceof Error
                       ? err.message
                       : "Payment received, but verification failed. Please contact the accommodation team."
                   );
+                  toast("Payment received, but verification failed. Please contact the accommodation team.", "error");
                 } finally {
                   setLoading(false);
                   if (onSuccess) await onSuccess(response);
@@ -239,11 +247,13 @@ export function useRazorpayPayment(): UseRazorpayResult {
             () => {
               setLoading(false);
               setMessage("Razorpay checkout was closed before completing payment.");
+              toast("Checkout closed. Payment was not completed.", "info");
             }
           );
 
           if (!options) {
             setError("Razorpay key is missing. Set NEXT_PUBLIC_RAZORPAY_KEY_ID in .env.local.");
+            toast(UNAVAILABLE, "error");
             setLoading(false);
             return;
           }
@@ -251,11 +261,12 @@ export function useRazorpayPayment(): UseRazorpayResult {
           const rzp = new window.Razorpay(options);
           rzp.on("payment.failed", (failure) => {
             setLoading(false);
-            setError(
+            const reason =
               failure?.error?.description ||
-                failure?.error?.reason ||
-                "Payment failed. Please try again."
-            );
+              failure?.error?.reason ||
+              "Payment failed. Please try again.";
+            setError(reason);
+            toast(reason, "error");
           });
           rzp.open();
           return;
@@ -265,17 +276,22 @@ export function useRazorpayPayment(): UseRazorpayResult {
         if (initiated.paymentUrl) {
           setPaymentUrl(initiated.paymentUrl);
           setMessage(initiated.message);
+          toast(LINK_READY, "info");
         } else if (!resolvedKey) {
           setMessage(initiated.message);
           setError(
             "Razorpay key is not configured. Set NEXT_PUBLIC_RAZORPAY_KEY_ID in .env.local or return key_id from /payment/initiate."
           );
+          toast(UNAVAILABLE, "error");
         } else {
           setMessage(initiated.message);
+          toast(initiated.message, "info");
         }
         setLoading(false);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Could not initiate payment.");
+        const reason = err instanceof Error ? err.message : "Could not initiate payment.";
+        setError(reason);
+        toast(reason, "error");
         setLoading(false);
       }
     },

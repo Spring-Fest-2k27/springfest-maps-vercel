@@ -1,6 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { toast } from "../toast";
+import LiquidCard from "../components/scene/LiquidCard";
+import LivingScene from "../components/scene/LivingScene";
+import { DRAGON_WHEEL } from "./scene";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AccoApiError,
@@ -9,20 +13,24 @@ import {
   type FaqItem,
   type HallResult,
   type MembersResult,
+  type PaidResult,
   type PaymentType,
   addContingentMembers,
   createContingent,
   fetchFaqs,
   findCurrentMember,
   getContingentMembers,
+  getPaidStatus,
   getUserHall,
   isContingentLeader,
-  isPaidStatus,
   joinContingent,
   leaveContingent,
   readStoredSession,
 } from "./api";
-import { useRazorpayPayment } from "./useRazorpay";
+import { signOut } from "../dashboard/session";
+import type { PendingPayment } from "./pendingPayment";
+import { usePaymentForm } from "./usePaymentForm";
+import { usePendingPayment } from "./usePendingPayment";
 
 type DialogId = "contingent" | "info" | "rules" | "faq" | "map";
 type ContingentView = "choose" | "join" | "create";
@@ -46,12 +54,11 @@ const FALLBACK_FAQS: FaqItem[] = [
   },
   {
     question: "Where can I find the campus map?",
-    answer: "Use the Map signboard or open the interactive campus map at /maps.",
+    answer: "Use the Map card or open the interactive campus map at /maps.",
   },
 ];
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const PHONE_RE = /^\d{10}$/;
 
 function JoinIcon() {
   return (
@@ -137,25 +144,77 @@ function MapIcon() {
   );
 }
 
+const INFO_CARDS: Array<{ id: DialogId; label: string; Icon: () => React.JSX.Element }> = [
+  { id: "info", label: "Info", Icon: InfoIcon },
+  { id: "rules", label: "Rules", Icon: RulesIcon },
+  { id: "faq", label: "FAQ", Icon: FaqIcon },
+  { id: "map", label: "Map", Icon: MapIcon },
+];
+
 const DIALOG_TITLES: Record<DialogId, string> = {
   contingent: "Contingent",
-  info: "Accommodation Info",
-  rules: "Accommodation Rules",
-  faq: "Frequently Asked Questions",
-  map: "Campus Map",
+  info: "Accommodation info",
+  rules: "Accommodation rules",
+  faq: "Frequently asked questions",
+  map: "Campus map",
 };
+
+function CrossIcon() {
+  return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>;
+}
+
+/** Heading of a step inside a dialog, with the way back. */
+function StepHeader({ title, onBack }: { title: string; onBack: () => void }) {
+  return (
+    <div className="acc-step">
+      <button type="button" className="acc-back" onClick={onBack}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+        Back
+      </button>
+      <h3>{title}</h3>
+    </div>
+  );
+}
+
+function PaidState({ paid }: { paid: boolean }) {
+  return <span className={`acc-paid ${paid ? "is-paid" : ""}`}>{paid ? "Paid" : "Unpaid"}</span>;
+}
 
 function SignInNotice({ expired }: { expired?: boolean }) {
   return (
     <div className="acc-auth-box">
-      <p className="acc-status">
+      <p>
         {expired
           ? "Your session has expired. Please sign in again to manage accommodation."
           : "Please sign in to join or create a contingent, check hall allotment, or make a payment."}
       </p>
-      <Link className="acc-btn acc-btn-primary" href="/?login=1">
-        Sign in
-      </Link>
+      {expired ? (
+        <button type="button" className="acc-btn acc-btn-primary" onClick={() => signOut(true)}>
+          Sign in again
+        </button>
+      ) : (
+        <Link className="acc-btn acc-btn-primary" href="/?login=1">
+          Sign in
+        </Link>
+      )}
+    </div>
+  );
+}
+
+function PendingNotice({ pending, stalled, onCheck }: { pending: PendingPayment; stalled: boolean; onCheck: () => void }) {
+  return (
+    <div className="acc-pending" role="status">
+      <b>{stalled ? "Still waiting for confirmation" : "Confirming your payment…"}</b>
+      <p>Razorpay received your payment. Please don’t pay again. Payment ID: {pending.paymentId}</p>
+      {stalled && (
+        <>
+          <p>
+            If this doesn’t change by tomorrow, send the payment ID to{" "}
+            <a href="mailto:accommodation@springfest.in">accommodation@springfest.in</a>
+          </p>
+          <button type="button" className="acc-text-btn" onClick={onCheck}>Check again</button>
+        </>
+      )}
     </div>
   );
 }
@@ -169,81 +228,30 @@ function PaymentPanel({
   session: AccoSession;
   paymentType: PaymentType;
   onClose: () => void;
-  onPaymentSuccess?: () => void | Promise<void>;
+  onPaymentSuccess: (type: PaymentType, paymentId: string) => void;
 }) {
-  const [checkIn, setCheckIn] = useState("");
-  const [checkOut, setCheckOut] = useState("");
-  const [emergencyNumber, setEmergencyNumber] = useState("");
-  const [validationError, setValidationError] = useState("");
-  const razorpay = useRazorpayPayment();
-
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setValidationError("");
-    razorpay.reset();
-
-    if (!checkIn) {
-      setValidationError("Please select a check-in date.");
-      return;
-    }
-    if (!checkOut) {
-      setValidationError("Please select a check-out date.");
-      return;
-    }
-    if (checkOut <= checkIn) {
-      setValidationError("Check-out date must be after the check-in date.");
-      return;
-    }
-    const cleanPhone = emergencyNumber.replace(/\D/g, "");
-    if (!PHONE_RE.test(cleanPhone)) {
-      setValidationError("Please enter a valid 10-digit emergency phone number.");
-      return;
-    }
-
-    await razorpay.startPayment(
-      session.token,
-      {
-        check_in: checkIn,
-        check_out: checkOut,
-        emergency_number: cleanPhone,
-        type_of_acco: "Common",
-        type_of_payment: paymentType,
-      },
-      {
-        name: session.user.name,
-        email: session.user.email,
-        contact: cleanPhone,
-      },
-      onPaymentSuccess
-    );
-  };
-
-  const displayError = validationError || razorpay.error;
+  const form = usePaymentForm({
+    token: session.token,
+    paymentType,
+    prefill: { name: session.user.name, email: session.user.email },
+    onSuccess: (response) => onPaymentSuccess(paymentType, response.razorpay_payment_id),
+  });
 
   return (
-    <form className="acc-panel" onSubmit={handleSubmit}>
-      <div className="acc-panel-header">
-        <h3>
-          {paymentType === "Contingent"
-            ? "Whole Contingent Payment"
-            : "Individual Payment"}
-        </h3>
-        <button type="button" className="acc-link-btn" onClick={onClose}>
-          Cancel
-        </button>
-      </div>
-      <p className="acc-hint">
-        Accommodation type: <strong>Common</strong> · Payment type:{" "}
-        <strong>{paymentType}</strong> · Powered by Razorpay
-      </p>
+    <form className="acc-panel" onSubmit={form.handleSubmit}>
+      <StepHeader
+        title={paymentType === "Contingent" ? "Pay for whole contingent" : "Pay individually"}
+        onBack={onClose}
+      />
+      <p className="acc-hint">Common accommodation. You will pay securely through Razorpay.</p>
 
       <div className="acc-field-row">
         <label className="acc-field">
           <span>Check-in date</span>
           <input
             type="date"
-            value={checkIn}
-            onChange={(e) => setCheckIn(e.target.value)}
+            value={form.checkIn}
+            onChange={(e) => form.setCheckIn(e.target.value)}
             required
           />
         </label>
@@ -251,38 +259,38 @@ function PaymentPanel({
           <span>Check-out date</span>
           <input
             type="date"
-            value={checkOut}
-            min={checkIn || undefined}
-            onChange={(e) => setCheckOut(e.target.value)}
+            value={form.checkOut}
+            min={form.checkIn || undefined}
+            onChange={(e) => form.setCheckOut(e.target.value)}
             required
           />
         </label>
       </div>
 
       <label className="acc-field">
-        <span>Emergency contact number (10 digits)</span>
+        <span>Emergency contact number</span>
         <input
           type="tel"
           inputMode="numeric"
           maxLength={10}
-          placeholder="9876543210"
-          value={emergencyNumber}
-          onChange={(e) => setEmergencyNumber(e.target.value.replace(/\D/g, "").slice(0, 10))}
+          placeholder="10-digit mobile number"
+          value={form.emergencyNumber}
+          onChange={(e) => form.updatePhone(e.target.value)}
           required
         />
       </label>
 
-      {displayError && <p className="acc-alert acc-alert-error">{displayError}</p>}
-      {(razorpay.message || razorpay.paymentUrl || razorpay.paymentId) && (
+      {form.error && <p className="acc-alert acc-alert-error">{form.error}</p>}
+      {(form.message || form.paymentUrl || form.paymentId) && (
         <div className="acc-alert acc-alert-success">
-          {razorpay.message && <p>{razorpay.message}</p>}
-          {razorpay.paymentId && !razorpay.message && (
-            <p>Payment completed (ID: {razorpay.paymentId}).</p>
+          {form.message && <p>{form.message}</p>}
+          {form.paymentId && !form.message && (
+            <p>Payment completed (ID: {form.paymentId}).</p>
           )}
-          {razorpay.paymentUrl && (
+          {form.paymentUrl && (
             <a
               className="acc-btn acc-btn-primary acc-inline-btn"
-              href={razorpay.paymentUrl}
+              href={form.paymentUrl}
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -292,8 +300,8 @@ function PaymentPanel({
         </div>
       )}
 
-      <button type="submit" className="acc-btn acc-btn-primary" disabled={razorpay.loading}>
-        {razorpay.loading ? "Opening Razorpay…" : "Initiate Payment"}
+      <button type="submit" className="acc-btn acc-btn-primary" disabled={form.loading}>
+        {form.loading ? "Opening Razorpay…" : "Continue to payment"}
       </button>
     </form>
   );
@@ -303,20 +311,25 @@ function ContingentDashboard({
   session,
   contingent,
   notice,
+  selfPaid,
+  pendingNotice,
+  onPaid,
   onRefresh,
   onNotice,
 }: {
   session: AccoSession;
   contingent: ContingentData;
   notice: string;
+  selfPaid: boolean;
+  /** Shown, with both pay buttons locked, while a payment is being confirmed. */
+  pendingNotice: React.ReactNode;
+  onPaid: (type: PaymentType, paymentId: string) => void;
   onRefresh: () => Promise<void>;
   onNotice: (msg: string) => void;
 }) {
   const isLeader = isContingentLeader(contingent, session.user);
   const currentMember = findCurrentMember(contingent, session.user);
-  const individualPaid = currentMember
-    ? currentMember.paymentStatus
-    : isPaidStatus(session.user.payment_status);
+  const individualPaid = selfPaid || Boolean(currentMember?.paymentStatus);
 
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState("");
@@ -334,9 +347,11 @@ function ContingentDashboard({
     try {
       await navigator.clipboard.writeText(contingent.code);
       setCopied(true);
+      toast("Contingent code copied.");
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
       setCopied(false);
+      toast("Could not copy the code. Please copy it manually.", "error");
     }
   };
 
@@ -347,9 +362,13 @@ function ContingentDashboard({
       const res = await leaveContingent(session.token);
       setConfirmLeave(false);
       onNotice(res.message);
+      if (res.code === 0) toast("You left the contingent.");
+      else toast(res.message, "info");
       await onRefresh();
     } catch (err) {
-      setError(err instanceof AccoApiError ? err.message : "Could not leave contingent.");
+      const message = err instanceof AccoApiError ? err.message : "Could not leave contingent.";
+      setError(message);
+      toast(message, "error");
     } finally {
       setLeaving(false);
     }
@@ -359,176 +378,198 @@ function ContingentDashboard({
     e.preventDefault();
     setError("");
 
-    const validRows = rows.map((r) => ({ sfId: r.sfId.trim(), email: r.email.trim() }));
+    const validRows = rows.map((r) => ({ sfId: r.sfId.trim().toUpperCase(), email: r.email.trim() }));
     if (validRows.some((r) => !r.sfId || !EMAIL_RE.test(r.email))) {
       setError("Please enter a valid SF ID and email address for every member.");
       return;
+    }
+
+    const seenIds = new Set<string>();
+    const seenEmails = new Set<string>();
+    for (const row of validRows) {
+      const mail = row.email.toLowerCase();
+      if (seenIds.has(row.sfId) || seenEmails.has(mail)) {
+        setError("Each member row must have a unique SF ID and email.");
+        return;
+      }
+      seenIds.add(row.sfId);
+      seenEmails.add(mail);
     }
 
     setAdding(true);
     try {
       const res = await addContingentMembers(session.token, validRows);
       onNotice(`${res.message} (${res.count} added)`);
+      toast(`${res.count} member${res.count === 1 ? "" : "s"} added to your contingent.`);
       setRows([{ sfId: "", email: "" }]);
       setShowAdd(false);
       await onRefresh();
     } catch (err) {
-      setError(err instanceof AccoApiError ? err.message : "Could not add members.");
+      const message = err instanceof AccoApiError ? err.message : "Could not add members.";
+      setError(message);
+      toast(message, "error");
     } finally {
       setAdding(false);
     }
   };
+
+  if (paymentMode) {
+    return (
+      <PaymentPanel
+        session={session}
+        paymentType={paymentMode}
+        onClose={() => setPaymentMode(null)}
+        onPaymentSuccess={(type, paymentId) => {
+          setPaymentMode(null);
+          onPaid(type, paymentId);
+        }}
+      />
+    );
+  }
+
+  if (isLeader && showAdd) {
+    return (
+    <form className="acc-panel" onSubmit={handleAddMembers}>
+      <StepHeader
+        title="Add members"
+        onBack={() => {
+          setError("");
+          setShowAdd(false);
+        }}
+      />
+      <p className="acc-hint">Enter each person’s SF ID and the email on their account.</p>
+      {error && <p className="acc-alert acc-alert-error">{error}</p>}
+      {rows.map((row, index) => (
+        <div className="acc-member-input-row" key={index}>
+          <input
+            type="text"
+            placeholder="SF ID"
+            aria-label={`SF ID of member ${index + 1}`}
+            value={row.sfId}
+            onChange={(e) =>
+              setRows((prev) =>
+                prev.map((item, i) =>
+                  i === index ? { ...item, sfId: e.target.value } : item
+                )
+              )
+            }
+            required
+          />
+          <input
+            type="email"
+            placeholder="Email"
+            aria-label={`Email of member ${index + 1}`}
+            value={row.email}
+            onChange={(e) =>
+              setRows((prev) =>
+                prev.map((item, i) =>
+                  i === index ? { ...item, email: e.target.value } : item
+                )
+              )
+            }
+            required
+          />
+          {rows.length > 1 && (
+            <button
+              type="button"
+              className="acc-remove"
+              aria-label={`Remove member ${index + 1}`}
+              onClick={() => setRows((prev) => prev.filter((_, i) => i !== index))}
+            >
+              <CrossIcon />
+            </button>
+          )}
+        </div>
+      ))}
+      <div className="acc-form-end">
+        <button
+          type="button"
+          className="acc-text-btn"
+          onClick={() => setRows((prev) => [...prev, { sfId: "", email: "" }])}
+        >
+          Add another person
+        </button>
+        <button type="submit" className="acc-btn acc-btn-primary" disabled={adding}>
+          {adding ? "Adding…" : "Add to contingent"}
+        </button>
+      </div>
+    </form>
+    );
+  }
 
   return (
     <div className="acc-dashboard">
       {notice && <p className="acc-alert acc-alert-success">{notice}</p>}
       {error && <p className="acc-alert acc-alert-error">{error}</p>}
 
-      <div className="acc-summary-card">
-        <div className="acc-summary-top">
-          <div>
-            <span className="acc-role-badge">
-              {isLeader ? "Leader Contingent View" : "Member Contingent View"}
-            </span>
-            <h3 className="acc-contingent-name">{contingent.contingent_name}</h3>
-            <p className="acc-meta">
-              Contingent ID: <strong>{contingent.id}</strong>
-            </p>
-          </div>
-          <span
-            className={`acc-badge ${
-              contingent.contingent_payment_status ? "acc-badge-paid" : "acc-badge-unpaid"
-            }`}
-          >
-            {contingent.contingent_payment_status ? "Contingent Paid" : "Contingent Unpaid"}
-          </span>
+      <div className="acc-summary-top">
+        <div>
+          <h3 className="acc-contingent-name">{contingent.contingent_name}</h3>
+          <p className="acc-meta">
+            {isLeader ? "You lead this contingent" : "You are a member"} · ID {contingent.id}
+          </p>
         </div>
-
-        {contingent.code && (
-          <div className="acc-code-row">
-            <div>
-              <span className="acc-code-label">Contingent Code</span>
-              <code className="acc-code-value">{contingent.code}</code>
-            </div>
-            <button type="button" className="acc-btn acc-btn-secondary" onClick={handleCopyCode}>
-              {copied ? "Copied!" : "Copy Code"}
-            </button>
-          </div>
-        )}
+        <PaidState paid={contingent.contingent_payment_status} />
       </div>
 
-      <div className="acc-action-bar">
-        <button
-          type="button"
-          className="acc-btn acc-btn-primary"
-          disabled={individualPaid}
-          onClick={() => setPaymentMode("Individual")}
-        >
-          {individualPaid ? "Individual Payment Paid" : "Pay Individually"}
-        </button>
+      {contingent.code && (
+        <div className="acc-code-row">
+          <div>
+            <span className="acc-code-label">Contingent code</span>
+            <code className="acc-code-value">{contingent.code}</code>
+          </div>
+          <button type="button" className="acc-text-btn" onClick={handleCopyCode}>
+            {copied ? "Copied" : "Copy code"}
+          </button>
+        </div>
+      )}
 
+      {pendingNotice}
+
+      <div className="acc-action-bar">
         {isLeader && (
           <button
             type="button"
             className="acc-btn acc-btn-primary"
-            disabled={contingent.contingent_payment_status}
+            disabled={contingent.contingent_payment_status || Boolean(pendingNotice)}
             onClick={() => setPaymentMode("Contingent")}
           >
-            {contingent.contingent_payment_status
-              ? "Contingent Payment Paid"
-              : "Pay for Whole Contingent"}
+            {contingent.contingent_payment_status ? "Contingent paid" : "Pay for whole contingent"}
           </button>
         )}
-
-        {isLeader && (
-          <button
-            type="button"
-            className="acc-btn acc-btn-secondary"
-            onClick={() => setShowAdd((prev) => !prev)}
-          >
-            {showAdd ? "Close Add Members" : "Add Members"}
-          </button>
-        )}
+        <button
+          type="button"
+          className={`acc-btn ${isLeader ? "acc-btn-secondary" : "acc-btn-primary"}`}
+          disabled={individualPaid || Boolean(pendingNotice)}
+          onClick={() => setPaymentMode("Individual")}
+        >
+          {individualPaid ? "Your payment is done" : "Pay individually"}
+        </button>
       </div>
 
-      {paymentMode && (
-        <PaymentPanel
-          session={session}
-          paymentType={paymentMode}
-          onClose={() => setPaymentMode(null)}
-          onPaymentSuccess={() => onRefresh()}
-        />
-      )}
-
-      {isLeader && showAdd && (
-        <form className="acc-panel" onSubmit={handleAddMembers}>
-          <div className="acc-panel-header">
-            <h3>Add Members to Contingent</h3>
-          </div>
-          {rows.map((row, index) => (
-            <div className="acc-member-input-row" key={index}>
-              <input
-                type="text"
-                placeholder="SF ID (e.g. SF00194)"
-                value={row.sfId}
-                onChange={(e) =>
-                  setRows((prev) =>
-                    prev.map((item, i) =>
-                      i === index ? { ...item, sfId: e.target.value } : item
-                    )
-                  )
-                }
-                required
-              />
-              <input
-                type="email"
-                placeholder="member@example.com"
-                value={row.email}
-                onChange={(e) =>
-                  setRows((prev) =>
-                    prev.map((item, i) =>
-                      i === index ? { ...item, email: e.target.value } : item
-                    )
-                  )
-                }
-                required
-              />
-              {rows.length > 1 && (
-                <button
-                  type="button"
-                  className="acc-link-btn"
-                  aria-label="Remove member row"
-                  onClick={() => setRows((prev) => prev.filter((_, i) => i !== index))}
-                >
-                  ×
-                </button>
-              )}
-            </div>
-          ))}
-          <div className="acc-action-bar">
+      <div className="acc-members-section">
+        <div className="acc-section-head">
+          <h3>Members ({contingent.updatedMembersInfo.length})</h3>
+          {isLeader && (
             <button
               type="button"
-              className="acc-btn acc-btn-secondary"
-              onClick={() => setRows((prev) => [...prev, { sfId: "", email: "" }])}
+              className="acc-text-btn"
+              onClick={() => {
+                setError("");
+                setShowAdd(true);
+              }}
             >
-              + Add Another
+              Add members
             </button>
-            <button type="submit" className="acc-btn acc-btn-primary" disabled={adding}>
-              {adding ? "Adding…" : "Add to Contingent"}
-            </button>
-          </div>
-        </form>
-      )}
-
-      <div className="acc-members-section">
-        <h3>Members ({contingent.updatedMembersInfo.length})</h3>
+          )}
+        </div>
         {contingent.updatedMembersInfo.length === 0 ? (
           <p className="acc-hint">No members listed yet.</p>
         ) : (
           <ul className="acc-member-list">
             {contingent.updatedMembersInfo.map((member) => {
               const isRowLeader = member.id === contingent.leaderId;
-              const isYou = currentMember?.id === member.id;
+              const isYou = member === currentMember;
               return (
                 <li className="acc-member-item" key={`${member.id}-${member.sfId}`}>
                   <div className="acc-member-info">
@@ -542,13 +583,7 @@ function ContingentDashboard({
                       {member.email ? ` · ${member.email}` : ""}
                     </span>
                   </div>
-                  <span
-                    className={`acc-badge ${
-                      member.paymentStatus ? "acc-badge-paid" : "acc-badge-unpaid"
-                    }`}
-                  >
-                    {member.paymentStatus ? "Paid" : "Unpaid"}
-                  </span>
+                  <PaidState paid={member.paymentStatus} />
                 </li>
               );
             })}
@@ -560,10 +595,10 @@ function ContingentDashboard({
         {!confirmLeave ? (
           <button
             type="button"
-            className="acc-btn acc-btn-danger"
+            className="acc-text-btn is-danger"
             onClick={() => setConfirmLeave(true)}
           >
-            Leave Contingent
+            Leave contingent
           </button>
         ) : (
           <div className="acc-confirm-row">
@@ -574,11 +609,11 @@ function ContingentDashboard({
               disabled={leaving}
               onClick={handleLeave}
             >
-              {leaving ? "Leaving…" : "Confirm Leave"}
+              {leaving ? "Leaving…" : "Yes, leave"}
             </button>
             <button
               type="button"
-              className="acc-link-btn"
+              className="acc-text-btn"
               onClick={() => setConfirmLeave(false)}
             >
               Cancel
@@ -616,20 +651,17 @@ export default function AccommodationClient() {
   >({ status: "idle" });
   const [infoPayOpen, setInfoPayOpen] = useState(false);
 
+  const [paid, setPaid] = useState<PaidResult | { status: "loading" }>({ status: "loading" });
+
   const [faqs, setFaqs] = useState<FaqItem[]>(FALLBACK_FAQS);
   const [faqsLoaded, setFaqsLoaded] = useState(false);
   const [faqsLoading, setFaqsLoading] = useState(false);
   const [mapLoaded, setMapLoaded] = useState(false);
 
-  const dialogRefs = useRef<Record<DialogId, HTMLDialogElement | null>>({
-    contingent: null,
-    info: null,
-    rules: null,
-    faq: null,
-    map: null,
-  });
+  const dialogElRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const priorOverflowRef = useRef<string>("");
+  const scrollLockedRef = useRef(false);
 
   const refreshMembers = useCallback(async (token: string, signal?: AbortSignal) => {
     setMembersState({ status: "loading" });
@@ -643,25 +675,44 @@ export default function AccommodationClient() {
     setHallState(res);
   }, []);
 
-  const closeDialog = useCallback((id: DialogId) => {
-    const el = dialogRefs.current[id];
-    if (el && el.open) el.close();
+  const refreshPaid = useCallback(async (token: string) => {
+    setPaid({ status: "loading" });
+    setPaid(await getPaidStatus(token));
   }, []);
 
-  const handleNativeClose = useCallback((id: DialogId) => {
+  const token = session && !session.expired ? session.token : undefined;
+  const onConfirmed = useCallback(() => {
+    if (!token) return;
+    void refreshPaid(token);
+    void refreshMembers(token);
+    void refreshHall(token);
+  }, [token, refreshPaid, refreshMembers, refreshHall]);
+  const { pending, stalled, restore: restorePending, start: startPending, retry } = usePendingPayment(token, onConfirmed);
+
+  const handlePaid = (type: PaymentType, paymentId: string) => {
+    if (!session) return;
+    setSoloPayOpen(false);
+    setInfoPayOpen(false);
+    startPending(session.user, type, paymentId);
+  };
+
+  const closeDialog = useCallback(() => {
     setActiveDialog((current) => {
-      if (current !== id) return current;
-      document.body.style.overflow = priorOverflowRef.current;
-      triggerRef.current?.focus({ preventScroll: true });
+      if (!current) return current;
+      if (scrollLockedRef.current) {
+        document.body.style.overflow = priorOverflowRef.current;
+        scrollLockedRef.current = false;
+      }
+      const opener = triggerRef.current;
       triggerRef.current = null;
+      requestAnimationFrame(() => opener?.focus({ preventScroll: true }));
       return null;
     });
   }, []);
 
   const openDialog = useCallback(
     (id: DialogId, trigger: HTMLButtonElement) => {
-      const el = dialogRefs.current[id];
-      if (!el || el.open) return;
+      if (activeDialog === id) return;
 
       const currentSession = readStoredSession();
       setSession(currentSession);
@@ -673,15 +724,21 @@ export default function AccommodationClient() {
       setInfoPayOpen(false);
 
       triggerRef.current = trigger;
-      priorOverflowRef.current = document.body.style.overflow;
-      document.body.style.overflow = "hidden";
+      if (!scrollLockedRef.current) {
+        priorOverflowRef.current = document.body.style.overflow;
+        document.body.style.overflow = "hidden";
+        scrollLockedRef.current = true;
+      }
       setActiveDialog(id);
 
       if (id === "map" && !mapLoaded) {
         setMapLoaded(true);
       }
 
-      el.showModal();
+      if ((id === "contingent" || id === "info") && currentSession && !currentSession.expired) {
+        restorePending(currentSession.user);
+        void refreshPaid(currentSession.token);
+      }
 
       if (id === "contingent" && currentSession && !currentSession.expired) {
         void refreshMembers(currentSession.token);
@@ -706,33 +763,44 @@ export default function AccommodationClient() {
           });
       }
     },
-    [faqsLoaded, faqsLoading, mapLoaded, refreshHall, refreshMembers]
+    [activeDialog, faqsLoaded, faqsLoading, mapLoaded, refreshHall, refreshMembers, refreshPaid, restorePending]
   );
+
+  // Not a native <dialog>: showModal() would leave Razorpay Checkout behind it and unclickable.
+  useEffect(() => {
+    if (!activeDialog) return;
+    dialogElRef.current?.focus({ preventScroll: true });
+    const onKey = (e: KeyboardEvent) => {
+      if (document.querySelector(".razorpay-container")?.checkVisibility()) return;
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        closeDialog();
+      } else if (e.key === "Tab" && dialogElRef.current) {
+        const items = [...dialogElRef.current.querySelectorAll<HTMLElement>("a[href], button:not(:disabled), input, summary, iframe")];
+        const edge = e.shiftKey ? items[0] : items[items.length - 1];
+        const inside = dialogElRef.current.contains(document.activeElement);
+        if (!inside || document.activeElement === edge || (e.shiftKey && document.activeElement === dialogElRef.current)) {
+          e.preventDefault();
+          (e.shiftKey ? items[items.length - 1] : items[0])?.focus();
+        }
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [activeDialog, closeDialog]);
 
   useEffect(() => {
     return () => {
-      if (activeDialog) {
+      if (scrollLockedRef.current) {
         document.body.style.overflow = priorOverflowRef.current;
+        scrollLockedRef.current = false;
       }
     };
-  }, [activeDialog]);
+  }, []);
 
-  const handleBackdropClick = (
-    id: DialogId,
-    event: React.MouseEvent<HTMLDialogElement>
-  ) => {
-    const dialog = event.currentTarget;
-    if (event.target !== dialog) return;
-    const bounds = dialog.getBoundingClientRect();
-    if (
-      event.clientX < bounds.left ||
-      event.clientX > bounds.right ||
-      event.clientY < bounds.top ||
-      event.clientY > bounds.bottom
-    ) {
-      closeDialog(id);
-    }
-  };
+  const pendingNotice = pending && (
+    <PendingNotice pending={pending} stalled={stalled} onCheck={retry} />
+  );
 
   const handleJoinSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -749,9 +817,12 @@ export default function AccommodationClient() {
       setJoinId("");
       setJoinCode("");
       setContingentNotice(res.message);
+      toast("You joined the contingent.");
       await refreshMembers(session.token);
     } catch (err) {
-      setJoinError(err instanceof AccoApiError ? err.message : "Could not join contingent.");
+      const message = err instanceof AccoApiError ? err.message : "Could not join contingent.";
+      setJoinError(message);
+      toast(message, "error");
     } finally {
       setJoinSubmitting(false);
     }
@@ -775,11 +846,12 @@ export default function AccommodationClient() {
           ? `${res.message} Contingent ID: ${res.contingentId}`
           : res.message
       );
+      toast("Contingent created.");
       await refreshMembers(session.token);
     } catch (err) {
-      setCreateError(
-        err instanceof AccoApiError ? err.message : "Could not create contingent."
-      );
+      const message = err instanceof AccoApiError ? err.message : "Could not create contingent.";
+      setCreateError(message);
+      toast(message, "error");
     } finally {
       setCreateSubmitting(false);
     }
@@ -791,10 +863,11 @@ export default function AccommodationClient() {
     }
 
     if (membersState.status === "loading" || membersState.status === "idle") {
-      return <p className="acc-status">Checking your contingent status…</p>;
+      return <p className="acc-hint">Checking your contingent status…</p>;
     }
 
     if (membersState.status === "error") {
+      if (membersState.expired) return <SignInNotice expired />;
       return (
         <div className="acc-auth-box">
           <p className="acc-alert acc-alert-error">{membersState.message}</p>
@@ -815,20 +888,34 @@ export default function AccommodationClient() {
           session={session}
           contingent={membersState.contingent}
           notice={contingentNotice}
+          selfPaid={paid.status === "paid"}
+          pendingNotice={pendingNotice}
+          onPaid={handlePaid}
           onNotice={setContingentNotice}
           onRefresh={() => refreshMembers(session.token)}
         />
       );
     }
 
-    const soloPaid = isPaidStatus(session.user.payment_status);
+    const soloPaid = paid.status === "paid";
+
+    if (soloPayOpen) {
+      return (
+        <PaymentPanel
+          session={session}
+          paymentType="Individual"
+          onClose={() => setSoloPayOpen(false)}
+          onPaymentSuccess={handlePaid}
+        />
+      );
+    }
 
     return (
       <div className="acc-form-stack">
         {contingentNotice && (
           <p className="acc-alert acc-alert-success">{contingentNotice}</p>
         )}
-        <p className="acc-status">{membersState.message}</p>
+        {contingentView === "choose" && <p className="acc-hint">{membersState.message}</p>}
 
         {contingentView === "choose" && (
           <div className="acc-choice-grid">
@@ -843,11 +930,8 @@ export default function AccommodationClient() {
               <span className="acc-choice-icon">
                 <JoinIcon />
               </span>
-              <span className="acc-choice-title">
-                Join
-                <br />
-                Contingent
-              </span>
+              <span className="acc-choice-title">Join a contingent</span>
+              <span className="acc-choice-hint">Use the ID and code from your leader</span>
             </button>
 
             <button
@@ -861,27 +945,15 @@ export default function AccommodationClient() {
               <span className="acc-choice-icon">
                 <CreateIcon />
               </span>
-              <span className="acc-choice-title">
-                Create
-                <br />
-                Contingent
-              </span>
+              <span className="acc-choice-title">Create a contingent</span>
+              <span className="acc-choice-hint">Start a group and invite others</span>
             </button>
           </div>
         )}
 
         {contingentView === "join" && (
           <form className="acc-panel" onSubmit={handleJoinSubmit}>
-            <div className="acc-panel-header">
-              <h3>Join Contingent</h3>
-              <button
-                type="button"
-                className="acc-link-btn"
-                onClick={() => setContingentView("choose")}
-              >
-                Back
-              </button>
-            </div>
+            <StepHeader title="Join a contingent" onBack={() => setContingentView("choose")} />
             <label className="acc-field">
               <span>Contingent ID</span>
               <input
@@ -893,7 +965,7 @@ export default function AccommodationClient() {
               />
             </label>
             <label className="acc-field">
-              <span>Contingent Code</span>
+              <span>Contingent code</span>
               <input
                 type="text"
                 placeholder="e.g. rfymT8"
@@ -908,25 +980,16 @@ export default function AccommodationClient() {
               className="acc-btn acc-btn-primary"
               disabled={joinSubmitting}
             >
-              {joinSubmitting ? "Joining…" : "Join Contingent"}
+              {joinSubmitting ? "Joining…" : "Join contingent"}
             </button>
           </form>
         )}
 
         {contingentView === "create" && (
           <form className="acc-panel" onSubmit={handleCreateSubmit}>
-            <div className="acc-panel-header">
-              <h3>Create Contingent</h3>
-              <button
-                type="button"
-                className="acc-link-btn"
-                onClick={() => setContingentView("choose")}
-              >
-                Back
-              </button>
-            </div>
+            <StepHeader title="Create a contingent" onBack={() => setContingentView("choose")} />
             <label className="acc-field">
-              <span>Contingent Name</span>
+              <span>Contingent name</span>
               <input
                 type="text"
                 placeholder="Enter your contingent name"
@@ -941,83 +1004,87 @@ export default function AccommodationClient() {
               className="acc-btn acc-btn-primary"
               disabled={createSubmitting}
             >
-              {createSubmitting ? "Creating…" : "Create Contingent"}
+              {createSubmitting ? "Creating…" : "Create contingent"}
             </button>
           </form>
         )}
 
-        <div className="acc-solo-box">
-          <p>
-            <strong>Coming solo?</strong> Pay individually without joining a contingent.
-          </p>
-          {!soloPayOpen ? (
+        {contingentView === "choose" && pendingNotice}
+
+        {contingentView === "choose" && (
+          <div className="acc-solo-box">
+            <p>
+              <strong>Coming solo?</strong> Pay for yourself without a contingent.
+            </p>
             <button
               type="button"
               className="acc-btn acc-btn-secondary"
-              disabled={soloPaid}
+              disabled={soloPaid || Boolean(pending) || paid.status === "loading"}
               onClick={() => setSoloPayOpen(true)}
             >
-              {soloPaid ? "Payment Completed" : "Pay Individually"}
+              {soloPaid ? "Payment done" : "Pay individually"}
             </button>
-          ) : (
-            <PaymentPanel
-              session={session}
-              paymentType="Individual"
-              onClose={() => setSoloPayOpen(false)}
-            />
-          )}
-        </div>
+          </div>
+        )}
       </div>
     );
   };
 
   const renderInfoBody = () => {
-    const soloPaid = session ? isPaidStatus(session.user.payment_status) : false;
+    const expired = Boolean(
+      session?.expired || (paid.status === "error" && paid.expired) || (hallState.status === "error" && hallState.expired)
+    );
+
+    if (infoPayOpen && session && !expired) {
+      return (
+        <PaymentPanel
+          session={session}
+          paymentType="Individual"
+          onClose={() => setInfoPayOpen(false)}
+          onPaymentSuccess={handlePaid}
+        />
+      );
+    }
 
     return (
       <>
-        {session && !session.expired ? (
-          <article className="acc-panel">
-            <h3>Your Accommodation Status</h3>
-            <p>
-              Payment status:{" "}
-              <span
-                className={`acc-badge ${soloPaid ? "acc-badge-paid" : "acc-badge-unpaid"}`}
-              >
-                {soloPaid ? "Paid" : "Unpaid"}
-              </span>
-            </p>
-            <p>
-              Hall allocation:{" "}
-              {hallState.status === "loading" || hallState.status === "idle" ? (
-                <span>Checking…</span>
-              ) : hallState.status === "alloted" ? (
-                <strong>{hallState.hall}</strong>
-              ) : (
-                <span>{hallState.message}</span>
-              )}
-            </p>
-            {!soloPaid && !infoPayOpen && (
+        {session && !expired ? (
+          <article>
+            <h3>Your stay</h3>
+            <dl className="acc-facts">
+              <div>
+                <dt>Payment</dt>
+                <dd>
+                  {paid.status === "loading" ? "Checking…" : paid.status === "error" ? "Could not check" : (
+                    <PaidState paid={paid.status === "paid"} />
+                  )}
+                </dd>
+              </div>
+              <div>
+                <dt>Hall</dt>
+                <dd>
+                  {hallState.status === "loading" || hallState.status === "idle"
+                    ? "Checking…"
+                    : hallState.status === "alloted"
+                      ? hallState.hall
+                      : hallState.message}
+                </dd>
+              </div>
+            </dl>
+            {pendingNotice}
+            {!pending && (paid.status === "unpaid" || paid.status === "error") && (
               <button
                 type="button"
                 className="acc-btn acc-btn-primary"
                 onClick={() => setInfoPayOpen(true)}
               >
-                Pay Individually
+                Pay individually
               </button>
-            )}
-            {infoPayOpen && (
-              <PaymentPanel
-                session={session}
-                paymentType="Individual"
-                onClose={() => setInfoPayOpen(false)}
-                onPaymentSuccess={() => refreshHall(session.token)}
-              />
             )}
           </article>
         ) : (
           <article>
-            <SignInNotice expired={Boolean(session?.expired)} />
+            <SignInNotice expired={expired} />
           </article>
         )}
 
@@ -1035,132 +1102,80 @@ export default function AccommodationClient() {
             The IIT Kharagpur campus is a short ride from Kharagpur station.
           </p>
           <p>
-            <Link href="/maps">Explore the campus map →</Link>
+            <Link href="/maps">Explore the campus map</Link>
           </p>
         </article>
       </>
     );
   };
 
-  const renderDialog = (id: DialogId, body: React.ReactNode) => (
-    <dialog
-      className="acc-dialog"
-      id={`acc-${id}`}
-      aria-labelledby={`acc-${id}-title`}
-      ref={(node) => {
-        dialogRefs.current[id] = node;
-      }}
-      onClose={() => handleNativeClose(id)}
-      onClick={(event) => handleBackdropClick(id, event)}
-    >
-      <div className="acc-dialog-inner">
-        <div className="acc-dialog-heading">
-          <h2 id={`acc-${id}-title`}>{DIALOG_TITLES[id]}</h2>
-          <button
-            type="button"
-            className="acc-close"
-            aria-label={`Close ${DIALOG_TITLES[id]}`}
-            onClick={() => closeDialog(id)}
-          >
-            ×
-          </button>
+  const renderDialog = (id: DialogId, body: React.ReactNode) => {
+    if (activeDialog !== id) return null;
+    return (
+      <div
+        className="acc-backdrop"
+        onMouseDown={(event) => {
+          if (event.target === event.currentTarget) closeDialog();
+        }}
+      >
+        <div
+          className="acc-dialog"
+          id={`acc-${id}`}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={`acc-${id}-title`}
+          tabIndex={-1}
+          ref={dialogElRef}
+        >
+          <div className="acc-dialog-inner">
+            <div className="acc-dialog-heading">
+              <h2 id={`acc-${id}-title`}>{DIALOG_TITLES[id]}</h2>
+              <button
+                type="button"
+                className="acc-close"
+                aria-label={`Close ${DIALOG_TITLES[id]}`}
+                onClick={closeDialog}
+              >
+                <CrossIcon />
+              </button>
+            </div>
+            <div className="acc-dialog-body">{body}</div>
+          </div>
         </div>
-        <div className="acc-dialog-body">{body}</div>
       </div>
-    </dialog>
-  );
+    );
+  };
 
   return (
     <div className="sf-accommodation">
-      <div className="acc-background" aria-hidden="true">
-        <div className="acc-scene">
-          <span className="acc-banner-cover">Welcome</span>
-        </div>
-      </div>
+      <LivingScene src="/scenes/dragon-wheel.webp" width={1670} height={941} motion={DRAGON_WHEEL} focus={0.94} from={0.1} />
 
-      <div className="acc-main">
-        <header className="acc-hero">
-          <h1>Accommodation</h1>
-        </header>
-
-        <div className="acc-layout">
-          <section className="acc-actions" aria-label="Contingent accommodation">
-            <button
-              className="acc-action"
-              type="button"
+      <div className="acc-stay">
+        <h1>Accommodation</h1>
+        <LiquidCard
+          tone="water"
+          className="acc-main-card"
+          label="Contingent"
+          hint="Join, create or pay for your stay"
+          icon={<JoinIcon />}
+          aria-haspopup="dialog"
+          aria-controls="acc-contingent"
+          onClick={(e) => openDialog("contingent", e.currentTarget)}
+        />
+        <nav className="acc-cards" aria-label="Accommodation information">
+          {INFO_CARDS.map(({ id, label, Icon }, i) => (
+            <LiquidCard
+              key={id}
+              tone="water"
+              index={i + 1}
+              label={label}
+              icon={<Icon />}
               aria-haspopup="dialog"
-              aria-controls="acc-contingent"
-              onClick={(e) => openDialog("contingent", e.currentTarget)}
-            >
-              <span className="acc-action-icon">
-                <JoinIcon />
-              </span>
-              <span className="acc-action-title">Contingent</span>
-            </button>
-          </section>
-
-          <nav className="acc-board-list" aria-label="Accommodation information">
-            <button
-              type="button"
-              className="acc-board"
-              aria-haspopup="dialog"
-              aria-controls="acc-info"
-              onClick={(e) => openDialog("info", e.currentTarget)}
-            >
-              <span className="acc-board-face">
-                <span className="acc-board-icon">
-                  <InfoIcon />
-                </span>
-                <span className="acc-board-label">Info</span>
-              </span>
-            </button>
-
-            <button
-              type="button"
-              className="acc-board"
-              aria-haspopup="dialog"
-              aria-controls="acc-rules"
-              onClick={(e) => openDialog("rules", e.currentTarget)}
-            >
-              <span className="acc-board-face">
-                <span className="acc-board-icon">
-                  <RulesIcon />
-                </span>
-                <span className="acc-board-label">Rules</span>
-              </span>
-            </button>
-
-            <button
-              type="button"
-              className="acc-board"
-              aria-haspopup="dialog"
-              aria-controls="acc-faq"
-              onClick={(e) => openDialog("faq", e.currentTarget)}
-            >
-              <span className="acc-board-face">
-                <span className="acc-board-icon">
-                  <FaqIcon />
-                </span>
-                <span className="acc-board-label">FAQ</span>
-              </span>
-            </button>
-
-            <button
-              type="button"
-              className="acc-board"
-              aria-haspopup="dialog"
-              aria-controls="acc-map"
-              onClick={(e) => openDialog("map", e.currentTarget)}
-            >
-              <span className="acc-board-face">
-                <span className="acc-board-icon">
-                  <MapIcon />
-                </span>
-                <span className="acc-board-label">Map</span>
-              </span>
-            </button>
-          </nav>
-        </div>
+              aria-controls={`acc-${id}`}
+              onClick={(e) => openDialog(id, e.currentTarget)}
+            />
+          ))}
+        </nav>
       </div>
 
       {renderDialog("contingent", renderContingentDialogBody())}
@@ -1176,7 +1191,7 @@ export default function AccommodationClient() {
             Respect the campus and other guests, keep shared spaces clean, and follow
             instructions from the accommodation team.
           </p>
-          <p className="acc-status">
+          <p className="acc-hint">
             The official accommodation rulebook is awaiting publication.
           </p>
         </>
@@ -1204,8 +1219,8 @@ export default function AccommodationClient() {
               src={mapLoaded ? MAP_EMBED_SRC : undefined}
             />
           </div>
-          <Link className="acc-map-link" href="/maps">
-            Open interactive campus map →
+          <Link className="acc-btn acc-btn-secondary" href="/maps">
+            Open interactive campus map
           </Link>
         </>
       )}

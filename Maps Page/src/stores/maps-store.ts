@@ -17,7 +17,6 @@ type MapsState = {
   timelineCursor: string | null;
   playbackSpeed: number;
   isTimelinePlaying: boolean;
-  isMobileSheetOpen: boolean;
   routeDestinationId: string | null;
   routeOrigin: [number, number] | null;
   routeGeoJson: { type: "Feature"; geometry: { type: "LineString"; coordinates: [number, number][] }; properties: Record<string, unknown> } | null;
@@ -34,7 +33,6 @@ type MapsState = {
   setTimelineCursor: (cursor: string | null) => void;
   setPlaybackSpeed: (speed: number) => void;
   toggleTimeline: () => void;
-  setMobileSheet: (open: boolean) => void;
   setRouteDestination: (id: string | null) => void;
   setRouteOrigin: (origin: [number, number] | null) => void;
   setRouteGeoJson: (route: MapsState["routeGeoJson"]) => void;
@@ -54,14 +52,13 @@ export const useMapsStore = create<MapsState>((set) => ({
   timelineCursor: null,
   playbackSpeed: 1,
   isTimelinePlaying: false,
-  isMobileSheetOpen: true,
   routeDestinationId: null,
   routeOrigin: null,
   routeGeoJson: null,
   setViewport: (viewport) => set((state) => ({ viewport: { ...state.viewport, ...viewport } })),
-  setSelectedEvent: (id) => set({ selectedEventId: id, selectedVenueId: null, selectedMapFeature: null, isMobileSheetOpen: Boolean(id) }),
-  setSelectedVenue: (id) => set({ selectedVenueId: id, selectedEventId: null, selectedMapFeature: null, isMobileSheetOpen: Boolean(id) }),
-  setSelectedMapFeature: (feature) => set({ selectedMapFeature: feature, selectedEventId: null, selectedVenueId: null, isMobileSheetOpen: Boolean(feature) }),
+  setSelectedEvent: (id) => set({ selectedEventId: id, selectedVenueId: null, selectedMapFeature: null }),
+  setSelectedVenue: (id) => set({ selectedVenueId: id, selectedEventId: null, selectedMapFeature: null }),
+  setSelectedMapFeature: (feature) => set({ selectedMapFeature: feature, selectedEventId: null, selectedVenueId: null }),
   toggleStatus: (status) => set((state) => ({ statusFilters: state.statusFilters.includes(status) ? state.statusFilters.filter((item) => item !== status) : [...state.statusFilters, status] })),
   setSearchQuery: (query) => set({ searchQuery: query }),
   setTimelineMinutes: (minutes) => set({ timelineMinutes: minutes, isTimelinePlaying: false }),
@@ -71,7 +68,6 @@ export const useMapsStore = create<MapsState>((set) => ({
   setTimelineCursor: (cursor) => set({ timelineCursor: cursor }),
   setPlaybackSpeed: (speed) => set({ playbackSpeed: speed }),
   toggleTimeline: () => set((state) => ({ isTimelinePlaying: !state.isTimelinePlaying })),
-  setMobileSheet: (open) => set({ isMobileSheetOpen: open }),
   setRouteDestination: (id) => set({ routeDestinationId: id }),
   setRouteOrigin: (origin) => set({ routeOrigin: origin }),
   setRouteGeoJson: (route) => set({ routeGeoJson: route }),

@@ -61,11 +61,9 @@ const Banner = memo(function Banner({ g }) {
 export default function EventsCarousel() {
   useAppHeight();
 
-  const cached = useRef(undefined);
-  if (cached.current === undefined) cached.current = readCache();
-
-  const [genres, setGenres] = useState(() => (cached.current ? buildGenres(cached.current) : placeholderGenres()));
-  const [status, setStatus] = useState(cached.current ? "ready" : "loading"); // loading | ready | error
+  /* first render must match the prerendered page, so the cached list is only read in loadEvents */
+  const [genres, setGenres] = useState(placeholderGenres);
+  const [status, setStatus] = useState("loading"); // loading | ready | error
   const [active, setActive] = useState(0);
   const [modal, setModal] = useState(false);
   const [session, setSession] = useState(() => {
@@ -84,7 +82,13 @@ export default function EventsCarousel() {
 
   /* ---------- events from the API (cached copy shows instantly, then refreshes quietly) ---------- */
   const loadEvents = useCallback(async () => {
-    setStatus((s) => (s === "ready" ? s : "loading"));
+    const cached = readCache();
+    if (cached) {
+      setGenres(buildGenres(cached));
+      setStatus("ready");
+    } else {
+      setStatus((s) => (s === "ready" ? s : "loading"));
+    }
     try {
       const list = await fetchGenres();
       if (!list.length) throw new Error("empty");
@@ -214,7 +218,7 @@ export default function EventsCarousel() {
       <div className="frame">
         <picture>
           <source media="(orientation: portrait)" srcSet="/events/gate-mobile.webp" />
-          <img className="gate" src="/events/gate.webp" alt="" draggable={false} decoding="async" fetchpriority="high" />
+          <img className="gate" src="/events/gate.webp" alt="" draggable={false} decoding="async" fetchPriority="high" />
         </picture>
         <div className="gate-glow" aria-hidden="true" />
 
