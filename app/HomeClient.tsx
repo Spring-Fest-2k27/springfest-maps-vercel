@@ -317,7 +317,7 @@ function HomeBackground() {
 
 /* ======================= HOME ======================= */
 /** Painted scroll whose cloth moves in the wind: a 4-second looping picture, still for reduced motion. */
-function ScrollButton({ paint, label, onClick }: { paint: "parchment" | "silk"; label: string; onClick: () => void }) {
+function ScrollButton({ paint, label, onClick }: { paint: "parchment" | "jade"; label: string; onClick: () => void }) {
   return (
     <button className={"scroll-btn " + paint} type="button" onClick={onClick}>
       <picture>
@@ -334,14 +334,14 @@ function Home({ onSignIn, onPay, loggedIn }: { onSignIn: () => void; onPay: () =
   return (
     <section className="main-panel" id="home">
       <div className="hero-mark">
-        <img src="/assets/springfest-logo.webp" alt="Spring Fest — 68th Edition" />
+        <img src="/assets/springfest-logo-bright.webp" width={1506} height={627} alt="Spring Fest — 68th Edition" />
       </div>
       <div className="divider" aria-hidden="true"><i /></div>
 
       <div className="bottom-area">
         <div className="home-actions">
           <ScrollButton paint="parchment" label={loggedIn ? "Dashboard" : "Sign In"} onClick={onSignIn} />
-          {loggedIn && <ScrollButton paint="silk" label="Pay Now" onClick={onPay} />}
+          {loggedIn && <ScrollButton paint="jade" label="Pay Now" onClick={onPay} />}
         </div>
         <div className="socials" aria-label="Social media links">
           <a href="https://www.facebook.com/springfest.iitkgp" aria-label="Facebook" title="Facebook"><svg viewBox="0 0 24 24"><path d="M13.7 21v-8h2.7l.4-3.1h-3.1v-2c0-.9.3-1.5 1.6-1.5H17V3.6c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2.1H7.5V13h2.8v8h3.4z" /></svg></a>
