@@ -214,7 +214,7 @@ export default function EventsCarousel() {
     <div className="events-page">
       <h1 className="sr-only">Events</h1>
 
-      {/* ---------- gate + board + arrows (all positioned in % of the gate artwork) ---------- */}
+      {/* ---------- gate + board + neighbouring genre cards (all positioned in % of the gate artwork) ---------- */}
       <div className="frame">
         <picture>
           <source media="(orientation: portrait)" srcSet="/events/gate-mobile.webp" />
@@ -253,12 +253,27 @@ export default function EventsCarousel() {
           <span className="sweep" key={active} aria-hidden="true" />
         </div>
 
-        <button type="button" className="arrow arrow-left" aria-label="Previous genre" onClick={() => go(-1)}>
-          <img src="/events/arrow-left.png" alt="" draggable={false} />
-        </button>
-        <button type="button" className="arrow arrow-right" aria-label="Next genre" onClick={() => go(1)}>
-          <img src="/events/arrow-right.png" alt="" draggable={false} />
-        </button>
+        {/* the genres on either side of the current one: tap a card to bring it to the board */}
+        {N > 1 &&
+          [-1, 1].map((dir) => {
+            const gr = genres[(active + dir + N) % N];
+            return (
+              <button
+                key={dir}
+                type="button"
+                className={`side-card ${dir < 0 ? "side-prev" : "side-next"}`}
+                aria-label={`${dir < 0 ? "Previous" : "Next"} genre: ${gr.name}`}
+                onClick={() => go(dir)}
+              >
+                <span className="side-art" key={gr.id}>
+                  <Banner g={gr} />
+                </span>
+                <span className="side-go" aria-hidden="true">
+                  <ArrowRight />
+                </span>
+              </button>
+            );
+          })}
       </div>
 
       {/* ---------- register + dots ---------- */}

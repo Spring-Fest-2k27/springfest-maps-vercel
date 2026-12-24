@@ -1,7 +1,7 @@
 /* =====================================================================
    Events page: festival gate + sliding banner board
    Everything on the gate is positioned in % of the gate artwork, so the
-   board and arrows always stay glued to the right spot at any size.
+   board and side cards always stay glued to the right spot at any size.
    Landscape uses gate.webp (1670x941), portrait uses gate-mobile.webp (819x1456).
    Fonts are loaded from index.html (not @import) so they never block rendering.
    ===================================================================== */
@@ -168,26 +168,57 @@
 .events-page .bf-icon { justify-self: center; width: 46%; max-width: 160px; }
 .events-page .bf-icon svg { width: 100%; height: auto; display: block; }
 
-/* =============================== ARROWS =============================== */
-/* they sit exactly over the two side signs painted on the gate */
-.events-page .arrow {
+/* ============================= SIDE CARDS ============================= */
+/* the previous and next genre, hung across the two side gates; --edge is the inner pillar,
+   and a card never grows past the edge of the screen when the painting is cropped */
+.events-page .side-card {
+  --w: min(var(--fw) * 0.17, 50vw - var(--fw) * 0.2484 - 12px);
   position: absolute;
-  top: 55.8%;
-  width: max(54px, calc(var(--fw) * 0.084));
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
+  top: 58.2%;
   z-index: 5;
-  transform: translate(-50%, -50%);
-  transition: transform 0.25s var(--ease);
+  width: calc(var(--w));
+  aspect-ratio: 1400 / 631;
+  padding: 0;
+  border: max(2px, calc(var(--fw) * 0.0022)) solid #e8961f;
+  border-radius: 4px;
+  background: #04152f;
+  box-shadow: 0 6px 16px rgba(10, 2, 14, 0.6);
+  cursor: pointer;
+  transform: translateY(-50%);
+  transition: transform 0.25s var(--ease), border-color 0.2s;
 }
-.events-page .arrow img { display: block; width: 100%; height: auto; user-select: none; -webkit-user-drag: none; }
-.events-page .arrow-left  { left: 21.4%; }
-.events-page .arrow-right { left: 78.2%; }
-.events-page .arrow:hover { transform: translate(-50%, -50%) scale(1.07); }
-.events-page .arrow:active { transform: translate(-50%, -50%) scale(0.94); }
-.events-page .arrow:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; border-radius: 8px; }
+.events-page .side-prev { right: 74.6%; }
+.events-page .side-next { left: 75%; }
+.events-page .side-art { display: block; width: 100%; height: 100%; overflow: hidden; border-radius: 2px; animation: sideIn 0.5s var(--ease) both; }
+.events-page .side-prev .side-art { --from: -40%; }
+.events-page .side-next .side-art { --from: 40%; }
+@keyframes sideIn { from { opacity: 0; transform: translateX(var(--from)); } }
+/* gold arrow on the outer corner: says the card is a button and which way it goes */
+.events-page .side-go {
+  --d: clamp(28px, calc(var(--fw) * 0.026), 46px);
+  position: absolute;
+  bottom: calc(var(--d) * -0.36);
+  display: grid;
+  place-items: center;
+  width: var(--d);
+  height: var(--d);
+  border: 2px solid #5a0d12;
+  border-radius: 50%;
+  background: var(--gold);
+  color: #4a0a0e;
+  animation: sideNudge 1.8s ease-in-out infinite;
+  transition: background 0.2s;
+}
+.events-page .side-go svg { display: block; width: 62%; height: 62%; margin: 0; stroke-width: 3; }
+.events-page .side-prev .side-go { left: -10px; --nudge: -5px; }
+.events-page .side-prev .side-go svg { transform: scaleX(-1); }
+.events-page .side-next .side-go { right: -10px; --nudge: 5px; }
+.events-page .side-card:hover .side-go { background: #fff1c9; }
+@keyframes sideNudge { 0%, 55%, 100% { transform: none; } 75% { transform: translateX(var(--nudge)); } }
+.events-page .side-card .bf-title { font-size: calc(var(--w) * 0.12); }
+.events-page .side-card:hover { transform: translateY(-50%) scale(1.05); border-color: #ffd97a; }
+.events-page .side-card:active { transform: translateY(-50%) scale(0.97); }
+.events-page .side-card:focus-visible { outline: 3px solid #fff1c9; outline-offset: 3px; }
 
 /* ================================ DOCK ================================ */
 /* just the button and the dots */
@@ -205,6 +236,9 @@
   background: linear-gradient(to top, rgba(3, 12, 32, 0.78) 0%, rgba(3, 12, 32, 0.4) 55%, transparent 100%);
   animation: rise 0.7s var(--ease) 0.5s both;
 }
+/* its see-through area lies over the board and cards on short screens: only its buttons take taps */
+.events-page .dock { pointer-events: none; }
+.events-page .dock button { pointer-events: auto; }
 .events-page .dock-note { margin: 0; font-size: 1rem; color: var(--paper-dim); font-style: italic; }
 .events-page .cta { padding: 12px 28px; font-size: 1.12rem; }
 
@@ -243,17 +277,17 @@
     --ft: clamp(var(--fh) * -0.056, calc(var(--app-h) / 2 - var(--fh) * 0.4626), 0px);
   }
   .events-page .board { left: 14.77%; top: 36.81%; width: 70.33%; height: 18.89%; }
-  /* arrows sit just under the board, inside the screen */
-  .events-page .arrow { top: 62%; width: clamp(54px, calc(var(--fw) * 0.15), 100px); }
-  .events-page .arrow-left  { left: 30%; }
-  .events-page .arrow-right { left: 70%; }
+  /* the two cards sit side by side just under the board */
+  .events-page .side-card { --w: min(var(--fw) * 0.34, 46vw); top: 64.5%; border-width: 2px; }
+  .events-page .side-prev { right: calc(50.06% + 5px); }
+  .events-page .side-next { left: calc(49.94% + 5px); }
 }
 
 @media (hover: none) {
-  .events-page .arrow:hover { transform: translate(-50%, -50%); }
+  .events-page .side-card:hover { transform: translateY(-50%); border-color: #e8961f; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .events-page .frame, .events-page .board, .events-page .dock, .events-page .sweep { animation: none !important; }
+  .events-page .frame, .events-page .board, .events-page .dock, .events-page .sweep, .events-page .side-art, .events-page .side-go { animation: none !important; }
   .events-page .slide { transition-duration: 0.01s; }
 }
