@@ -32,7 +32,7 @@ export const INFO: Section[] = [
     heading: "Cancellation policy",
     body: [
       `Email any cancellation or refund query to ${ACCOMMODATION_EMAIL} with the subject “Cancellation of Accommodation”.`,
-      "If you cancel by 19 January 2027, 75% of the total amount is refunded within 10 working days after the festival. There are no refunds for cancellations after that.",
+      "If you cancel by 15 January 2027, 75% of the total amount is refunded within 10 working days after the festival. There are no refunds for cancellations after that.",
     ],
   },
   {
@@ -55,7 +55,7 @@ export const INFO: Section[] = [
 export const FAQS: { question: string; answer: string }[] = [
   {
     question: "What are the dates of Spring Fest 2027?",
-    answer: "The 68th edition of Spring Fest runs from 21 to 24 January 2027. Stays can be booked from 21 to 25 January.",
+    answer: "The 68th edition of Spring Fest runs from 21 to 24 January 2027. Accommodation is available from 21 to 25 January.",
   },
   {
     question: "When is registration open during the fest?",
@@ -78,16 +78,16 @@ export const FAQS: { question: string; answer: string }[] = [
     answer: "The artists will be announced on our Facebook and Instagram pages.",
   },
   {
-    question: "Can I book accommodation with friends from different colleges?",
-    answer: "Yes, you can book accommodation for your group whichever colleges you come from. Please mention this when you book.",
+    question: "Can I stay with friends from different colleges?",
+    answer: "Yes, your group can stay together whichever colleges you come from. Accommodation is complimentary once each of you pays the registration fee. Please mention your group when you register.",
   },
   {
-    question: "Are meals included in the accommodation fee?",
-    answer: "Basic breakfast is included. Lunch and dinner can be bought separately on campus at nominal rates.",
+    question: "Are meals included?",
+    answer: "No. Meals can be bought on campus at nominal rates.",
   },
   {
     question: "What is the cancellation and refund policy?",
-    answer: `Cancel by 19 January 2027 to get 75% of the total amount back, within 10 working days after the festival. Later cancellations are not refunded. Write to ${ACCOMMODATION_EMAIL}.`,
+    answer: `Cancel by 15 January 2027 to get 75% of the total amount back, within 10 working days after the festival. Later cancellations are not refunded. Write to ${ACCOMMODATION_EMAIL}.`,
   },
   {
     question: "Is parking available?",
@@ -98,8 +98,8 @@ export const FAQS: { question: string; answer: string }[] = [
     answer: "Yes, male and female participants stay in separate hostels with adequate security.",
   },
   {
-    question: "Can I extend my stay beyond the festival dates?",
-    answer: "Extensions depend on availability. Please contact the accommodation team at least 3 days in advance.",
+    question: "Can I extend my stay?",
+    answer: "You can extend it up to 25 January at the latest, based on availability. Please contact the accommodation team at least 3 days in advance.",
   },
 ];
 

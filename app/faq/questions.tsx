@@ -15,7 +15,7 @@ export const TOPICS: Topic[] = [
     id: "register", name: "Register",
     questions: [
       { q: "How do I register for Spring Fest?", a: "Create an account on our website. Choose Sign Up, fill in your details, and you’re ready to participate in various events." },
-      { q: "Is there a registration fee?", a: "Basic registration is free. However, some premium events or accommodation may have separate charges. Check the specific event or accommodation page for details." },
+      { q: "Is there a registration fee?", a: "Creating an account is free. To take part, you pay a registration fee, which includes complimentary accommodation. See Info on the Accommodation page for the amount." },
       { q: "Can I register as a team?", a: "Yes! For group events, you can register as a team. The team leader should register first and then add team members through the dashboard." },
     ],
   },
@@ -30,9 +30,9 @@ export const TOPICS: Topic[] = [
   {
     id: "stay", name: "Stay",
     questions: [
-      { q: "Is accommodation provided for outstation participants?", a: "Yes, we provide accommodation for outstation participants on a first-come, first-served basis. You can book accommodation through your dashboard after registration." },
-      { q: "What are the accommodation charges?", a: "Accommodation charges vary based on the type and duration. Please check the Accommodation page on our website for detailed pricing." },
-      { q: "What facilities are included in accommodation?", a: "Basic accommodation includes a bed, mattress, and access to common facilities. Meals can be purchased separately from the food stalls on campus." },
+      { q: "Is accommodation provided for outstation participants?", a: "Yes. Accommodation is complimentary for outstation participants once they pay the registration fee." },
+      { q: "What are the accommodation charges?", a: "There is no separate charge. Accommodation is complimentary with the registration fee." },
+      { q: "What facilities are included in accommodation?", a: "Accommodation includes a mattress and access to common facilities (washrooms, night canteens, etc.). Meals can be bought on campus at nominal rates." },
     ],
   },
   {

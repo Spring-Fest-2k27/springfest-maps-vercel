@@ -129,6 +129,8 @@ html:has(.sf-shell.sf-dashboard-route), body:has(.sf-shell.sf-dashboard-route) {
 .dsh-close:hover { background: #57191a; }
 .dsh-sheet svg, .dsh-pick svg { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .dsh-sheet .dsh-form > .btn { width: 100%; }
+.dsh-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 20px; }
+.sf-dashboard .dsh-choice .btn { min-height: 48px; padding: 0 10px; }
 .dsh-pick { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px; padding: 8px 12px 8px 14px; border: 1px solid rgba(243, 199, 126, 0.45); border-radius: 6px; background: #160507; color: var(--paper); font: 400 16px/1.45 "Oswald", sans-serif; letter-spacing: 0.02em; text-align: left; cursor: pointer; }
 .dsh-pick:hover { border-color: var(--gold); }
 .dsh-pick.is-empty { color: var(--paper-dim); }
