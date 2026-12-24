@@ -3,7 +3,7 @@ export function MapHeader() {
     <header className="map-header">
       <div className="map-brand">
         <span className="lantern-mark" aria-hidden="true">灯</span>
-        <div><span className="eyebrow">IIT Kharagpur</span><strong>SPRING FEST <em>2026</em></strong></div>
+        <div><span className="eyebrow">IIT Kharagpur</span><strong>SPRING FEST <em>2027</em></strong></div>
       </div>
       <div className="map-title"><span>Crimson Coruscation</span><b>Maps</b></div>
       <nav className="map-nav" aria-label="Primary navigation">

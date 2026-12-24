@@ -4,6 +4,7 @@ import Link from "next/link";
 import { toast } from "../toast";
 import LiquidCard from "../components/scene/LiquidCard";
 import LivingScene from "../components/scene/LivingScene";
+import { CHECK_IN_DATES, checkOutDates } from "./stayDates";
 import { DRAGON_WHEEL, DRAGON_WHEEL_TALL } from "./scene";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -40,8 +41,12 @@ const MAP_EMBED_SRC =
 
 const FALLBACK_FAQS: FaqItem[] = [
   {
+    question: "Which dates can I stay?",
+    answer: "Spring Fest runs from 21 to 24 January 2027, and stays can only be booked within those dates.",
+  },
+  {
     question: "When will accommodation registration open?",
-    answer: "Booking dates have not been announced on this page yet.",
+    answer: "The opening date for accommodation registration has not been announced yet.",
   },
   {
     question: "Can I stay with my contingent?",
@@ -248,22 +253,17 @@ function PaymentPanel({
       <div className="acc-field-row">
         <label className="acc-field">
           <span>Check-in date</span>
-          <input
-            type="date"
-            value={form.checkIn}
-            onChange={(e) => form.setCheckIn(e.target.value)}
-            required
-          />
+          <select value={form.checkIn} onChange={(e) => form.setCheckIn(e.target.value)} required>
+            <option value="">Select a date</option>
+            {CHECK_IN_DATES.map((d) => <option key={d.value} value={d.value}>{d.label}</option>)}
+          </select>
         </label>
         <label className="acc-field">
           <span>Check-out date</span>
-          <input
-            type="date"
-            value={form.checkOut}
-            min={form.checkIn || undefined}
-            onChange={(e) => form.setCheckOut(e.target.value)}
-            required
-          />
+          <select value={form.checkOut} onChange={(e) => form.setCheckOut(e.target.value)} required>
+            <option value="">Select a date</option>
+            {checkOutDates(form.checkIn).map((d) => <option key={d.value} value={d.value}>{d.label}</option>)}
+          </select>
         </label>
       </div>
 

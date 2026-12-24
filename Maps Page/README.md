@@ -1,6 +1,6 @@
-# Spring Fest 2026 Maps
+# Spring Fest 2027 Maps
 
-Foundation for the IIT Kharagpur Spring Fest 2026 Maps experience, themed **Crimson Coruscation**.
+Foundation for the IIT Kharagpur Spring Fest 2027 Maps experience, themed **Crimson Coruscation**.
 
 ## Current status
 

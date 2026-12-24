@@ -216,15 +216,16 @@ body:has(.sf-home) { overflow:hidden; }
 
 .sf-pay-card #sf-pay-title { margin-bottom:20px; }
 
-/* ---------- HOME BUTTONS (LiquidCard) ---------- */
-.home-actions { display:flex; justify-content:center; gap:16px; }
-.lq-card.home-btn { justify-content:center; width:min(230px,70vw); min-height:66px; padding:6px 18px 10px; text-align:center; }
-.home-btn .lq-icon { display:none; }
-.home-btn .lq-text b { font-size:23px; }
-/* the main action stands nearly full of molten gold and tops up when touched */
-.home-btn.main:not(:hover,:focus-visible,:active) .lq-fluid { transform:translateY(24%); }
-.home-btn.main .lq-text { color:var(--on); }
-.home-btn.main .lq-fluid i { animation:lq-bubble 2.6s ease-in infinite; }
+/* ---------- HOME BUTTONS (painted scrolls) ---------- */
+.home-actions { display:flex; justify-content:center; }
+.scroll-btn { position:relative; width:310px; padding:0; border:0; background:none; cursor:pointer; -webkit-tap-highlight-color:transparent; transition:transform .3s cubic-bezier(.22,1,.36,1), filter .3s; }
+.scroll-btn img { display:block; width:100%; height:auto; }
+/* sits on the middle of the cloth, which is a little above the middle of the picture */
+.scroll-btn span { position:absolute; inset:0 0 2.5%; display:grid; place-items:center; font:700 28px/1 "Cinzel",Georgia,serif; color:#85090f; }
+.scroll-btn.silk span { color:#ffe3ad; }
+.scroll-btn:hover { transform:translateY(-4px) scale(1.03); filter:brightness(1.08); }
+.scroll-btn:active { transform:translateY(1px) scale(.98); }
+.scroll-btn:focus-visible { outline:2px solid #ffd36b; outline-offset:-2px; border-radius:12px; }
 
 /* ---------- SOCIALS ---------- */
 .sf-home .socials { display:flex; align-items:center; justify-content:center; gap:8px; }
@@ -439,7 +440,9 @@ body:has(.sf-home) { overflow:hidden; }
   .sf-home .hero-mark img { max-height:42svh; object-fit:contain; }
   .sf-home .divider { width:min(60vw,320px); margin-top:14px; flex:none; }
   .sf-home .bottom-area { margin-top:auto; padding-top:24px; gap:18px; }
-  .home-actions { flex-direction:column; align-items:center; gap:12px; }
+  .home-actions { flex-direction:column; align-items:center; }
+  .scroll-btn { width:min(290px,78vw); }
+  .scroll-btn + .scroll-btn { margin-top:-6px; }
   .sf-home .socials { gap:8px; }
   .sf-home .socials a { width:44px; height:44px; }
   .sf-home .socials svg { width:25px; height:25px; }
@@ -469,7 +472,9 @@ body:has(.sf-home) { overflow:hidden; }
   .sf-home .divider { margin-top:6px; }
   .sf-home .bottom-area { padding-top:8px; gap:4px; }
   .home-actions { flex-direction:row; }
-  .lq-card.home-btn { width:180px; min-height:60px; padding-bottom:16px; }
+  .scroll-btn { width:215px; }
+  .scroll-btn + .scroll-btn { margin-top:0; }
+  .scroll-btn span { font-size:20px; }
 }
 @media (max-width:640px) { .sf-auth .wrap { padding-top:84px; } }
 
