@@ -12,15 +12,16 @@
 .sf-accommodation .acc-rules h2 { margin: 0 0 6px; font: 700 21px/1.2 "Cinzel", Georgia, serif; color: #ffe3ad; }
 .acc-rules ul { margin: 0; padding-left: 20px; }
 .acc-rules li::marker { color: #ff8a6b; }
-.acc-rules p { margin: 6px 0 0; font-size: 16px; color: #cdb8c4; }
+.acc-rules-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.acc-rules .acc-text-btn { margin: -8px 0; text-decoration: underline; text-underline-offset: 4px; }
 /* wide screens: kept short, so the couple with incense stays in view below it */
 @media (min-width: 1000px) and (min-aspect-ratio: 3/4) {
   .acc-main-card { min-height: max(98px, 6.2vw); }
   .acc-cards { margin-top: 10px; }
   .acc-cards .lq-card { flex-direction: row; min-height: 68px; gap: 10px; padding: 6px 8px 18px; }
   .acc-rules { display: grid; grid-template-columns: auto 1fr; column-gap: 26px; margin-top: 10px; padding: 8px 20px 9px; line-height: 1.32; }
-  .sf-accommodation .acc-rules h2 { grid-row: 1 / 3; align-self: center; margin: 0; }
-  .acc-rules p { margin-top: 2px; }
+  .acc-rules-head { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; }
+  .sf-accommodation .acc-rules h2 { margin: 0; }
 }
 /* Upright painting (same query as the scene): title over the waterfall, cards on the rocks under the bridge. */
 @media (max-width: 600px), (max-aspect-ratio: 3/4) {
@@ -31,7 +32,7 @@
   .sf-accommodation .acc-stay h1 { margin-bottom: auto; font-size: clamp(28px, 8.6vw, 60px); }
   .acc-rules { order: 1; margin-top: 12px; padding: 9px 14px 10px; font-size: 15px; line-height: 1.38; }
   .sf-accommodation .acc-rules h2 { margin-bottom: 2px; font-size: 18px; }
-  .acc-rules p { margin-top: 2px; font-size: 14px; }
+  .acc-rules .acc-text-btn { font-size: 16px; }
   .acc-main-card { order: 2; min-height: 90px; margin-top: 10px; }
   .acc-cards { order: 3; gap: 8px; margin-top: 8px; }
   .acc-cards .lq-card { min-height: 84px; padding: 8px 4px 18px; }
@@ -47,7 +48,7 @@
   .acc-cards .lq-card { flex-direction: row; min-height: 62px; gap: 6px; padding: 4px 4px 16px; }
   .acc-rules { margin-top: 8px; padding: 7px 14px 8px; font-size: 14px; line-height: 1.3; }
   .sf-accommodation .acc-rules h2 { margin: 0; font-size: 16px; }
-  .acc-rules p { margin: 0; font-size: 13px; }
+  .acc-rules .acc-text-btn { font-size: 15px; }
 }
 /* one screen on phones: the page itself never scrolls (.sf-shell matters, see layout.tsx) */
 @media (max-width: 600px), (max-aspect-ratio: 3/4), (max-height: 500px) {
@@ -159,7 +160,12 @@
 .acc-map { position: relative; }
 .acc-map::before { content: "Loading map…"; position: absolute; inset: 0; display: grid; place-items: center; color: var(--dim); }
 .acc-map iframe { position: relative; display: block; width: 100%; height: 320px; border: 0; }
-.acc-map + .acc-btn { margin-top: 18px; }
+.acc-dialog-body .acc-map + article { margin-top: 22px; }
+.acc-rule-list { margin: 0; padding-left: 28px; }
+.acc-rule-list li { padding: 0 0 14px 6px; }
+.acc-rule-list li:last-child { padding-bottom: 0; }
+.acc-rule-list li::marker { color: #ff8a6b; }
+.acc-dialog p { overflow-wrap: anywhere; }
 
 @media (max-width: 600px) {
   /* bottom sheet */

@@ -99,11 +99,6 @@ export type InitiatePaymentResult = {
   razorpayOrder: RazorpayOrderData | null;
 };
 
-export type FaqItem = {
-  question: string;
-  answer: string;
-};
-
 export class AccoApiError extends Error {
   code?: number | string;
   status?: number;
@@ -742,36 +737,4 @@ export async function verifyPayment(
     );
   }
   return getMessage(json, res.status, "Payment verified successfully.");
-}
-
-function normalizeFaqItem(raw: unknown): FaqItem | null {
-  if (!raw || typeof raw !== "object") return null;
-  const obj = raw as Record<string, unknown>;
-  const q = obj.ques ?? obj.question ?? obj.q ?? obj.title ?? obj.heading;
-  const a = obj.ans ?? obj.answer ?? obj.a ?? obj.content ?? obj.description ?? obj.body;
-  if (typeof q === "string" && q.trim() && typeof a === "string" && a.trim()) {
-    return { question: q.trim(), answer: a.trim() };
-  }
-  return null;
-}
-
-/** Faq.md: GET /faq */
-export async function fetchFaqs(signal?: AbortSignal): Promise<FaqItem[]> {
-  const { res, json } = await requestJson("/faq", { method: "GET", signal });
-  if (!res.ok || !json) return [];
-
-  let list: unknown[] = [];
-  if (Array.isArray(json)) {
-    list = json;
-  } else if (Array.isArray(json.data)) {
-    list = json.data;
-  } else if (json.data && typeof json.data === "object") {
-    const nested = json.data as Record<string, unknown>;
-    if (Array.isArray(nested.faqs)) list = nested.faqs;
-    else if (Array.isArray(nested.data)) list = nested.data;
-  }
-
-  return list
-    .map(normalizeFaqItem)
-    .filter((item): item is FaqItem => item !== null);
 }

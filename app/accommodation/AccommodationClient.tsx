@@ -11,14 +11,12 @@ import {
   AccoApiError,
   type AccoSession,
   type ContingentData,
-  type FaqItem,
   type HallResult,
   type MembersResult,
   type PaidResult,
   type PaymentType,
   addContingentMembers,
   createContingent,
-  fetchFaqs,
   findCurrentMember,
   getContingentMembers,
   getPaidStatus,
@@ -29,39 +27,13 @@ import {
   readStoredSession,
 } from "./api";
 import { signOut } from "../dashboard/session";
+import { FAQS, INFO, KEY_RULES, MAP_SRC, RULES, TRAVEL, type Section, hallMapUrl } from "./content";
 import type { PendingPayment } from "./pendingPayment";
 import { usePaymentForm } from "./usePaymentForm";
 import { usePendingPayment } from "./usePendingPayment";
 
-type DialogId = "contingent" | "info" | "faq" | "map";
+type DialogId = "contingent" | "info" | "faq" | "rules" | "map";
 type ContingentView = "choose" | "join" | "create";
-
-const MAP_EMBED_SRC =
-  "https://www.openstreetmap.org/export/embed.html?bbox=87.296%2C22.304%2C87.326%2C22.326&layer=mapnik";
-
-const FALLBACK_FAQS: FaqItem[] = [
-  {
-    question: "Which dates can I stay?",
-    answer: "Spring Fest runs from 21 to 24 January 2027, and stays can only be booked within those dates.",
-  },
-  {
-    question: "When will accommodation registration open?",
-    answer: "The opening date for accommodation registration has not been announced yet.",
-  },
-  {
-    question: "Can I stay with my contingent?",
-    answer:
-      "The contingent options are intended for group stays. Group allotment will depend on the official accommodation policy.",
-  },
-  {
-    question: "How far is IIT Kharagpur from Kolkata?",
-    answer: "Kharagpur is about 140 km west of Kolkata and is connected by road and rail.",
-  },
-  {
-    question: "Where can I find the campus map?",
-    answer: "Use the Map card or open the interactive campus map at /maps.",
-  },
-];
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -138,11 +110,21 @@ const DIALOG_TITLES: Record<DialogId, string> = {
   contingent: "Contingent",
   info: "Accommodation info",
   faq: "Frequently asked questions",
-  map: "Campus map",
+  rules: "Rules",
+  map: "Map and directions",
 };
 
 function CrossIcon() {
   return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>;
+}
+
+function Sections({ items }: { items: Section[] }) {
+  return items.map(({ heading, body }) => (
+    <article key={heading}>
+      <h3>{heading}</h3>
+      {body.map((text) => <p key={text}>{text}</p>)}
+    </article>
+  ));
 }
 
 /** Heading of a step inside a dialog, with the way back. */
@@ -618,10 +600,6 @@ export default function AccommodationClient() {
 
   const [paid, setPaid] = useState<PaidResult | { status: "loading" }>({ status: "loading" });
 
-  const [faqs, setFaqs] = useState<FaqItem[]>(FALLBACK_FAQS);
-  const [faqsLoaded, setFaqsLoaded] = useState(false);
-  const [faqsLoading, setFaqsLoading] = useState(false);
-  const [mapLoaded, setMapLoaded] = useState(false);
 
   const dialogElRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
@@ -695,10 +673,6 @@ export default function AccommodationClient() {
       }
       setActiveDialog(id);
 
-      if (id === "map" && !mapLoaded) {
-        setMapLoaded(true);
-      }
-
       if ((id === "contingent" || id === "info") && currentSession && !currentSession.expired) {
         restorePending(currentSession.user);
         void refreshPaid(currentSession.token);
@@ -711,23 +685,8 @@ export default function AccommodationClient() {
       if (id === "info" && currentSession && !currentSession.expired) {
         void refreshHall(currentSession.token);
       }
-
-      if (id === "faq" && !faqsLoaded && !faqsLoading) {
-        setFaqsLoading(true);
-        fetchFaqs()
-          .then((items) => {
-            if (items.length > 0) setFaqs(items);
-          })
-          .catch(() => {
-            /* Keep fallback FAQs if remote request fails */
-          })
-          .finally(() => {
-            setFaqsLoading(false);
-            setFaqsLoaded(true);
-          });
-      }
     },
-    [activeDialog, faqsLoaded, faqsLoading, mapLoaded, refreshHall, refreshMembers, refreshPaid, restorePending]
+    [activeDialog, refreshHall, refreshMembers, refreshPaid, restorePending]
   );
 
   // Not a native <dialog>: showModal() would leave Razorpay Checkout behind it and unclickable.
@@ -1017,7 +976,7 @@ export default function AccommodationClient() {
                   {hallState.status === "loading" || hallState.status === "idle"
                     ? "Checking…"
                     : hallState.status === "alloted"
-                      ? hallState.hall
+                      ? <a href={hallMapUrl(hallState.hall)} target="_blank" rel="noopener noreferrer">{hallState.hall}</a>
                       : hallState.message}
                 </dd>
               </div>
@@ -1039,23 +998,7 @@ export default function AccommodationClient() {
           </article>
         )}
 
-        <article>
-          <h3>About Spring Fest</h3>
-          <p>
-            Spring Fest, since its inception in 1960, has stood as a celebration of art and
-            culture, with diverse events, performances and visitors from across the country.
-          </p>
-        </article>
-        <article>
-          <h3>Getting to Kharagpur</h3>
-          <p>
-            Kharagpur is about 140 km west of Kolkata and is well connected by road and rail.
-            The IIT Kharagpur campus is a short ride from Kharagpur station.
-          </p>
-          <p>
-            <Link href="/maps">Explore the campus map</Link>
-          </p>
-        </article>
+        <Sections items={INFO} />
       </>
     );
   };
@@ -1130,14 +1073,16 @@ export default function AccommodationClient() {
             />
           ))}
         </nav>
-        <section className="acc-rules" aria-labelledby="acc-rules-title">
-          <h2 id="acc-rules-title">Rules</h2>
+        <section className="acc-rules" aria-labelledby="acc-key-rules">
+          <div className="acc-rules-head">
+            <h2 id="acc-key-rules">Rules</h2>
+            <button type="button" className="acc-text-btn" aria-haspopup="dialog" aria-controls="acc-rules" onClick={(e) => openDialog("rules", e.currentTarget)}>
+              Read all rules
+            </button>
+          </div>
           <ul>
-            <li>Respect the campus and other guests.</li>
-            <li>Keep shared spaces clean.</li>
-            <li>Follow instructions from the accommodation team.</li>
+            {KEY_RULES.map((rule) => <li key={rule}>{rule}</li>)}
           </ul>
-          <p>The official rulebook is awaiting publication.</p>
         </section>
       </div>
 
@@ -1146,29 +1091,22 @@ export default function AccommodationClient() {
       {renderDialog(
         "faq",
         <>
-          {faqsLoading && <p className="acc-hint">Loading FAQs…</p>}
-          {faqs.map((item, idx) => (
-            <details key={`${idx}-${item.question}`} open={idx === 0}>
+          {FAQS.map((item, idx) => (
+            <details key={item.question} open={idx === 0}>
               <summary>{item.question}</summary>
               <p>{item.answer}</p>
             </details>
           ))}
         </>
       )}
+      {renderDialog("rules", <ol className="acc-rule-list">{RULES.map((rule) => <li key={rule}>{rule}</li>)}</ol>)}
       {renderDialog(
         "map",
         <>
-          <p>Explore IIT Kharagpur and plan where to meet your contingent.</p>
           <div className="acc-map">
-            <iframe
-              title="Map of IIT Kharagpur"
-              loading="lazy"
-              src={mapLoaded ? MAP_EMBED_SRC : undefined}
-            />
+            <iframe title="Google map of IIT Kharagpur" src={MAP_SRC} referrerPolicy="no-referrer-when-downgrade" allowFullScreen />
           </div>
-          <Link className="acc-btn acc-btn-secondary" href="/maps">
-            Open interactive campus map
-          </Link>
+          <Sections items={TRAVEL} />
         </>
       )}
     </div>
