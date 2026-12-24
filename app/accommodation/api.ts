@@ -1,3 +1,5 @@
+import { SESSION_EXPIRED, tokenRejected } from "../tokenRejected";
+
 export const API_BASE = String(
   process.env.NEXT_PUBLIC_ACCO_API_BASE ||
     process.env.NEXT_PUBLIC_EVENT_API_BASE ||
@@ -59,12 +61,12 @@ export type ApiEnvelope<T = unknown> = {
 export type MembersResult =
   | { status: "member"; contingent: ContingentData; message: string }
   | { status: "none"; message: string }
-  | { status: "error"; message: string };
+  | { status: "error"; message: string; expired?: boolean };
 
 export type HallResult =
   | { status: "alloted"; hall: string; message: string }
   | { status: "none"; message: string }
-  | { status: "error"; message: string };
+  | { status: "error"; message: string; expired?: boolean };
 
 export type PaymentType = "Individual" | "Contingent";
 
@@ -297,11 +299,9 @@ async function requestJson<T = unknown>(
 }
 
 function getMessage(json: ApiEnvelope | null, status: number, fallback: string): string {
+  if (tokenRejected(status, json)) return SESSION_EXPIRED;
   if (json && typeof json.message === "string" && json.message.trim()) {
     return json.message.trim();
-  }
-  if (status === 401 || status === 403) {
-    return "Your session has expired. Please sign in again.";
   }
   return fallback;
 }
@@ -381,6 +381,7 @@ export async function getContingentMembers(
     return {
       status: "error",
       message: getMessage(json, res.status, `Could not check contingent membership (${res.status}).`),
+      expired: tokenRejected(res.status, json),
     };
   } catch (err) {
     if (err instanceof DOMException && err.name === "AbortError") throw err;
@@ -515,7 +516,11 @@ export async function getUserHall(
       signal,
     });
     const code = json?.code !== undefined ? Number(json.code) : undefined;
-    if (res.ok && code === 0 && typeof json?.hallAlloted === "string" && json.hallAlloted.trim()) {
+    // The server sends the words "No Hall Alloted" in place of a hall name when none is set.
+    if (res.ok && code === 0 && /^no hall/i.test(json?.hallAlloted?.trim() || "no hall")) {
+      return { status: "none", message: "Not allotted yet" };
+    }
+    if (res.ok && code === 0 && json?.hallAlloted) {
       return {
         status: "alloted",
         hall: json.hallAlloted.trim(),
@@ -531,6 +536,7 @@ export async function getUserHall(
     return {
       status: "error",
       message: getMessage(json, res.status, `Could not fetch hall allocation (${res.status}).`),
+      expired: tokenRejected(res.status, json),
     };
   } catch (err) {
     if (err instanceof DOMException && err.name === "AbortError") throw err;
@@ -538,6 +544,21 @@ export async function getUserHall(
       status: "error",
       message: err instanceof Error ? err.message : "Could not fetch hall allocation.",
     };
+  }
+}
+
+export type PaidResult = { status: "paid" | "unpaid" } | { status: "error"; expired: boolean };
+
+/** Whether the server has this person down as paid, on their own or through a contingent. */
+export async function getPaidStatus(token: string): Promise<PaidResult> {
+  try {
+    const { res, json } = await requestJson<{ payment_status?: unknown }>("/user/getUser", { body: { token } });
+    if (res.ok && Number(json?.code) === 0 && json?.data) {
+      return { status: isPaidStatus(json.data.payment_status) ? "paid" : "unpaid" };
+    }
+    return { status: "error", expired: tokenRejected(res.status, json) };
+  } catch {
+    return { status: "error", expired: false };
   }
 }
 
@@ -719,8 +740,8 @@ export async function verifyPayment(
 function normalizeFaqItem(raw: unknown): FaqItem | null {
   if (!raw || typeof raw !== "object") return null;
   const obj = raw as Record<string, unknown>;
-  const q = obj.question ?? obj.q ?? obj.title ?? obj.heading;
-  const a = obj.answer ?? obj.a ?? obj.content ?? obj.description ?? obj.body;
+  const q = obj.ques ?? obj.question ?? obj.q ?? obj.title ?? obj.heading;
+  const a = obj.ans ?? obj.answer ?? obj.a ?? obj.content ?? obj.description ?? obj.body;
   if (typeof q === "string" && q.trim() && typeof a === "string" && a.trim()) {
     return { question: q.trim(), answer: a.trim() };
   }

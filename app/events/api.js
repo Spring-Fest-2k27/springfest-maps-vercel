@@ -1,4 +1,5 @@
 import { API_BASE, EVENT_CITY } from "./config";
+import { SESSION_EXPIRED, tokenRejected } from "../tokenRejected";
 
 export class ApiError extends Error {}
 
@@ -23,11 +24,10 @@ async function call(path, { method = "POST", body } = {}) {
   const code = json && json.code;
   const okCode = code === undefined || code === null || code === 0 || code === "0" || code === 200;
   if (!res.ok || !okCode) {
+    if (tokenRejected(res.status, json)) throw new ApiError(SESSION_EXPIRED);
     const msg =
       (json && (json.message || json.error || json.msg)) ||
-      (res.status === 401 || res.status === 403
-        ? "Your session has expired. Please log in again."
-        : `Request failed (${res.status}).`);
+      `Request failed (${res.status}).`;
     throw new ApiError(typeof msg === "string" ? msg : JSON.stringify(msg));
   }
   return json || {};

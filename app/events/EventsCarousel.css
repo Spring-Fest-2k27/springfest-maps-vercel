@@ -26,6 +26,12 @@
   isolation: isolate;
 }
 
+/* the scene is pinned, so the navbar must be too: on phones the page can still scroll
+   by the height of the address bar, which used to carry the navbar off the screen */
+.sf-shell.sf-events-route > .topbar { position: fixed; }
+/* otherwise the menu button covers the dialog's close button */
+.sf-shell.sf-events-route:has(.modal-root) > .topbar { visibility: hidden; }
+
 .events-page .sr-only {
   position: absolute;
   width: 1px;

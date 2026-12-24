@@ -1,8 +1,10 @@
 "use client";
+import { SESSION_EXPIRED, tokenRejected } from "./tokenRejected";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import ReCAPTCHA from "react-google-recaptcha";
+import { flushPendingToast } from "./toast";
 
 type View = "home" | "signin" | "signup" | "account";
 type Errors = Record<string, string>;
@@ -42,7 +44,7 @@ const links: [string, string, boolean?][] = [
   ["/accommodation", "Accommodation"],
   ["/merch", "Merch"],
   ["/faq", "FAQ"],
-  ["/sponsors", "Sponsors", true],
+  ["https://sponsors.springfest.in/", "Sponsors", true],
   ["https://teams.springfest.in/", "Our Team", true],
 ];
 
@@ -65,6 +67,7 @@ async function api(path: string, body?: Record<string, unknown>): Promise<ApiRes
     let json: ApiPayload | null = null;
     try { json = await res.json(); } catch (e) { /* non-JSON response */ }
     const bad = !res.ok || (json && json.code !== undefined && json.code !== 0);
+    if (bad && tokenRejected(res.status, json) && body?.token) return { ok: false, status: 401, message: SESSION_EXPIRED, data: json };
     if (bad) return { ok: false, status: res.status, message: (json && json.message) || "Something went wrong. Please try again.", data: json };
     return { ok: true, status: res.status, message: (json && json.message) || "", data: json };
   } catch (e) {
@@ -124,24 +127,32 @@ const toastResult = (r: ApiResult, success: string) => {
 };
 
 function Toaster() {
-  const [items, setItems] = useState<{ id: number; message: string; type: ToastType }[]>([]);
+  const [items, setItems] = useState<{ id: number; message: string; type: ToastType | "info" }[]>([]);
+  const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let lastId = 0;
     const timers: number[] = [];
     const onToast = (e: Event) => {
-      const { message, type = "success" } = (e as CustomEvent<{ message?: string; type?: ToastType }>).detail || {};
+      const { message, type = "success" } = (e as CustomEvent<{ message?: string; type?: ToastType | "info" }>).detail || {};
       if (!message) return;
       const id = ++lastId;
       setItems((list) => [...list.filter((t) => t.message !== message), { id, message, type }].slice(-3));
-      timers.push(window.setTimeout(() => setItems((list) => list.filter((t) => t.id !== id)), 4000));
+      // Re-opening the popover puts it above any <dialog> or Razorpay overlay opened since the last toast.
+      const el = box.current;
+      if (el?.showPopover) {
+        if (el.matches(":popover-open")) el.hidePopover();
+        el.showPopover();
+      }
+      timers.push(window.setTimeout(() => setItems((list) => list.filter((t) => t.id !== id)), type === "error" ? 6000 : 4000));
     };
     window.addEventListener("sf-toast", onToast);
+    flushPendingToast();
     return () => { window.removeEventListener("sf-toast", onToast); timers.forEach((t) => clearTimeout(t)); };
   }, []);
 
   return (
-    <div className="sf-toasts" aria-live="polite">
+    <div ref={box} popover="manual" className="sf-toasts" aria-live="polite">
       {items.map((t) => <div key={t.id} className={"sf-toast " + t.type}>{t.message}</div>)}
     </div>
   );
@@ -490,7 +501,7 @@ function Home({ onSignIn, onPay, loggedIn }: { onSignIn: () => void; onPay: () =
       <div className="divider" aria-hidden="true"><i /></div>
 
       <div className="bottom-area">
-        <SignInButton label={loggedIn ? "Profile" : "Sign In"} onClick={() => setTimeout(onSignIn, 350)} />
+        <SignInButton label={loggedIn ? "Dashboard" : "Sign In"} onClick={() => setTimeout(onSignIn, 350)} />
         {loggedIn && <SignInButton label="Pay Now" onClick={() => setTimeout(onPay, 350)} />}
         <div className="socials" aria-label="Social media links">
           <a href="https://www.facebook.com/springfest.iitkgp" aria-label="Facebook" title="Facebook"><svg viewBox="0 0 24 24"><path d="M13.7 21v-8h2.7l.4-3.1h-3.1v-2c0-.9.3-1.5 1.6-1.5H17V3.6c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2.1H7.5V13h2.8v8h3.4z" /></svg></a>
@@ -1264,12 +1275,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <style dangerouslySetInnerHTML={{ __html: CSS }} />
       </head>
       <body>
-        <div className={"sf-shell sf-" + mode + (pathname === "/maps" ? " sf-maps-route" : pathname === "/events" ? " sf-events-route" : pathname === "/schedule" ? " sf-schedule-route" : pathname === "/aftermovie" ? " sf-aftermovie-route" : pathname === "/faq" ? " sf-faq-route" : "")}>
+        <div className={"sf-shell sf-" + mode + (pathname === "/maps" ? " sf-maps-route" : pathname === "/events" ? " sf-events-route" : pathname === "/dashboard" ? " sf-dashboard-route" : pathname === "/schedule" ? " sf-schedule-route" : pathname === "/aftermovie" ? " sf-aftermovie-route" : pathname === "/faq" ? " sf-faq-route" : "")}>
           {mode !== "page" && <HomeBackground />}
           {mode !== "auth" && <Topbar pathname={pathname} onHome={() => go("home")} />}
           {mode === "home" && (
             <div className="sf-home"><div className="frame">
-              <Home loggedIn={!!session} onSignIn={() => go(session ? "account" : "signin")} onPay={() => router.push(PAY_NOW_PATH)} />
+              <Home loggedIn={!!session} onSignIn={() => (session ? router.push("/dashboard") : go("signin"))} onPay={() => router.push(PAY_NOW_PATH)} />
             </div></div>
           )}
           {mode === "auth" && (
@@ -1662,10 +1673,12 @@ body:has(.sf-home) { overflow:hidden; }
 a, button { touch-action:manipulation; }
 
 /* ---------- TOASTS ---------- */
-.sf-toasts { position:fixed; top:calc(90px + env(safe-area-inset-top)); left:50%; transform:translateX(-50%); z-index:20; width:min(92vw,380px); display:grid; gap:8px; pointer-events:none; }
+.sf-toasts { position:fixed; inset:calc(90px + env(safe-area-inset-top)) auto auto 50%; transform:translateX(-50%); z-index:1000; width:min(92vw,380px); display:grid; gap:8px; pointer-events:none;
+  margin:0; padding:0; border:0; background:none; overflow:visible; font-family:"Oswald","Arial Narrow",sans-serif; }
 .sf-toast { padding:12px 16px; text-align:center; font-size:15px; letter-spacing:.4px; border:1px solid; border-radius:10px; background:#140000; box-shadow:0 8px 24px rgba(0,0,0,.55); animation:sf-toast-in .25s ease-out; }
 .sf-toast.success { color:#9be7a6; }
 .sf-toast.error { color:#ff8a80; }
+.sf-toast.info { color:#f3c77e; }
 @keyframes sf-toast-in { from { opacity:0; transform:translateY(-8px); } }
 @media (prefers-reduced-motion:reduce) { .sf-toast { animation:none; } }
 `;
