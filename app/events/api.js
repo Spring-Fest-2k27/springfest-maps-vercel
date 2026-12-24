@@ -1,7 +1,12 @@
 import { API_BASE, EVENT_CITY } from "./config";
 import { SESSION_EXPIRED, tokenRejected } from "../tokenRejected";
 
-export class ApiError extends Error {}
+export class ApiError extends Error {
+  constructor(message, status = 0) {
+    super(message);
+    this.status = status;
+  }
+}
 
 /* ---------------------------- low level ---------------------------- */
 async function call(path, { method = "POST", body } = {}) {
@@ -24,11 +29,11 @@ async function call(path, { method = "POST", body } = {}) {
   const code = json && json.code;
   const okCode = code === undefined || code === null || code === 0 || code === "0" || code === 200;
   if (!res.ok || !okCode) {
-    if (tokenRejected(res.status, json)) throw new ApiError(SESSION_EXPIRED);
+    if (tokenRejected(res.status, json)) throw new ApiError(SESSION_EXPIRED, 401);
     const msg =
       (json && (json.message || json.error || json.msg)) ||
       `Request failed (${res.status}).`;
-    throw new ApiError(typeof msg === "string" ? msg : JSON.stringify(msg));
+    throw new ApiError(typeof msg === "string" ? msg : JSON.stringify(msg), res.status);
   }
   return json || {};
 }
@@ -68,26 +73,128 @@ export function normalizeGenres(json) {
   return [...map].map(([genre, events]) => ({ genre, events }));
 }
 
+const REG_SKIP_KEYS = new Set(["members", "teamMembers", "team_members", "member", "user", "leader"]);
+
+function pushRegisteredEntry(byEventId, eventId, raw, ev, groupHint) {
+  const id = Number(eventId);
+  if (!Number.isFinite(id) || id <= 0) return;
+  const existing = byEventId.get(id);
+  const obj = raw && typeof raw === "object" ? raw : {};
+  const nestedEv = obj.event && typeof obj.event === "object" ? obj.event : {};
+  const resolvedEv = ev || (nestedEv.id != null ? nestedEv : null);
+  const groupId = obj.groupId ?? obj.group_id ?? obj.teamId ?? obj.team_id ?? existing?.groupId ?? null;
+  const rawType = String(obj.registrationType ?? obj.registration_type ?? obj.type ?? obj.mode ?? "").toLowerCase();
+  const explicitGroup =
+    obj.is_group !== undefined
+      ? Boolean(obj.is_group)
+      : obj.isGroup !== undefined
+      ? Boolean(obj.isGroup)
+      : /group|team/.test(rawType)
+      ? true
+      : /solo|individual/.test(rawType)
+      ? false
+      : groupHint !== null
+      ? groupHint
+      : groupId != null && groupId !== ""
+      ? true
+      : undefined;
+  const isGroup =
+    explicitGroup !== undefined
+      ? explicitGroup
+      : Boolean(existing?.isGroup ?? (resolvedEv?.is_group || Number(resolvedEv?.max_participation) > 1));
+  const rawMembers = obj.members || obj.teamMembers || obj.team_members;
+  const inlineMembers = Array.isArray(rawMembers) ? normalizeMembers({ data: rawMembers }) : existing?.members || [];
+  const name =
+    resolvedEv?.name ||
+    obj.eventName ||
+    obj.event_name ||
+    nestedEv.name ||
+    obj.name ||
+    existing?.name ||
+    `Event #${id}`;
+  const genre = resolvedEv?.genre || obj.genre || nestedEv.genre || existing?.genre || "";
+  byEventId.set(id, {
+    eventId: id,
+    name: String(name).trim(),
+    genre: String(genre).trim(),
+    groupId: groupId ?? null,
+    isGroup,
+    event: resolvedEv || existing?.event || null,
+    members: inlineMembers,
+  });
+}
+
+/** Parse registered event records from /user/registered_events regardless of nesting/shape. */
+export function extractRegisteredEvents(json, eventsById = new Map()) {
+  const byEventId = new Map();
+  let rawObjectCount = 0;
+
+  const visit = (node, depth = 0, keyHint = null) => {
+    if (!node || depth > 6) return;
+    if (Array.isArray(node)) {
+      for (const item of node) {
+        if (typeof item === "number" || (typeof item === "string" && /^\d+$/.test(item.trim()))) {
+          const num = Number(item);
+          if (eventsById.has(num)) pushRegisteredEntry(byEventId, num, null, eventsById.get(num), keyHint);
+        } else {
+          visit(item, depth + 1, keyHint);
+        }
+      }
+      return;
+    }
+    if (typeof node === "object") {
+      if (depth > 0) rawObjectCount++; // the outer envelope is not a registration
+      const explicit = [
+        node.eventId,
+        node.event_id,
+        node.eventID,
+        node.event && node.event.id,
+        node.event && node.event.eventId,
+        node.event && node.event.event_id,
+      ];
+      for (const c of explicit) {
+        if (c != null && String(c).trim() !== "" && Number.isFinite(Number(c))) {
+          const num = Number(c);
+          pushRegisteredEntry(byEventId, num, node, eventsById.get(num), keyHint);
+          return;
+        }
+      }
+      if (node.id != null && Number.isFinite(Number(node.id))) {
+        const num = Number(node.id);
+        const ev = eventsById.get(num);
+        if (ev && (!node.name || String(node.name).trim() === String(ev.name).trim())) {
+          pushRegisteredEntry(byEventId, num, node, ev, keyHint);
+          return;
+        }
+        if (
+          !eventsById.size &&
+          (node.genre != null ||
+            node.event_status !== undefined ||
+            node.min_participation !== undefined ||
+            node.groupId !== undefined ||
+            node.group_id !== undefined)
+        ) {
+          pushRegisteredEntry(byEventId, num, node, null, keyHint);
+          return;
+        }
+      }
+      for (const [k, v] of Object.entries(node)) {
+        if (REG_SKIP_KEYS.has(k)) continue;
+        const nextHint = /group|team/i.test(k) ? true : /solo|individual/i.test(k) ? false : keyHint;
+        visit(v, depth + 1, nextHint);
+      }
+    }
+  };
+
+  visit(json && json.data !== undefined ? json.data : json, 0, null);
+  return { events: [...byEventId.values()], rawCount: rawObjectCount };
+}
+
 /** Pull the ids of events the user is registered in, whatever shape the API returns. */
 export function extractRegisteredIds(json, eventsById) {
-  const items = findArray(json && (json.data ?? json), (x) => x && typeof x === "object") || [];
-  const ids = new Set();
-  const visit = (it) => {
-    if (!it || typeof it !== "object") return;
-    const explicit = [it.eventId, it.event_id, it.eventID, it.event && it.event.id];
-    for (const c of explicit) {
-      if (c != null && eventsById.has(Number(c))) return void ids.add(Number(c));
-    }
-    if (it.id != null && eventsById.has(Number(it.id))) {
-      const ev = eventsById.get(Number(it.id));
-      if (!it.name || it.name === ev.name) ids.add(Number(it.id));
-    }
-    Object.values(it).forEach((v) => {
-      if (Array.isArray(v)) v.forEach(visit);
-    });
-  };
-  items.forEach(visit);
-  return { ids, count: items.length };
+  const { events, rawCount } = extractRegisteredEvents(json, eventsById);
+  const ids = new Set(events.filter((e) => eventsById.has(e.eventId)).map((e) => e.eventId));
+  return { ids, count: rawCount };
 }
 
 export function normalizeMembers(json) {

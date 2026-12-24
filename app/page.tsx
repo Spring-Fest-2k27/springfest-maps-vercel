@@ -1,1 +1,5 @@
-export default function Page() { return <h1>Home</h1>; }
+import HomeClient from "./HomeClient";
+
+export default function Page() {
+  return <HomeClient />;
+}

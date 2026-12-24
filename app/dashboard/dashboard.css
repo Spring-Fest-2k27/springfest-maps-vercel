@@ -145,3 +145,8 @@
 @media (prefers-reduced-motion: reduce) {
   .sf-dashboard *, .sf-dashboard *::before { animation: none !important; transition: none !important; }
 }
+
+/* ---------- SF ID barcode in the profile ---------- */
+.sf-dashboard .sf-barcode { width: min(100%, 260px); margin-bottom: 22px; padding: 10px 8px 8px; border-radius: 8px; background: #fff8ea; text-align: center; }
+.sf-dashboard .sf-barcode svg { display: block; }
+.sf-dashboard .sf-barcode-text { display: block; margin-top: 4px; color: #140406; font-size: 15px; letter-spacing: 0.12em; }

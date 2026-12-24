@@ -102,52 +102,13 @@ export const ICONS = {
 
 const stroke = { fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" };
 
-export const CalendarIcon = () => (
-  <svg viewBox="0 0 24 24" width="18" height="18" {...stroke} aria-hidden="true">
-    <rect x="3.5" y="5" width="17" height="15" rx="2.5" />
-    <path d="M3.5 10h17M8 3v4M16 3v4" />
-  </svg>
-);
-export const PinIcon = () => (
-  <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
-    <path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z" />
-  </svg>
-);
-export const TrophyIcon = () => (
-  <svg viewBox="0 0 24 24" width="18" height="18" {...stroke} aria-hidden="true">
-    <path d="M8 4h8v6a4 4 0 0 1-8 0V4ZM8 6H4v1a4 4 0 0 0 4 4M16 6h4v1a4 4 0 0 1-4 4M12 14v4M8 21h8M9.5 18h5" />
-  </svg>
-);
-export const UsersIcon = () => (
-  <svg viewBox="0 0 24 24" width="18" height="18" {...stroke} aria-hidden="true">
-    <circle cx="9" cy="8" r="3.2" />
-    <path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M16 5a3 3 0 0 1 0 6M18 14c2 .6 3.5 2.6 3.5 5" />
-  </svg>
-);
-export const Chevron = ({ dir }) => (
-  <svg viewBox="0 0 24 24" width="18" height="18" {...stroke} strokeWidth="2" aria-hidden="true" style={{ transform: dir === "l" ? "scaleX(-1)" : undefined }}>
-    <path d="M9 5l7 7-7 7" />
-  </svg>
-);
 export const ArrowRight = () => (
   <svg viewBox="0 0 24 24" width="16" height="16" {...stroke} aria-hidden="true">
     <path d="M4 12h16M14 6l6 6-6 6" />
-  </svg>
-);
-export const CloseIcon = () => (
-  <svg viewBox="0 0 24 24" width="20" height="20" {...stroke} strokeWidth="2" aria-hidden="true">
-    <path d="M5 5l14 14M19 5L5 19" />
   </svg>
 );
 export const CheckIcon = () => (
   <svg viewBox="0 0 24 24" width="22" height="22" {...stroke} strokeWidth="2.4" aria-hidden="true">
     <path className="check-path" d="M5 12.5l4.5 4.5L19 7.5" />
   </svg>
-);
-export const Ornament = () => (
-  <span className="ornament" aria-hidden="true">
-    <i />
-    <b />
-    <i />
-  </span>
 );

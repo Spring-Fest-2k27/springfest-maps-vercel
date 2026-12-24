@@ -28,8 +28,9 @@ import {
   readStoredSession,
 } from "./api";
 import { signOut } from "../dashboard/session";
-import { type PendingPayment, clearPending, readPending, savePending } from "./pendingPayment";
-import { useRazorpayPayment } from "./useRazorpay";
+import type { PendingPayment } from "./pendingPayment";
+import { usePaymentForm } from "./usePaymentForm";
+import { usePendingPayment } from "./usePendingPayment";
 
 type DialogId = "contingent" | "info" | "rules" | "faq" | "map";
 type ContingentView = "choose" | "join" | "create";
@@ -58,7 +59,6 @@ const FALLBACK_FAQS: FaqItem[] = [
 ];
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const PHONE_RE = /^\d{10}$/;
 
 function JoinIcon() {
   return (
@@ -230,57 +230,15 @@ function PaymentPanel({
   onClose: () => void;
   onPaymentSuccess: (type: PaymentType, paymentId: string) => void;
 }) {
-  const [checkIn, setCheckIn] = useState("");
-  const [checkOut, setCheckOut] = useState("");
-  const [emergencyNumber, setEmergencyNumber] = useState("");
-  const [validationError, setValidationError] = useState("");
-  const razorpay = useRazorpayPayment();
-
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setValidationError("");
-    razorpay.reset();
-
-    if (!checkIn) {
-      setValidationError("Please select a check-in date.");
-      return;
-    }
-    if (!checkOut) {
-      setValidationError("Please select a check-out date.");
-      return;
-    }
-    if (checkOut <= checkIn) {
-      setValidationError("Check-out date must be after the check-in date.");
-      return;
-    }
-    const cleanPhone = emergencyNumber.replace(/\D/g, "");
-    if (!PHONE_RE.test(cleanPhone)) {
-      setValidationError("Please enter a valid 10-digit emergency phone number.");
-      return;
-    }
-
-    await razorpay.startPayment(
-      session.token,
-      {
-        check_in: checkIn,
-        check_out: checkOut,
-        emergency_number: cleanPhone,
-        type_of_acco: "Common",
-        type_of_payment: paymentType,
-      },
-      {
-        name: session.user.name,
-        email: session.user.email,
-        contact: cleanPhone,
-      },
-      (response) => onPaymentSuccess(paymentType, response.razorpay_payment_id)
-    );
-  };
-
-  const displayError = validationError || razorpay.error;
+  const form = usePaymentForm({
+    token: session.token,
+    paymentType,
+    prefill: { name: session.user.name, email: session.user.email },
+    onSuccess: (response) => onPaymentSuccess(paymentType, response.razorpay_payment_id),
+  });
 
   return (
-    <form className="acc-panel" onSubmit={handleSubmit}>
+    <form className="acc-panel" onSubmit={form.handleSubmit}>
       <StepHeader
         title={paymentType === "Contingent" ? "Pay for whole contingent" : "Pay individually"}
         onBack={onClose}
@@ -292,8 +250,8 @@ function PaymentPanel({
           <span>Check-in date</span>
           <input
             type="date"
-            value={checkIn}
-            onChange={(e) => setCheckIn(e.target.value)}
+            value={form.checkIn}
+            onChange={(e) => form.setCheckIn(e.target.value)}
             required
           />
         </label>
@@ -301,9 +259,9 @@ function PaymentPanel({
           <span>Check-out date</span>
           <input
             type="date"
-            value={checkOut}
-            min={checkIn || undefined}
-            onChange={(e) => setCheckOut(e.target.value)}
+            value={form.checkOut}
+            min={form.checkIn || undefined}
+            onChange={(e) => form.setCheckOut(e.target.value)}
             required
           />
         </label>
@@ -316,23 +274,23 @@ function PaymentPanel({
           inputMode="numeric"
           maxLength={10}
           placeholder="10-digit mobile number"
-          value={emergencyNumber}
-          onChange={(e) => setEmergencyNumber(e.target.value.replace(/\D/g, "").slice(0, 10))}
+          value={form.emergencyNumber}
+          onChange={(e) => form.updatePhone(e.target.value)}
           required
         />
       </label>
 
-      {displayError && <p className="acc-alert acc-alert-error">{displayError}</p>}
-      {(razorpay.message || razorpay.paymentUrl || razorpay.paymentId) && (
+      {form.error && <p className="acc-alert acc-alert-error">{form.error}</p>}
+      {(form.message || form.paymentUrl || form.paymentId) && (
         <div className="acc-alert acc-alert-success">
-          {razorpay.message && <p>{razorpay.message}</p>}
-          {razorpay.paymentId && !razorpay.message && (
-            <p>Payment completed (ID: {razorpay.paymentId}).</p>
+          {form.message && <p>{form.message}</p>}
+          {form.paymentId && !form.message && (
+            <p>Payment completed (ID: {form.paymentId}).</p>
           )}
-          {razorpay.paymentUrl && (
+          {form.paymentUrl && (
             <a
               className="acc-btn acc-btn-primary acc-inline-btn"
-              href={razorpay.paymentUrl}
+              href={form.paymentUrl}
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -342,8 +300,8 @@ function PaymentPanel({
         </div>
       )}
 
-      <button type="submit" className="acc-btn acc-btn-primary" disabled={razorpay.loading}>
-        {razorpay.loading ? "Opening Razorpay…" : "Continue to payment"}
+      <button type="submit" className="acc-btn acc-btn-primary" disabled={form.loading}>
+        {form.loading ? "Opening Razorpay…" : "Continue to payment"}
       </button>
     </form>
   );
@@ -420,10 +378,22 @@ function ContingentDashboard({
     e.preventDefault();
     setError("");
 
-    const validRows = rows.map((r) => ({ sfId: r.sfId.trim(), email: r.email.trim() }));
+    const validRows = rows.map((r) => ({ sfId: r.sfId.trim().toUpperCase(), email: r.email.trim() }));
     if (validRows.some((r) => !r.sfId || !EMAIL_RE.test(r.email))) {
       setError("Please enter a valid SF ID and email address for every member.");
       return;
+    }
+
+    const seenIds = new Set<string>();
+    const seenEmails = new Set<string>();
+    for (const row of validRows) {
+      const mail = row.email.toLowerCase();
+      if (seenIds.has(row.sfId) || seenEmails.has(mail)) {
+        setError("Each member row must have a unique SF ID and email.");
+        return;
+      }
+      seenIds.add(row.sfId);
+      seenEmails.add(mail);
     }
 
     setAdding(true);
@@ -599,7 +569,7 @@ function ContingentDashboard({
           <ul className="acc-member-list">
             {contingent.updatedMembersInfo.map((member) => {
               const isRowLeader = member.id === contingent.leaderId;
-              const isYou = currentMember?.id === member.id;
+              const isYou = member === currentMember;
               return (
                 <li className="acc-member-item" key={`${member.id}-${member.sfId}`}>
                   <div className="acc-member-info">
@@ -682,8 +652,6 @@ export default function AccommodationClient() {
   const [infoPayOpen, setInfoPayOpen] = useState(false);
 
   const [paid, setPaid] = useState<PaidResult | { status: "loading" }>({ status: "loading" });
-  const [pending, setPending] = useState<PendingPayment | null>(null);
-  const [stalled, setStalled] = useState(false);
 
   const [faqs, setFaqs] = useState<FaqItem[]>(FALLBACK_FAQS);
   const [faqsLoaded, setFaqsLoaded] = useState(false);
@@ -712,45 +680,21 @@ export default function AccommodationClient() {
     setPaid(await getPaidStatus(token));
   }, []);
 
+  const token = session && !session.expired ? session.token : undefined;
+  const onConfirmed = useCallback(() => {
+    if (!token) return;
+    void refreshPaid(token);
+    void refreshMembers(token);
+    void refreshHall(token);
+  }, [token, refreshPaid, refreshMembers, refreshHall]);
+  const { pending, stalled, restore: restorePending, start: startPending, retry } = usePendingPayment(token, onConfirmed);
+
   const handlePaid = (type: PaymentType, paymentId: string) => {
     if (!session) return;
     setSoloPayOpen(false);
     setInfoPayOpen(false);
-    setStalled(false);
-    setPending(savePending(session.user, type, paymentId));
+    startPending(session.user, type, paymentId);
   };
-
-  // Razorpay tells our server about the payment separately, so ask the server until it has it.
-  useEffect(() => {
-    if (!pending || stalled || !session || session.expired) return;
-    let stopped = false;
-    void (async () => {
-      for (let attempt = 0; attempt < 30 && !stopped; attempt++) {
-        let confirmed: boolean;
-        if (pending.type === "Contingent") {
-          const res = await getContingentMembers(session.token);
-          confirmed = res.status === "member" && res.contingent.contingent_payment_status;
-        } else {
-          confirmed = (await getPaidStatus(session.token)).status === "paid";
-        }
-        if (stopped) return;
-        if (confirmed) {
-          clearPending();
-          setPending(null);
-          toast("Payment confirmed.");
-          void refreshPaid(session.token);
-          void refreshMembers(session.token);
-          void refreshHall(session.token);
-          return;
-        }
-        await new Promise((resolve) => window.setTimeout(resolve, attempt < 5 ? 3000 : 6000));
-      }
-      if (!stopped) setStalled(true);
-    })();
-    return () => {
-      stopped = true;
-    };
-  }, [pending, stalled, session, refreshPaid, refreshMembers, refreshHall]);
 
   const closeDialog = useCallback(() => {
     setActiveDialog((current) => {
@@ -792,8 +736,7 @@ export default function AccommodationClient() {
       }
 
       if ((id === "contingent" || id === "info") && currentSession && !currentSession.expired) {
-        setStalled(false);
-        setPending(readPending(currentSession.user));
+        restorePending(currentSession.user);
         void refreshPaid(currentSession.token);
       }
 
@@ -820,7 +763,7 @@ export default function AccommodationClient() {
           });
       }
     },
-    [activeDialog, faqsLoaded, faqsLoading, mapLoaded, refreshHall, refreshMembers, refreshPaid]
+    [activeDialog, faqsLoaded, faqsLoading, mapLoaded, refreshHall, refreshMembers, refreshPaid, restorePending]
   );
 
   // Not a native <dialog>: showModal() would leave Razorpay Checkout behind it and unclickable.
@@ -856,7 +799,7 @@ export default function AccommodationClient() {
   }, []);
 
   const pendingNotice = pending && (
-    <PendingNotice pending={pending} stalled={stalled} onCheck={() => setStalled(false)} />
+    <PendingNotice pending={pending} stalled={stalled} onCheck={retry} />
   );
 
   const handleJoinSubmit = async (e: React.FormEvent<HTMLFormElement>) => {

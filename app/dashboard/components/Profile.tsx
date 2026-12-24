@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { SfIdBarcode } from "../../SfIdBarcode";
 import { toast } from "../../toast";
 import { type DashSession, userApi } from "../session";
 import { Field } from "./Panel";
@@ -57,6 +58,7 @@ export default function Profile({ session }: { session: DashSession }) {
   ];
   return (
     <>
+      <SfIdBarcode sfId={user.sfId} />
       <dl className="dsh-facts">
         {rows.filter(([, v]) => v !== undefined && v !== null && v !== "").map(([k, v]) => (
           <div key={k}><dt>{k}</dt><dd>{String(v)}</dd></div>

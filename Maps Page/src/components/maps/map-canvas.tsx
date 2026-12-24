@@ -249,7 +249,6 @@ function addLandmarkLayers(map: MapLibreMap) {
 
 function arrayProperty(value: unknown): string[] { if (Array.isArray(value)) return value.map(String); if (typeof value === "string") { try { const parsed: unknown = JSON.parse(value); return Array.isArray(parsed) ? parsed.map(String) : []; } catch {} } return []; }
 function featureVenueOptions(properties: Record<string, unknown>) { const ids = arrayProperty(properties.venue_ids); const names = arrayProperty(properties.venue_names); return ids.map((id, index) => ({ id, name: names[index] ?? "Venue" })); }
-function selectCampusFeature(feature: { id?: string | number; properties?: Record<string, unknown> | null }, setVenue: (id: string) => void, setFeature: (feature: { id: string; name: string; layer: string; verificationStatus: string; venueOptions?: Array<{ id: string; name: string }> }) => void) { const properties = feature.properties ?? {}; const options = featureVenueOptions(properties); if (options.length > 1) setFeature({ id: String(feature.id), name: String(properties.name ?? "Shared venue"), layer: "campus location", verificationStatus: "source_imported", venueOptions: options }); else if (properties.venue_id) setVenue(String(properties.venue_id)); else setFeature({ id: String(feature.id), name: String(properties.name ?? "Campus landmark"), layer: "campus location", verificationStatus: "source_imported" }); }
 
 function pointInside(point: [number, number], coordinates: number[][][]) {
   const ring = coordinates[0]; let inside = false;

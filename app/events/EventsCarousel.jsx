@@ -218,7 +218,7 @@ export default function EventsCarousel() {
       <div className="frame">
         <picture>
           <source media="(orientation: portrait)" srcSet="/events/gate-mobile.webp" />
-          <img className="gate" src="/events/gate.webp" alt="" draggable={false} decoding="async" fetchpriority="high" />
+          <img className="gate" src="/events/gate.webp" alt="" draggable={false} decoding="async" fetchPriority="high" />
         </picture>
         <div className="gate-glow" aria-hidden="true" />
 
