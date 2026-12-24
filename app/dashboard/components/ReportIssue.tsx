@@ -33,7 +33,7 @@ export default function ReportIssue({ session }: { session: DashSession }) {
   const cancel = async (id: number | string) => {
     if (confirm !== id) { setConfirm(id); return; }
     setBusy(true);
-    const r = await userApi(session.token, "/complaints/cancelComplaints", { id });
+    const r = await userApi(session.token, "/complaints/cancelComplaints", { complaint_id: Number(id) });
     setBusy(false);
     setConfirm(null);
     toast(r.ok ? "Report cancelled." : r.message, r.ok ? "success" : "error");
