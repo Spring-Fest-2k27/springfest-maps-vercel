@@ -18,13 +18,10 @@ export type Painting = {
 /** Must match the same query in scene.css. */
 const TALL = "(max-width: 600px), (max-aspect-ratio: 3/4)";
 
-/** Full-screen painting whose water, fire and smoke move. Without WebGL it is simply the painting.
- *  `tall` is an upright version for phones; only the one in use is downloaded. */
-export default function LivingScene({ tall, ...wide }: Painting & { tall?: Painting }) {
+/** Animates the painting in `img` onto `canvas`. The second motion is for the upright version of the picture. */
+export function useSceneMotion(wideMotion: SceneMotion, tallMotion?: SceneMotion) {
   const img = useRef<HTMLImageElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const wideMotion = wide.motion;
-  const tallMotion = tall?.motion;
 
   useEffect(() => {
     const picture = img.current;
@@ -43,6 +40,14 @@ export default function LivingScene({ tall, ...wide }: Painting & { tall?: Paint
       stop();
     };
   }, [wideMotion, tallMotion]);
+
+  return { img, canvas };
+}
+
+/** Full-screen painting whose water, fire and smoke move. Without WebGL it is simply the painting.
+ *  `tall` is an upright version for phones; only the one in use is downloaded. */
+export default function LivingScene({ tall, ...wide }: Painting & { tall?: Painting }) {
+  const { img, canvas } = useSceneMotion(wide.motion, tall?.motion);
 
   const style = {
     "--ratio": wide.width / wide.height, "--focus": wide.focus, "--from": wide.from,

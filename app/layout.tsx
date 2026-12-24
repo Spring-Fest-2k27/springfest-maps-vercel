@@ -10,7 +10,7 @@ const links: [string, string, boolean?][] = [
   ["/events", "Events"],
   ["/schedule", "Schedule"],
   ["/gallery", "Gallery"],
-  ["/aftermovie", "Aftermovie"],
+  ["/aftermovie", "Aftermovies"],
   ["/artist", "Artists"],
   ["/accommodation", "Accommodation"],
   ["/merch", "Merch"],
@@ -79,14 +79,14 @@ function Topbar({ pathname, onHome }: { pathname: string; onHome: () => void }) 
           <img src="/assets/logo-iitkgp.webp" alt="IIT Kharagpur" />
         </a>
       </div>}
-      <button ref={btnRef} className="nav-toggle" type="button" aria-label="Menu" aria-expanded={open} aria-controls="topnav" onClick={() => setOpen((o) => !o)}>
-        <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+      <button ref={btnRef} className="nav-toggle" type="button" aria-label={open ? "Close menu" : "Menu"} aria-expanded={open} aria-controls="topnav" onClick={() => setOpen((o) => !o)}>
+        <svg viewBox="0 0 24 24"><path d="M4 7h16" /><path d="M4 12h16" /><path d="M4 17h16" /></svg>
       </button>
       <nav ref={navRef} className={"topnav" + (open ? " open" : "")} id="topnav" aria-label="Main navigation" onClick={() => setOpen(false)}>
-        {links.map(([href, label, external]) => external ? (
-          <a key={href} href={href} className="nav-link" target="_blank" rel="noreferrer">{label}</a>
+        {links.map(([href, label, external], i) => external ? (
+          <a key={href} href={href} style={{ "--i": i } as React.CSSProperties} className="nav-link" target="_blank" rel="noreferrer">{label}</a>
         ) : (
-          <Link key={href} href={href} className={"nav-link" + (pathname === href ? " active" : "")} onClick={href === "/" ? onHome : undefined}>{label}</Link>
+          <Link key={href} href={href} style={{ "--i": i } as React.CSSProperties} className={"nav-link" + (pathname === href ? " active" : "")} onClick={href === "/" ? onHome : undefined}>{label}</Link>
         ))}
       </nav>
     </header>
@@ -144,7 +144,8 @@ const CSS = `
 * { box-sizing: border-box; }
 html, body { width:100%; min-height:100%; margin:0; }
 body { min-height:100vh; background:#1a0000; color:#f3c77e; font-family:"Oswald","Arial Narrow",sans-serif; }
-body:has(.sf-home) { overflow:hidden; }
+/* .sf-shell matters: Next keeps visited pages hidden in the document, so a page's own class would lock every later page too */
+body:has(.sf-shell.sf-home) { overflow:hidden; }
 
 .sf-shell {
   --gold:#f3c77e; --gold-bright:#ffe0a0; --red:#b51b1c; --red-hot:#e53a36;
@@ -196,11 +197,7 @@ body:has(.sf-home) { overflow:hidden; }
 @keyframes sf-halo { 0%,100%{opacity:1} 50%{opacity:.65} }
 @keyframes sf-flicker { 0%{opacity:1}12%{opacity:.78}24%{opacity:1}42%{opacity:.86}58%{opacity:1}72%{opacity:.7}86%{opacity:.95}100%{opacity:.82} }
 @keyframes sf-breathe { 0%,100%{transform:translate(-50%,-50%) scale(1);filter:brightness(1)} 50%{transform:translate(-50%,-50%) scale(1.08);filter:brightness(1.25)} }
-.sf-fall { position:absolute; mix-blend-mode:screen; filter:hue-rotate(-22deg) saturate(1.2) brightness(1.04);
-  -webkit-mask-image:linear-gradient(to right, transparent, #000 22%, #000 78%, transparent), linear-gradient(to bottom, transparent, #000 12%, #000 82%, transparent);
-  -webkit-mask-composite:source-in;
-  mask-image:linear-gradient(to right, transparent, #000 22%, #000 78%, transparent), linear-gradient(to bottom, transparent, #000 12%, #000 82%, transparent);
-  mask-composite:intersect; }
+canvas.bg-image { opacity:0; }
 /* top = 96px from the top of the screen, just below the 84px menu bar */
 .sf-lantern { position:absolute; top:calc((var(--artH) - var(--vh)) / 2 + 96px); height:auto; transform-origin:top center; filter:drop-shadow(0 0 16px rgba(255,120,40,.55)); }
 .sf-cloud { position:absolute; height:auto; opacity:.2; }
@@ -218,12 +215,12 @@ body:has(.sf-home) { overflow:hidden; }
 
 /* ---------- HOME BUTTONS (painted scrolls) ---------- */
 .home-actions { display:flex; justify-content:center; }
-.scroll-btn { position:relative; width:310px; padding:0; border:0; background:none; cursor:pointer; -webkit-tap-highlight-color:transparent; transition:transform .3s cubic-bezier(.22,1,.36,1), filter .3s; }
+.scroll-btn { position:relative; width:310px; padding:0; border:0; background:none; cursor:pointer; -webkit-tap-highlight-color:transparent; transition:transform .3s cubic-bezier(.22,1,.36,1); }
 .scroll-btn img { display:block; width:100%; height:auto; }
-/* sits on the middle of the cloth, which is a little above the middle of the picture */
-.scroll-btn span { position:absolute; inset:0 0 2.5%; display:grid; place-items:center; font:700 28px/1 "Cinzel",Georgia,serif; color:#85090f; }
+/* the middle of the cloth is a little below the middle of the picture */
+.scroll-btn span { position:absolute; inset:9% 0 0; display:grid; place-items:center; font:700 28px/1 "Cinzel",Georgia,serif; color:#85090f; }
 .scroll-btn.silk span { color:#ffe3ad; }
-.scroll-btn:hover { transform:translateY(-4px) scale(1.03); filter:brightness(1.08); }
+.scroll-btn:hover { transform:translateY(-3px); }
 .scroll-btn:active { transform:translateY(1px) scale(.98); }
 .scroll-btn:focus-visible { outline:2px solid #ffd36b; outline-offset:-2px; border-radius:12px; }
 
@@ -381,10 +378,18 @@ body:has(.sf-home) { overflow:hidden; }
     background:radial-gradient(circle at 50% 35%, rgba(181,27,28,.9), rgba(60,0,0,.85));
     box-shadow:0 0 0 3px rgba(20,0,0,.6), 0 0 0 4px rgba(243,199,126,.35), 0 0 16px rgba(255,60,30,.45); }
   .sf-shell .nav-toggle svg { width:22px; height:22px; stroke:currentColor; stroke-width:2; fill:none; stroke-linecap:round; overflow:visible; }
-  .sf-shell .nav-toggle path { transform-origin:12px 12px; transition:transform .3s ease, opacity .2s; }
-  .sf-shell .nav-toggle[aria-expanded="true"] path:nth-child(1) { transform:rotate(45deg) translateY(5px); }
-  .sf-shell .nav-toggle[aria-expanded="true"] path:nth-child(2) { opacity:0; }
-  .sf-shell .nav-toggle[aria-expanded="true"] path:nth-child(3) { transform:rotate(-45deg) translateY(-5px); }
+  /* the bars close up like a folding fan, then snap open into a cross; closing plays it backwards */
+  .sf-shell .nav-toggle path { transition:translate .18s ease-in .2s, rotate .22s ease-in, scale .2s ease-out .2s; }
+  .sf-shell .nav-toggle path:nth-child(1) { transform-origin:12px 7px; }
+  .sf-shell .nav-toggle path:nth-child(2) { transform-origin:20px 12px; scale:.62 1; }
+  .sf-shell .nav-toggle path:nth-child(3) { transform-origin:12px 17px; }
+  .sf-shell .nav-toggle[aria-expanded="true"] path { transition:translate .16s ease-in, rotate .5s cubic-bezier(.34,1.8,.5,1) .16s, scale .16s ease-in; }
+  .sf-shell .nav-toggle[aria-expanded="true"] path:nth-child(1) { translate:0 5px; rotate:45deg; }
+  .sf-shell .nav-toggle[aria-expanded="true"] path:nth-child(2) { scale:0 1; }
+  .sf-shell .nav-toggle[aria-expanded="true"] path:nth-child(3) { translate:0 -5px; rotate:-45deg; }
+  .sf-shell .nav-toggle:active { transform:scale(.9); }
+  .sf-shell .nav-toggle { transition:transform .25s cubic-bezier(.22,1,.36,1); }
+  .sf-shell .nav-toggle:focus-visible { outline:2px solid #ffd36b; outline-offset:5px; }
 
   .sf-shell .topnav { position:fixed; inset:0; z-index:1; display:grid; gap:12px; grid-template-columns:repeat(2,minmax(0,1fr)); align-content:safe center;
     overflow-y:auto; overscroll-behavior:contain;
@@ -392,8 +397,10 @@ body:has(.sf-home) { overflow:hidden; }
     background:radial-gradient(ellipse 90% 50% at 50% 45%, rgba(181,27,28,.55), transparent 100%),
       repeating-linear-gradient(45deg, transparent 0 27px, rgba(243,199,126,.06) 27px 28px),
       repeating-linear-gradient(-45deg, transparent 0 27px, rgba(243,199,126,.06) 27px 28px), rgba(18,0,2,.97);
-    opacity:0; visibility:hidden; transition:opacity .3s, visibility .3s; }
-  .sf-shell .topnav.open { opacity:1; visibility:visible; }
+    /* opens as a circle growing out of the menu button */
+    --at:calc(100% - 37px - env(safe-area-inset-right)) calc(38px + env(safe-area-inset-top));
+    clip-path:circle(0 at var(--at)); visibility:hidden; transition:clip-path .38s cubic-bezier(.5,0,.75,0), visibility 0s .38s; }
+  .sf-shell .topnav.open { clip-path:circle(150% at var(--at)); visibility:visible; transition:clip-path .65s cubic-bezier(.22,1,.36,1); }
   .sf-shell .topnav::before { content:"Crimson Coruscation"; grid-column:1/-1; justify-self:center; text-align:center; padding:0 8px 14px; margin-bottom:4px;
     font-family:"Cinzel",serif; font-weight:700; font-size:clamp(18px,6vw,28px); letter-spacing:1px; color:var(--gold-bright); text-shadow:0 0 14px rgba(255,90,30,.8);
     background:linear-gradient(90deg, transparent, var(--gold), transparent) bottom / 100% 1px no-repeat; }
@@ -401,32 +408,32 @@ body:has(.sf-home) { overflow:hidden; }
     font-family:"Cinzel",serif; font-weight:600; font-size:clamp(11px,3.4vw,15px); letter-spacing:.6px;
     background:linear-gradient(160deg, rgba(150,14,18,.75), rgba(55,0,2,.85)); border:1px solid rgba(243,199,126,.55); border-radius:14px;
     box-shadow:inset 0 0 0 3px rgba(30,0,0,.75), inset 0 0 0 4px rgba(243,199,126,.22), 0 6px 14px rgba(0,0,0,.35);
-    transform:translateY(16px); opacity:0; transition:transform .35s ease, opacity .35s ease; }
+    transform-origin:50% 0; }
+  .sf-shell .nav-link:last-child:nth-child(odd) { grid-column:1/-1; }
   .sf-shell .nav-link::after { content:none; }
   .sf-shell .nav-link::before { content:""; width:6px; height:6px; background:var(--gold); transform:rotate(45deg); box-shadow:0 0 8px rgba(255,170,60,.9); }
   .sf-shell .nav-link.active { color:#3a0000; text-shadow:none; border-color:var(--gold-bright); background:linear-gradient(160deg,#ffe7ae,#e3a94f 60%,#b9772a); }
   .sf-shell .nav-link.active::before { background:#7a0000; box-shadow:none; }
   .sf-shell .nav-link:active { filter:brightness(1.3); }
-  .sf-shell .topnav.open .nav-link { transform:none; opacity:1; }
-  .sf-shell .topnav.open .nav-link:nth-child(2){transition-delay:.03s;} .sf-shell .topnav.open .nav-link:nth-child(3){transition-delay:.06s;}
-  .sf-shell .topnav.open .nav-link:nth-child(4){transition-delay:.09s;} .sf-shell .topnav.open .nav-link:nth-child(5){transition-delay:.12s;}
-  .sf-shell .topnav.open .nav-link:nth-child(6){transition-delay:.15s;} .sf-shell .topnav.open .nav-link:nth-child(7){transition-delay:.18s;}
-  .sf-shell .topnav.open .nav-link:nth-child(8){transition-delay:.21s;} .sf-shell .topnav.open .nav-link:nth-child(9){transition-delay:.24s;}
-  .sf-shell .topnav.open .nav-link:nth-child(10){transition-delay:.27s;}
+  /* each plaque drops from its top edge and swings to rest */
+  .sf-shell .topnav.open .nav-link { animation:sf-plaque .8s cubic-bezier(.3,.7,.4,1) both; animation-delay:calc(var(--i) * 38ms + .12s); }
+  @keyframes sf-plaque { 0% { opacity:0; transform:perspective(520px) rotateX(-88deg); } 38% { opacity:1; transform:perspective(520px) rotateX(24deg); }
+    62% { transform:perspective(520px) rotateX(-12deg); } 82% { transform:perspective(520px) rotateX(5deg); } 100% { transform:perspective(520px) rotateX(0); } }
   body:has(.topnav.open) { overflow:hidden !important; }
 }
 @media (max-height:500px) and (max-width:1180px) {
   .sf-shell .topnav { grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; padding-top:calc(62px + env(safe-area-inset-top)); }
+  .sf-shell .nav-link:last-child:nth-child(odd) { grid-column:auto; }
   .sf-shell .topnav::before { font-size:18px; padding-bottom:8px; }
   .sf-shell .nav-link { min-height:64px; padding:8px 2px; font-size:clamp(10px,1.5vw,13px); letter-spacing:.3px; }
 }
 @media (prefers-reduced-motion:reduce) {
-  .sf-shell .topnav, .sf-shell .nav-link, .sf-shell .nav-toggle path { transition:none !important; }
+  .sf-shell .topnav, .sf-shell .nav-link, .sf-shell .nav-toggle, .sf-shell .nav-toggle path { transition:none !important; animation:none !important; }
 }
 
 /* ---------- RESPONSIVE: phones & short screens (home stacks with flexbox) ---------- */
 @media (max-width:760px), (max-height:500px) and (max-width:1180px) {
-  html:has(.sf-home), body:has(.sf-home) { height:100%; min-height:0; overflow:hidden; overscroll-behavior:none; }
+  html:has(.sf-shell.sf-home), body:has(.sf-shell.sf-home) { height:100%; min-height:0; overflow:hidden; overscroll-behavior:none; }
   .sf-shell.sf-home { height:100vh; height:100dvh; min-height:0; overflow:hidden; }
   .sf-shell > .sf-home-content, .sf-shell > .sf-home-content > .sf-home, .sf-shell > .sf-home { height:100%; }
   .sf-home .frame { height:100%; min-height:0; box-shadow:none; }
@@ -456,11 +463,12 @@ body:has(.sf-home) { overflow:hidden; }
   .sf-auth .avatar-frame { width:116px; height:116px; }
   .sf-auth h1 { font-size:22px; }
 }
-@media (max-width:767px) { .bg-art { --artW:100vw; --artH:var(--vh); } .sf-fall { display:none; } }
-/* Mobile art has its moon elsewhere. --moonArtW is the width the image is drawn at under object-fit:cover (assumes a 941x1672 image). */
+@media (max-width:767px) { .bg-art { --artW:100vw; --artH:var(--vh); } }
+/* Mobile art has its moon and waterfall elsewhere. --moonArtW is the width the image is drawn at under object-fit:cover (assumes a 941x1672 image). */
 @media (max-width:767px) {
-  .sf-moonglow { --moonArtW:max(100vw, var(--vh) * 941 / 1672);
-    left:calc(50% + var(--moonArtW) * .153) !important; top:calc(50% - var(--moonArtW) * .287) !important; width:calc(var(--moonArtW) * .555) !important; }
+  .sf-moonglow, .sf-mist { --moonArtW:max(100vw, var(--vh) * 941 / 1672); }
+  .sf-mist { top:calc(50% + var(--moonArtW) * .352) !important; width:calc(var(--moonArtW) * .4) !important; height:calc(var(--moonArtW) * .13) !important; }
+  .sf-moonglow { left:calc(50% + var(--moonArtW) * .153) !important; top:calc(50% - var(--moonArtW) * .287) !important; width:calc(var(--moonArtW) * .555) !important; }
 }
 @media (max-width:760px) and (orientation:portrait) { .sf-home .hero-mark { width:min(64vw,380px); } }
 @media (max-height:500px) and (max-width:1180px) {

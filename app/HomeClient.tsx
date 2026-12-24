@@ -8,7 +8,8 @@ import { useHomeShell, type View } from "./home-shell-context";
 import { toast } from "./toast";
 import { SESSION_EXPIRED, tokenRejected } from "./tokenRejected";
 import HomePaymentModal from "./HomePaymentModal";
-import { startSceneMotion } from "./components/scene/sceneMotion";
+import { useSceneMotion } from "./components/scene/LivingScene";
+import { startSceneMotion, type SceneMotion } from "./components/scene/sceneMotion";
 import { CAULDRON_TALL } from "./dashboard/scene";
 import "./gate.css";
 import { SfIdBarcode } from "./SfIdBarcode";
@@ -221,7 +222,22 @@ const EyeIcon = ({ off }: { off: boolean }) =>
 /* ======================= HOME BACKGROUND ======================= */
 // All positions are percentages of the background image: [left, top, width]
 const GLOWS = [[4.8,54.4,4.6],[18.5,50.6,3.6],[17.5,69.4,3.8],[25.9,38.3,2.6],[31.6,42,2.4],[30.4,63,2.4],[80,36.7,3],[85,45.3,3],[93.8,53,4.6],[87.8,73,3.8],[74.5,61,2.6],[67.2,64.8,2.6]];
-const FALLS = [{ x: 46.5, y: 55, w: 6.2, h: 25, speed: 1 }];
+/** Moving water of MoonlitPagodaLandscapewithWaterfall.webp (1672 x 941), in its own pixels. */
+const WATER: SceneMotion = {
+  gold: false, glow: [], sway: [],
+  flow: [
+    { rect: [770, 506, 118, 256], strength: 0.95, ends: true },
+    { rect: [480, 760, 620, 181], strength: 0.3, shape: [[735, 760], [905, 760], [930, 772], [1080, 800], [1060, 850], [900, 850], [860, 880], [1040, 941], [600, 941], [690, 900], [590, 830], [500, 795], [700, 778]] },
+  ],
+};
+/** The same for GlowingMoonBehindPagoda.webp (941 x 1672). */
+const WATER_TALL: SceneMotion = {
+  gold: false, glow: [], sway: [],
+  flow: [
+    { rect: [404, 832, 128, 344], strength: 0.8, ends: true },
+    { rect: [170, 1172, 540, 500], strength: 0.24, shape: [[385, 1172], [530, 1172], [560, 1210], [700, 1215], [640, 1290], [690, 1345], [690, 1370], [560, 1410], [470, 1540], [600, 1600], [620, 1672], [280, 1672], [180, 1520], [300, 1530], [350, 1440], [190, 1340], [180, 1290], [310, 1270], [420, 1230]] },
+  ],
+};
 const LANTERNS = [
   { src: "nl1", x: 5.5, w: 7, sway: 5, freq: 0.5 },
   { src: "nl2", x: 22, w: 4.6, sway: 6, freq: 0.62 },
@@ -236,31 +252,15 @@ const CLOUDS = [
   { src: "cloud5", x: 78, y: 13, w: 17, speed: 0.42 },
 ];
 
-function makeStreak(stops: [number, string][]) {
-  const c = document.createElement("canvas"); c.width = 8; c.height = 160;
-  const g = c.getContext("2d")!;
-  const grad = g.createLinearGradient(0, 0, 0, 160);
-  stops.forEach(([at, color]) => grad.addColorStop(at, color));
-  g.fillStyle = grad; g.fillRect(0, 0, 8, 160);
-  return c;
-}
-
 function HomeBackground() {
   const stageRef = useRef<HTMLDivElement>(null);
+  const { img, canvas } = useSceneMotion(WATER, WATER_TALL);
 
-  // waterfalls, drifting clouds + swinging lanterns
+  // drifting clouds + swinging lanterns
   useEffect(() => {
     const stage = stageRef.current;
     if (!stage) return;
-    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const sprites = [
-      makeStreak([[0, "rgba(190,240,255,0)"], [0.35, "rgba(210,248,255,.95)"], [1, "rgba(120,200,255,0)"]]),
-      makeStreak([[0, "rgba(120,190,255,0)"], [0.5, "rgba(140,215,255,.8)"], [1, "rgba(90,150,255,0)"]]),
-    ];
-    const falls = Array.from(stage.querySelectorAll("canvas")).map((el, i) => ({
-      el, speed: FALLS[i].speed, w: 0, h: 0,
-      streaks: [] as { x: number; sw: number; len: number; v: number; op: number; phase: number; spr: HTMLCanvasElement }[],
-    }));
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const lanterns = Array.from(stage.querySelectorAll<HTMLImageElement>(".sf-lantern")).map((el, i) => ({
       el, ...LANTERNS[i], phase: Math.random() * 6.28,
     }));
@@ -269,47 +269,19 @@ function HomeBackground() {
       el, ...CLOUDS[i], phase: Math.random() * 6.28,
     }));
 
-    const size = () => {
-      falls.forEach((f) => {
-        f.w = f.el.offsetWidth; f.h = f.el.offsetHeight;
-        if (!f.w || !f.h) return;
-        const dpr = Math.min(1.5, window.devicePixelRatio || 1);
-        f.el.width = Math.round(f.w * dpr); f.el.height = Math.round(f.h * dpr);
-        f.el.getContext("2d")!.scale(dpr, dpr);
-        f.streaks = Array.from({ length: Math.round(f.w / 2.2) * 2 }, () => ({
-          x: Math.random() * f.w, sw: 0.8 + Math.random() * 3.2, len: 60 + Math.random() * 220,
-          v: 420 + Math.random() * 340, op: 0.18 + Math.random() * 0.55,
-          phase: Math.random() * 1000, spr: sprites[Math.random() < 0.45 ? 0 : 1],
-        }));
-      });
-    };
-
     let raf = 0;
     let last = performance.now() / 1000;
     const frame = (now: number) => {
-      const t = calm ? 0 : now / 1000;
+      const t = now / 1000;
       const dt = Math.max(0, Math.min(0.05, now / 1000 - last));
       last = now / 1000;
-      if (!calm) clouds.forEach((c) => {
+      clouds.forEach((c) => {
         c.x += c.speed * dt;
         if (c.x > 104) c.x = -c.w - 6; // wrap round to the left
         c.el.style.left = c.x + "%";
         c.el.style.transform = `translateY(${Math.sin(t * 0.25 + c.phase) * 0.6}%)`;
       });
-      falls.forEach((f) => {
-        if (!f.w || !f.h) return;
-        const ctx = f.el.getContext("2d")!;
-        ctx.clearRect(0, 0, f.w, f.h);
-        ctx.globalCompositeOperation = "lighter";
-        f.streaks.forEach((s) => {
-          const d = Math.abs(s.x / f.w - 0.5) * 2;
-          const y = ((t * s.v * f.speed + s.phase) % (f.h + s.len)) - s.len;
-          ctx.globalAlpha = s.op * (1 - d * d * 0.6);
-          ctx.drawImage(s.spr, s.x - s.sw / 2, y, s.sw, s.len);
-          ctx.drawImage(s.spr, s.x - s.sw / 2, y - (f.h + s.len), s.sw, s.len);
-        });
-      });
-      if (!calm) lanterns.forEach((l) => {
+      lanterns.forEach((l) => {
         const rot = Math.sin(t * l.freq + l.phase) * l.sway;
         const bob = Math.sin(t * l.freq * 0.9 + l.phase) * 0.4;
         l.el.style.transform = `translateY(${bob}%) rotate(${rot}deg)`;
@@ -317,18 +289,17 @@ function HomeBackground() {
       raf = requestAnimationFrame(frame);
     };
 
-    size();
-    window.addEventListener("resize", size);
     raf = requestAnimationFrame(frame);
-    return () => { cancelAnimationFrame(raf); window.removeEventListener("resize", size); };
+    return () => cancelAnimationFrame(raf);
   }, []);
 
   return (
     <div ref={stageRef} className="bg-art" aria-hidden="true">
       <picture>
         <source media="(max-width:767px)" srcSet="/assets/GlowingMoonBehindPagoda.webp" />
-        <img className="bg-image" src="/assets/MoonlitPagodaLandscapewithWaterfall.webp" alt="" />
+        <img ref={img} className="bg-image" src="/assets/MoonlitPagodaLandscapewithWaterfall.webp" alt="" />
       </picture>
+      <canvas ref={canvas} className="bg-image" />
       {CLOUDS.map((c) => (
         <img key={c.src} className="sf-cloud" src={"/assets/" + c.src + ".webp"} alt="" style={{ left: c.x + "%", top: c.y + "%", width: c.w + "%" }} />
       ))}
@@ -336,9 +307,6 @@ function HomeBackground() {
       <div className="sf-mist" style={{ left: "50%", top: "77%", width: "22%", height: "9%" }} />
       {GLOWS.map(([x, y, w]) => (
         <div key={x + "-" + y} className="sf-glow" style={{ left: x + "%", top: y + "%", width: w + "%" }} />
-      ))}
-      {FALLS.map((f) => (
-        <canvas key={f.x} className="sf-fall" style={{ left: f.x + "%", top: f.y + "%", width: f.w + "%", height: f.h + "%" }} />
       ))}
       {LANTERNS.map((l) => (
         <img key={l.src} className="sf-lantern" src={"/assets/" + l.src + ".webp"} alt="" style={{ left: l.x + "%", width: l.w + "%" }} />

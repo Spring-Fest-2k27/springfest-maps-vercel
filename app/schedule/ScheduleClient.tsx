@@ -12,7 +12,7 @@ const clock = new Intl.DateTimeFormat("en-IN", {
 });
 
 export default function ScheduleClient() {
-  const [day, setDay] = useState<number | null>(null);
+  const [day, setDay] = useState<number | null>(0); // opens on the first day
   // Only the four poster dates are selectable.
   const dayEvents = day === null ? [] : sampleEvents.slice(day * 20, (day + 1) * 20);
 
