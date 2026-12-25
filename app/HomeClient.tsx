@@ -447,13 +447,23 @@ function GoogleButton({ onToken, disabled }: { onToken: (token: string) => void;
         client_id: GOOGLE_CLIENT_ID,
         callback: (resp: { credential?: string }) => { if (resp && resp.credential) cb.current(resp.credential); },
       });
+      draw();
+    };
+    // Google's button has a fixed width, so it is drawn again when the phone is turned
+    let drawn = 0;
+    const draw = () => {
+      const g = (window as GoogleAccountsWindow).google;
+      if (cancelled || !g?.accounts || !box.current) return;
+      const width = Math.min(400, Math.max(200, box.current.offsetWidth || 340));
+      if (width === drawn) return;
+      drawn = width;
       box.current.innerHTML = "";
       g.accounts.id.renderButton(box.current, {
-        theme: "filled_black", size: "large", shape: "rectangular", text: "continue_with",
-        width: Math.min(400, Math.max(200, box.current.offsetWidth || 340)),
+        theme: "filled_black", size: "large", shape: "rectangular", text: "continue_with", width,
       });
     };
-    if ((window as GoogleAccountsWindow).google?.accounts) { init(); return () => { cancelled = true; }; }
+    window.addEventListener("resize", draw);
+    if ((window as GoogleAccountsWindow).google?.accounts) { init(); return () => { cancelled = true; window.removeEventListener("resize", draw); }; }
     let s = document.getElementById("gsi-script") as HTMLScriptElement | null;
     if (!s) {
       s = document.createElement("script");
@@ -470,6 +480,7 @@ function GoogleButton({ onToken, disabled }: { onToken: (token: string) => void;
     s.addEventListener("error", onErr);
     return () => {
       cancelled = true;
+      window.removeEventListener("resize", draw);
       s?.removeEventListener("load", init);
       s?.removeEventListener("error", onErr);
     };
@@ -819,6 +830,7 @@ function SignUp({ go, onRegistered }: { go: Go; onRegistered: () => void }) {
           <Field label="" req full error={err.captcha}>
             <ReCAPTCHA
               ref={recaptchaRef}
+              className="captcha"
               sitekey={RECAPTCHA_SITE_KEY}
               theme="dark"
               onChange={(t) => { setCaptchaToken(t || ""); setErr((x) => ({ ...x, captcha: "" })); }}
