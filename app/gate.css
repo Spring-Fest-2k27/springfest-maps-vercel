@@ -24,11 +24,12 @@
 .sf-auth.sf-gate .field { min-width: 0; }
 .sf-auth.sf-gate .field label { margin-bottom: 7px; font-size: 16px; letter-spacing: 0.02em; text-transform: none; color: var(--dim); opacity: 1; }
 .sf-auth.sf-gate .field .req { display: none; }
-.sf-auth.sf-gate .field :is(input, select) { height: 50px; border-color: var(--rule); border-radius: 8px; background: var(--well); color: var(--text); font-size: 17px; letter-spacing: 0.02em; }
+.sf-auth.sf-gate .field :is(input, .dsh-pick) { height: 50px; border-color: var(--rule); border-radius: 8px; background: var(--well); color: var(--text); font-size: 17px; letter-spacing: 0.02em; }
+.sf-auth.sf-gate .field .dsh-pick.is-empty { color: #b0906c; }
 .sf-auth.sf-gate .field input::placeholder { color: #b0906c; opacity: 1; }
-.sf-auth.sf-gate .field :is(input, select):hover { border-color: #d9a45e; }
-.sf-auth.sf-gate .field :is(input, select):focus { border-color: #ffd27a; box-shadow: 0 0 0 3px rgba(255, 210, 122, 0.28); }
-.sf-auth.sf-gate .field.invalid :is(input, select) { border-color: var(--bad); }
+.sf-auth.sf-gate .field :is(input, .dsh-pick):hover { border-color: #d9a45e; }
+.sf-auth.sf-gate .field :is(input, .dsh-pick):focus { border-color: #ffd27a; box-shadow: 0 0 0 3px rgba(255, 210, 122, 0.28); }
+.sf-auth.sf-gate .field.invalid :is(input, .dsh-pick) { border-color: var(--bad); }
 .sf-auth.sf-gate .msg { font-size: 15px; letter-spacing: 0.01em; color: var(--bad); }
 .sf-auth.sf-gate .msg:empty { display: none; }
 .sf-auth.sf-gate .pw input { padding-right: 54px; }

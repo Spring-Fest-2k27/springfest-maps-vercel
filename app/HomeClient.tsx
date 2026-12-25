@@ -11,6 +11,7 @@ import HomePaymentModal from "./HomePaymentModal";
 import { useSceneMotion } from "./components/scene/LivingScene";
 import { startSceneMotion, type SceneMotion } from "./components/scene/sceneMotion";
 import { CAULDRON_TALL } from "./dashboard/scene";
+import { Select } from "./components/Sheet";
 import "./gate.css";
 import { SfIdBarcode } from "./SfIdBarcode";
 import {
@@ -93,6 +94,7 @@ const SESSION_KEY = "sf_session";
 const STATES = ["Andaman and Nicobar Islands","Andhra Pradesh","Arunachal Pradesh","Assam","Bihar","Chandigarh","Chhattisgarh","Dadra and Nagar Haveli and Daman and Diu","Delhi","Goa","Gujarat","Haryana","Himachal Pradesh","Jammu and Kashmir","Jharkhand","Karnataka","Kerala","Ladakh","Lakshadweep","Madhya Pradesh","Maharashtra","Manipur","Meghalaya","Mizoram","Nagaland","Odisha","Puducherry","Punjab","Rajasthan","Sikkim","Tamil Nadu","Telangana","Tripura","Uttar Pradesh","Uttarakhand","West Bengal"];
 const SECURITY_QS = ["What was the name of your first pet?","What is your mother's maiden name?","What was the name of your primary school?","What was your favourite childhood nickname?","In which city were you born?"];
 const GENDER_CODE: Record<string, string> = { Male: "M", Female: "F", Other: "O", "Prefer not to say": "N" };
+const GENDERS = Object.keys(GENDER_CODE);
 const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
 const fmtDate = (d?: string) => { try { return d ? new Date(d).toLocaleString() : ""; } catch { return ""; } };
 
@@ -362,7 +364,7 @@ function Field({ label, req, error, full, id, children }: FieldProps) {
   const inputId = id || auto;
   const wired = React.Children.map(children, (child, i) => {
     if (i || !React.isValidElement(child)) return child;
-    const isInput = child.type === "input" || child.type === "select" || child.type === "textarea" || child.type === PasswordInput;
+    const isInput = child.type === "input" || child.type === Select || child.type === "textarea" || child.type === PasswordInput;
     if (!isInput) return child;
     return React.cloneElement(child as React.ReactElement<React.InputHTMLAttributes<HTMLElement>>, {
       id: inputId, "aria-invalid": !!error, "aria-describedby": error ? inputId + "-msg" : undefined,
@@ -379,7 +381,7 @@ function Field({ label, req, error, full, id, children }: FieldProps) {
 
 /** After a failed submit, takes the user to the first field that needs fixing. */
 function focusFirstError(form: HTMLFormElement) {
-  requestAnimationFrame(() => form.querySelector<HTMLElement>(".invalid :is(input, select)")?.focus());
+  requestAnimationFrame(() => form.querySelector<HTMLElement>(".invalid :is(input, .dsh-pick)")?.focus());
 }
 
 function PasswordInput(props: React.InputHTMLAttributes<HTMLInputElement>) {
@@ -566,6 +568,10 @@ function ForgotPassword({ initialEmail, onBack, onDone }: { initialEmail: string
     setF((x) => ({ ...x, [k]: v }));
     setErr((x) => ({ ...x, [k]: "" }));
   };
+  const pick = (k: keyof typeof f) => (v: string) => {
+    setF((x) => ({ ...x, [k]: v }));
+    setErr((x) => ({ ...x, [k]: "" }));
+  };
 
   const requestOtp = async (e: FormEvent) => {
     e.preventDefault();
@@ -627,10 +633,7 @@ function ForgotPassword({ initialEmail, onBack, onDone }: { initialEmail: string
             {useQA && (
               <>
                 <Field label="Security Question" req error={err.sq}>
-                  <select value={f.sq} onChange={set("sq")}>
-                    <option value="">Select a question</option>
-                    {SECURITY_QS.map((v) => <option key={v}>{v}</option>)}
-                  </select>
+                  <Select label="Security Question" placeholder="Select a question" options={SECURITY_QS} value={f.sq} onChange={pick("sq")} />
                 </Field>
                 <Field label="Security Answer" req error={err.sa}>
                   <input type="text" autoComplete="off" placeholder="Your answer" value={f.sa} onChange={set("sa")} />
@@ -688,10 +691,14 @@ function SignUp({ go, onRegistered }: { go: Go; onRegistered: () => void }) {
     setF((x) => ({ ...x, [k]: v }));
     setErr((x) => ({ ...x, [k]: "" }));
   };
+  const pick = (k: keyof typeof f) => (v: string) => {
+    setF((x) => ({ ...x, [k]: v }));
+    setErr((x) => ({ ...x, [k]: "" }));
+  };
 
   const y = new Date().getFullYear();
-  const years = [];
-  for (let i = y - 5; i <= y + 8; i++) years.push(i);
+  const years: string[] = [];
+  for (let i = y - 5; i <= y + 8; i++) years.push(String(i));
 
   let s = 0; const p = f.password;
   if (p.length >= 8) s++; if (/[a-z]/.test(p) && /[A-Z]/.test(p)) s++; if (/\d/.test(p)) s++; if (/[^A-Za-z0-9]/.test(p)) s++;
@@ -772,9 +779,7 @@ function SignUp({ go, onRegistered }: { go: Go; onRegistered: () => void }) {
         <fieldset className="grid">
           <legend>About you</legend>
           <Field label="Gender" req error={err.gender}>
-            <select value={f.gender} onChange={set("gender")}>
-              <option value="">Select gender</option><option>Male</option><option>Female</option><option>Other</option><option>Prefer not to say</option>
-            </select>
+            <Select label="Gender" placeholder="Select gender" options={GENDERS} value={f.gender} onChange={pick("gender")} />
           </Field>
           <Field label="Date of Birth" req error={err.dob}>
             <input type="date" autoComplete="bday" max={new Date().toISOString().slice(0, 10)} value={f.dob} onChange={set("dob")} />
@@ -785,10 +790,7 @@ function SignUp({ go, onRegistered }: { go: Go; onRegistered: () => void }) {
             </div>
           </Field>
           <Field label="Year of Passing" req error={err.year}>
-            <select value={f.year} onChange={set("year")}>
-              <option value="">Select year</option>
-              {years.map((v) => <option key={v}>{v}</option>)}
-            </select>
+            <Select label="Year of Passing" placeholder="Select year" options={years} value={f.year} onChange={pick("year")} />
           </Field>
         </fieldset>
         <fieldset className="grid">
@@ -800,10 +802,7 @@ function SignUp({ go, onRegistered }: { go: Go; onRegistered: () => void }) {
             <input type="text" autoComplete="street-address" placeholder="Your address" value={f.addr} onChange={set("addr")} />
           </Field>
           <Field label="State" req error={err.state}>
-            <select value={f.state} onChange={set("state")}>
-              <option value="">Select state</option>
-              {STATES.map((v) => <option key={v}>{v}</option>)}
-            </select>
+            <Select label="State" placeholder="Select state" options={STATES} value={f.state} onChange={pick("state")} />
           </Field>
           <Field label="City" req error={err.city}>
             <input type="text" autoComplete="address-level2" placeholder="Your city" value={f.city} onChange={set("city")} />
@@ -812,10 +811,7 @@ function SignUp({ go, onRegistered }: { go: Go; onRegistered: () => void }) {
         <fieldset className="grid">
           <legend>Account recovery</legend>
           <Field label="Security Question" req error={err.sq}>
-            <select value={f.sq} onChange={set("sq")}>
-              <option value="">Select a question</option>
-              {SECURITY_QS.map((v) => <option key={v}>{v}</option>)}
-            </select>
+            <Select label="Security Question" placeholder="Select a question" options={SECURITY_QS} value={f.sq} onChange={pick("sq")} />
           </Field>
           <Field label="Security Answer" req error={err.sa}>
             <input type="text" autoComplete="off" placeholder="Your answer" value={f.sa} onChange={set("sa")} />

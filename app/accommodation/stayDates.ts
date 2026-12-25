@@ -1,10 +1,10 @@
 /** Accommodation is open from 21 January to the day after the fest, 25 January 2027. */
 const STAY_DATES = [
-  { value: "2027-01-21", label: "Thu, 21 January" },
-  { value: "2027-01-22", label: "Fri, 22 January" },
-  { value: "2027-01-23", label: "Sat, 23 January" },
-  { value: "2027-01-24", label: "Sun, 24 January" },
-  { value: "2027-01-25", label: "Mon, 25 January" },
+  { value: "2027-01-21", label: "Thu, 21 Jan" },
+  { value: "2027-01-22", label: "Fri, 22 Jan" },
+  { value: "2027-01-23", label: "Sat, 23 Jan" },
+  { value: "2027-01-24", label: "Sun, 24 Jan" },
+  { value: "2027-01-25", label: "Mon, 25 Jan" },
 ];
 
 /** The last two days are check-out only. */

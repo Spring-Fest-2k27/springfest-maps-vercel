@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import LiquidCard from "../components/scene/LiquidCard";
 import LivingScene from "../components/scene/LivingScene";
@@ -10,8 +11,9 @@ import { Panel } from "./components/Panel";
 import Profile from "./components/Profile";
 import RegisteredEvents from "./components/RegisteredEvents";
 import ReportIssue from "./components/ReportIssue";
-import { Sheet } from "./components/Sheet";
-import { type DashSession, signOut, useDashSession } from "./session";
+import { Sheet } from "../components/Sheet";
+import { type DashSession, isSigningOut, signOut, useDashSession } from "./session";
+import { toast } from "../toast";
 import { CAULDRON, CAULDRON_TALL } from "./scene";
 
 const CARDS = [
@@ -37,6 +39,7 @@ const subscribe = (notify: () => void) => {
 const useHash = () => useSyncExternalStore(subscribe, () => window.location.hash.slice(1), () => "");
 
 export default function DashboardClient() {
+  const router = useRouter();
   const session = useDashSession();
   const hash = useHash();
   const [leaving, setLeaving] = useState(false);
@@ -47,6 +50,15 @@ export default function DashboardClient() {
   const Section = signedIn ? SECTIONS[hash] : undefined;
 
   useEffect(() => { window.scrollTo(0, 0); }, [hash]);
+
+  // signed-in visitors only
+  useEffect(() => {
+    if (session === undefined || isSigningOut()) return;
+    if (session === null) {
+      toast("Please sign in to open your dashboard.", "info");
+      router.replace("/");
+    } else if (session.expired) signOut(true);
+  }, [session, router]);
 
   return (
     <div className="sf-dashboard">
@@ -84,14 +96,6 @@ export default function DashboardClient() {
               </ul>
             </nav>
           )}
-        </div>
-      )}
-
-      {session !== undefined && !signedIn && (
-        <div className="dsh-gate">
-          <h1>{session ? "Your session has expired" : "Sign in to open your dashboard"}</h1>
-          <p>Your events, profile and reports are kept with your Spring Fest account.</p>
-          <Link className="btn primary" href="/?login=1">Sign in</Link>
         </div>
       )}
     </div>

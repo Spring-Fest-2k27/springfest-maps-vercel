@@ -68,7 +68,6 @@ body:has(.sf-shell.sf-home) { overflow:hidden; }
 .sf-shell .sf-route-back svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:none; }
 .sf-shell .sf-route-back:hover { background:#57191a; border-color:var(--gold); color:#fff; }
 .sf-shell .sf-route-back:focus-visible { outline:2px solid #ffd36b; outline-offset:2px; }
-.sf-shell .topbar:not(.no-brands) .sf-route-back { position:absolute; top:calc(100% + 10px); left:0; }
 .sf-shell .brands { display:flex; align-items:center; gap:14px; flex:none; }
 .sf-shell .brand { display:block; height:56px; flex:none; }
 .sf-shell .brand img { display:block; height:100%; width:auto; }
@@ -156,13 +155,12 @@ canvas.bg-image { opacity:0; }
 .sf-auth .full { grid-column:1/-1; }
 .sf-auth .field label { display:block; margin-bottom:6px; font-size:13px; letter-spacing:1.4px; text-transform:uppercase; color:var(--gold-bright); opacity:.92; }
 .sf-auth .field label .req { color:var(--red-hot); }
-.sf-auth .field input, .sf-auth .field select, .sf-auth .field textarea { width:100%; height:44px; padding:0 14px; color:var(--gold-bright); font:400 16px "Oswald",sans-serif; letter-spacing:.4px;
+.sf-auth .field input, .sf-auth .field .dsh-pick, .sf-auth .field textarea { width:100%; height:44px; padding:0 14px; color:var(--gold-bright); font:400 16px "Oswald",sans-serif; letter-spacing:.4px;
   background:var(--field); border:1px solid var(--line); border-radius:10px; outline:none; transition:border-color .2s, box-shadow .2s; color-scheme:dark; }
 .sf-auth .field textarea { height:auto; min-height:96px; padding:10px 14px; resize:vertical; line-height:1.4; }
 .sf-auth .field input::placeholder, .sf-auth .field textarea::placeholder { color:rgba(243,199,126,.4); }
-.sf-auth .field select option { background:#2a0000; color:var(--gold-bright); }
-.sf-auth .field input:focus, .sf-auth .field select:focus, .sf-auth .field textarea:focus { border-color:var(--red-hot); box-shadow:0 0 10px rgba(255,40,35,.45); }
-.sf-auth .field.invalid input, .sf-auth .field.invalid select, .sf-auth .field.invalid textarea { border-color:var(--err); }
+.sf-auth .field input:focus, .sf-auth .field .dsh-pick:focus, .sf-auth .field textarea:focus { border-color:var(--red-hot); box-shadow:0 0 10px rgba(255,40,35,.45); }
+.sf-auth .field.invalid input, .sf-auth .field.invalid .dsh-pick, .sf-auth .field.invalid textarea { border-color:var(--err); }
 .sf-auth .msg { min-height:0; margin-top:4px; font-size:12.5px; letter-spacing:.4px; color:var(--err); }
 .sf-auth .pw { position:relative; } .sf-auth .pw input { padding-right:46px; }
 .sf-auth .eye { position:absolute; right:4px; top:4px; width:36px; height:36px; display:grid; place-items:center; background:none; border:0; color:var(--gold); cursor:pointer; border-radius:8px; }
@@ -352,7 +350,6 @@ canvas.bg-image { opacity:0; }
   .sf-shell .brand { width:44px; }
   .sf-shell .sf-route-back { min-height:38px; padding:0 14px 0 10px; font-size:15px; gap:6px; }
   .sf-shell .sf-route-back svg { width:18px; height:18px; }
-  .sf-shell .topbar:not(.no-brands) .sf-route-back { top:calc(100% + 6px); }
   .sf-home .hero-mark, .sf-home .divider, .sf-home .bottom-area { position:static; transform:none; }
   .sf-home .hero-mark { width:min(82vw,440px); min-width:0; margin-top:auto; }
   .sf-home .hero-mark img { max-height:42svh; object-fit:contain; }

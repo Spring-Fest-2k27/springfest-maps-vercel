@@ -3,7 +3,7 @@ import { SfIdBarcode } from "../../SfIdBarcode";
 import { toast } from "../../toast";
 import { type DashSession, userApi } from "../session";
 import { Field } from "./Panel";
-import { Sheet } from "./Sheet";
+import { Sheet } from "../../components/Sheet";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const GENDERS: Record<string, string> = { M: "Male", F: "Female", O: "Other", N: "Prefer not to say" };

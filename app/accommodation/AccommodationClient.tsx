@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { toast } from "../toast";
+import { Select } from "../components/Sheet";
 import LiquidCard from "../components/scene/LiquidCard";
 import LivingScene from "../components/scene/LivingScene";
 import { SfIdBarcode } from "../SfIdBarcode";
@@ -221,17 +223,11 @@ function PaymentPanel({
       <div className="acc-field-row">
         <label className="acc-field">
           <span>Check-in date</span>
-          <select value={form.checkIn} onChange={(e) => form.setCheckIn(e.target.value)} required>
-            <option value="">Select a date</option>
-            {CHECK_IN_DATES.map((d) => <option key={d.value} value={d.value}>{d.label}</option>)}
-          </select>
+          <Select label="Check-in date" placeholder="Select a date" title="Check-in date" options={CHECK_IN_DATES} value={form.checkIn} onChange={form.setCheckIn} />
         </label>
         <label className="acc-field">
           <span>Check-out date</span>
-          <select value={form.checkOut} onChange={(e) => form.setCheckOut(e.target.value)} required>
-            <option value="">Select a date</option>
-            {checkOutDates(form.checkIn).map((d) => <option key={d.value} value={d.value}>{d.label}</option>)}
-          </select>
+          <Select label="Check-out date" placeholder="Select a date" title="Check-out date" options={checkOutDates(form.checkIn)} value={form.checkOut} onChange={form.setCheckOut} />
         </label>
       </div>
 
@@ -599,6 +595,7 @@ function ContingentDashboard({
 }
 
 export default function AccommodationClient() {
+  const router = useRouter();
   const [activeDialog, setActiveDialog] = useState<DialogId | null>(null);
   const [session, setSession] = useState<AccoSession | null>(null);
 
@@ -683,6 +680,16 @@ export default function AccommodationClient() {
       if (activeDialog === id) return;
 
       const currentSession = readStoredSession();
+      // contingents and their payments are for signed-in visitors only
+      if (id === "contingent" && !currentSession) {
+        toast("Please sign in to manage your contingent.", "info");
+        router.push("/");
+        return;
+      }
+      if (id === "contingent" && currentSession?.expired) {
+        signOut(true);
+        return;
+      }
       setSession(currentSession);
       setContingentView("choose");
       setJoinError("");
@@ -711,7 +718,7 @@ export default function AccommodationClient() {
         void refreshHall(currentSession.token);
       }
     },
-    [activeDialog, refreshHall, refreshMembers, refreshPaid, restorePending]
+    [activeDialog, refreshHall, refreshMembers, refreshPaid, restorePending, router]
   );
 
   // Not a native <dialog>: showModal() would leave Razorpay Checkout behind it and unclickable.

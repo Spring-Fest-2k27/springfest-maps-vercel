@@ -37,30 +37,23 @@ function Topbar({ pathname, onHome, onBack }: { pathname: string; onHome: () => 
     return () => { document.removeEventListener("click", onClick); document.removeEventListener("keydown", onKey); };
   }, [open]);
 
-  const backButton = (
-    <button className="sf-route-back" type="button" onClick={onBack} aria-label="Go back">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5m6-6-6 6 6 6" /></svg>
-      <span>Back</span>
-    </button>
-  );
-
   return (
     <header className={"topbar" + (isHome ? "" : " no-brands")}>
       <div className="topbar-left">
         {isHome ? (
-          <>
-            <div className="brands">
-              <Link className="brand" href="/" onClick={onHome}>
-                <img src="/assets/logo-springfest.webp" alt="Spring Fest" />
-              </Link>
-              <a className="brand" href="https://www.iitkgp.ac.in" target="_blank" rel="noreferrer">
-                <img src="/assets/logo-iitkgp.webp" alt="IIT Kharagpur" />
-              </a>
-            </div>
-            {backButton}
-          </>
+          <div className="brands">
+            <Link className="brand" href="/" onClick={onHome}>
+              <img src="/assets/logo-springfest.webp" alt="Spring Fest" />
+            </Link>
+            <a className="brand" href="https://www.iitkgp.ac.in" target="_blank" rel="noreferrer">
+              <img src="/assets/logo-iitkgp.webp" alt="IIT Kharagpur" />
+            </a>
+          </div>
         ) : (
-          backButton
+          <button className="sf-route-back" type="button" onClick={onBack} aria-label="Go back">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5m6-6-6 6 6 6" /></svg>
+            <span>Back</span>
+          </button>
         )}
       </div>
       <button ref={btnRef} className="nav-toggle" type="button" aria-label={open ? "Close menu" : "Menu"} aria-expanded={open} aria-controls="topnav" onClick={() => setOpen((o) => !o)}>

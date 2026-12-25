@@ -31,9 +31,19 @@ function readSession(): DashSession | null {
   return { token: session.token, expired: session.expired, user };
 }
 
+/** True from signOut() until its page load, so nothing else redirects in between. */
+let leaving = false;
+export const isSigningOut = () => leaving;
+
 const subscribe = (notify: () => void) => {
+  // the phone's back button can restore this page as it was before signing out
+  const onShow = (e: PageTransitionEvent) => { if (e.persisted) leaving = false; notify(); };
   window.addEventListener("storage", notify);
-  return () => window.removeEventListener("storage", notify);
+  window.addEventListener("pageshow", onShow);
+  return () => {
+    window.removeEventListener("storage", notify);
+    window.removeEventListener("pageshow", onShow);
+  };
 };
 const snapshot = () => {
   try {
@@ -51,6 +61,7 @@ export function useDashSession(): DashSession | null | undefined {
 
 /** Clears the session. The full page load also resets the copy the root layout keeps in memory. */
 export function signOut(expired = false) {
+  leaving = true;
   try { clearStored(); } catch { /* storage blocked */ }
   if (expired) toastOnNextPage("Your session expired. Please sign in again.", "error");
   else toastOnNextPage("Signed out.");

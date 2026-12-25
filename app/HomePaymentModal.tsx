@@ -13,6 +13,7 @@ import {
   isPaidStatus,
 } from "./accommodation/api";
 import { CHECK_IN_DATES, checkOutDates } from "./accommodation/stayDates";
+import { Select } from "./components/Sheet";
 import { usePaymentForm } from "./accommodation/usePaymentForm";
 import { usePendingPayment } from "./accommodation/usePendingPayment";
 
@@ -71,17 +72,11 @@ function ModalPaymentForm({
       <div className="grid">
         <div className="field">
           <label htmlFor="pay-check-in">Check-in Date <span className="req">*</span></label>
-          <select id="pay-check-in" value={form.checkIn} onChange={(e) => form.setCheckIn(e.target.value)} required>
-            <option value="">Select a date</option>
-            {CHECK_IN_DATES.map((d) => <option key={d.value} value={d.value}>{d.label}</option>)}
-          </select>
+          <Select id="pay-check-in" label="Check-in date" placeholder="Select a date" title="Check-in date" options={CHECK_IN_DATES} value={form.checkIn} onChange={form.setCheckIn} />
         </div>
         <div className="field">
           <label htmlFor="pay-check-out">Check-out Date <span className="req">*</span></label>
-          <select id="pay-check-out" value={form.checkOut} onChange={(e) => form.setCheckOut(e.target.value)} required>
-            <option value="">Select a date</option>
-            {checkOutDates(form.checkIn).map((d) => <option key={d.value} value={d.value}>{d.label}</option>)}
-          </select>
+          <Select id="pay-check-out" label="Check-out date" placeholder="Select a date" title="Check-out date" options={checkOutDates(form.checkIn)} value={form.checkOut} onChange={form.setCheckOut} />
         </div>
         <div className="field full">
           <label>Emergency Contact Number (10 digits) <span className="req">*</span></label>

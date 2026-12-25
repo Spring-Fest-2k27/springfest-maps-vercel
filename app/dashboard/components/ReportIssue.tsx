@@ -2,7 +2,7 @@ import { useState } from "react";
 import { toast } from "../../toast";
 import { type DashSession, userApi } from "../session";
 import { Field, LoadError, Status } from "./Panel";
-import { Picker } from "./Sheet";
+import { Select } from "../../components/Sheet";
 import { formatDate, useList } from "./useList";
 
 const TOPICS = ["Payment", "Accommodation", "Event registration", "Login or account", "Other"];
@@ -43,8 +43,10 @@ export default function ReportIssue({ session }: { session: DashSession }) {
   return (
     <>
       <form className="dsh-form" onSubmit={submit} noValidate>
-        <Picker label="What is it about?" placeholder="Choose a topic" options={TOPICS} value={f.type} error={err.type}
-          onChange={(type) => { setF({ ...f, type }); setErr({ ...err, type: "" }); }} />
+        <Field label="What is it about?" error={err.type}>
+          <Select label="What is it about?" placeholder="Choose a topic" options={TOPICS} value={f.type}
+            onChange={(type) => { setF({ ...f, type }); setErr({ ...err, type: "" }); }} />
+        </Field>
         <Field label="What went wrong?" error={err.issue}>
           <textarea rows={4} value={f.issue} onChange={(e) => { setF({ ...f, issue: e.target.value }); setErr({ ...err, issue: "" }); }} />
         </Field>

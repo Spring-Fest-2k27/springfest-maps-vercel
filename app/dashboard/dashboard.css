@@ -118,30 +118,10 @@ html:has(.sf-shell.sf-dashboard-route), body:has(.sf-shell.sf-dashboard-route) {
 .dsh-status.shut { background: #701414; border-color: #f0736a; color: #ffd3cd; }
 .dsh-status.waiting { background: #53360a; border-color: #e0a63f; color: #ffe3a6; }
 
-/* ---------- pop-ups: topic picker, change password ---------- */
-.dsh-sheet { width: min(100% - 40px, 440px); max-width: none; max-height: calc(var(--app-h) - 40px); margin: auto; padding: 0; border: 1px solid var(--gold); border-radius: 12px; background: #2a0b10; color: var(--paper); font: 400 17px/1.45 "Oswald", "Arial Narrow", sans-serif; box-shadow: 0 30px 70px rgba(10, 0, 2, 0.7); overflow-y: auto; overscroll-behavior: contain; animation: dsh-rise 0.32s cubic-bezier(0.16, 1, 0.3, 1); }
-.dsh-sheet::backdrop { background: rgba(16, 2, 6, 0.76); }
-@keyframes dsh-rise { from { transform: translateY(28px); } }
-.dsh-sheet-in { padding: 14px 22px 22px; }
-.dsh-sheet header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
-.sf-dashboard .dsh-sheet h2 { font-size: 23px; line-height: 1.2; }
-.dsh-close { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-right: -10px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--gold-bright); cursor: pointer; }
-.dsh-close:hover { background: #57191a; }
-.dsh-sheet svg, .dsh-pick svg { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* ---------- inside the pop-ups (frame: components/sheet.css) ---------- */
 .dsh-sheet .dsh-form > .btn { width: 100%; }
 .dsh-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 20px; }
 .sf-dashboard .dsh-choice .btn { min-height: 48px; padding: 0 10px; }
-.dsh-pick { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px; padding: 8px 12px 8px 14px; border: 1px solid rgba(243, 199, 126, 0.45); border-radius: 6px; background: #160507; color: var(--paper); font: 400 16px/1.45 "Oswald", sans-serif; letter-spacing: 0.02em; text-align: left; cursor: pointer; }
-.dsh-pick:hover { border-color: var(--gold); }
-.dsh-pick.is-empty { color: var(--paper-dim); }
-.dsh-pick svg { color: var(--gold); }
-.invalid .dsh-pick { border-color: var(--bad); }
-.dsh-options li + li { border-top: 1px solid rgba(243, 199, 126, 0.2); }
-.dsh-options button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 54px; padding: 8px 12px; border: 0; border-radius: 6px; background: none; color: var(--paper); font: inherit; font-size: 18px; text-align: left; cursor: pointer; }
-.dsh-options button:hover { background: #451318; }
-.dsh-options button svg { visibility: hidden; stroke-width: 3; }
-.dsh-options button[aria-pressed="true"] { background: #f0b24e; color: #2b0a08; font-weight: 500; }
-.dsh-options button[aria-pressed="true"] svg { visibility: visible; }
 .sf-dashboard .dsh-change { margin-top: 22px; }
 
 /* team manager shared with the events page (app/events/RegisterPanel.jsx) */
@@ -159,11 +139,6 @@ html:has(.sf-shell.sf-dashboard-route), body:has(.sf-shell.sf-dashboard-route) {
 .sf-dashboard .pill-btn.danger { background: #a3231c; color: #fff; }
 .sf-dashboard .add-row { display: grid; grid-template-columns: 1fr 1.4fr auto; gap: 10px; margin: 12px 0; }
 .sf-dashboard .reg-actions { margin-top: 12px; }
-
-/* ---------- signed out ---------- */
-.dsh-gate { position: relative; z-index: 2; width: min(100% - 40px, 460px); margin: 9vh 0 0 max(20px, 6vw); padding: 30px; border: 1px solid var(--gold); border-radius: 8px; background: rgba(35, 9, 12, 0.95); }
-.sf-dashboard .dsh-gate h1 { font-size: 32px; line-height: 1.12; }
-.dsh-gate p { margin: 12px 0 22px; font-size: 17px; line-height: 1.5; color: var(--paper-dim); }
 
 @media (min-width: 901px) {
   .dsh-stage { width: 39vw; max-width: 720px; margin: 0 0 0 3.4vw; padding-top: 2.4vh; }
@@ -200,10 +175,6 @@ html:has(.sf-shell.sf-dashboard-route), body:has(.sf-shell.sf-dashboard-route) {
   .dsh-facts { grid-template-columns: 1fr; }
   .sf-dashboard .add-row { grid-template-columns: 1fr; }
   .dsh-form > .btn, .sf-dashboard .dsh-change { width: 100%; }
-  /* anchored to the visible height, so a browser's bottom bar never covers it */
-  .dsh-sheet { top: var(--app-h); bottom: auto; translate: 0 -100%; width: 100%; max-height: calc(var(--app-h) * 0.92); margin: 0; border-width: 1px 0 0; border-radius: 18px 18px 0 0; }
-  .dsh-sheet-in { padding: 12px 18px calc(18px + env(safe-area-inset-bottom)); }
-  @keyframes dsh-rise { from { transform: translateY(70%); } }
 }
 @media (max-width: 345px) { .dsh-cards li:not(:first-child) b { font-size: 13.5px; } }
 /* small phones: the form's button stays in view */
@@ -235,11 +206,6 @@ html:has(.sf-shell.sf-dashboard-route), body:has(.sf-shell.sf-dashboard-route) {
   .dsh-panel > header { gap: 10px; margin-bottom: 6px; }
   .dsh-panel > header img { height: 38px; margin: 0; }
   .sf-dashboard .dsh-panel h2 { font-size: 22px; }
-  .dsh-sheet { width: min(100% - 40px, 680px); max-height: calc(var(--app-h) - 16px); }
-  .dsh-sheet-in { padding: 6px 20px 14px; }
-  .dsh-options { display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; }
-  .dsh-options button { min-height: 48px; }
-  .dsh-options li + li { border-top: 0; }
   .dsh-form { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: flex-start; }
   .dsh-form .dsh-field { flex: 1 1 180px; width: auto; }
   .dsh-form textarea { height: 92px; }
