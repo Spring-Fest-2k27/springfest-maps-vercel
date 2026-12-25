@@ -229,7 +229,8 @@ export default function HomePaymentModal({
             &times;
           </button>
 
-          <img className="alogo" src="/assets/springfest-logo.webp" alt="Spring Fest — 68th Edition" />
+          <div className="sf-pay-scroll">
+            <img className="alogo" src="/assets/springfest-logo.webp" alt="Spring Fest — 68th Edition" />
           <h1 id="sf-pay-title">Accommodation Payment</h1>
 
           {membersState.status === "loading" ? (
@@ -334,6 +335,7 @@ export default function HomePaymentModal({
               )}
             </>
           )}
+          </div>
         </section>
       </div>
     </div>

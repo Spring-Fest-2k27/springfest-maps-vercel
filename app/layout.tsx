@@ -247,15 +247,18 @@ canvas.bg-image { opacity:0; }
 .sf-auth .ev-add-row input:focus { border-color:var(--red-hot); }
 
 /* ---------- HOMEPAGE PAYMENT MODAL ---------- */
-.sf-pay-backdrop { position:fixed; inset:0; z-index:15; overflow-y:auto; overscroll-behavior:contain;
-  display:flex; align-items:center; justify-content:center; padding:24px 16px;
+html:has(.sf-pay-backdrop), body:has(.sf-pay-backdrop) { overflow:hidden; overscroll-behavior:none; }
+.sf-pay-backdrop { position:fixed; top:0; left:0; right:0; height:var(--app-h); z-index:15; overflow:hidden; overscroll-behavior:none;
+  display:flex; align-items:center; justify-content:center;
+  padding:calc(16px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
   background:rgba(8,0,0,.78); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); }
 /* the menu would otherwise sit on top of the close button */
 .sf-shell.sf-home:has(.sf-pay-backdrop) > .topbar { visibility:hidden; }
-.sf-pay-dialog { width:100%; max-width:620px; margin:auto; }
-.sf-pay-card { position:relative; max-width:620px !important; }
-.sf-pay-close { position:absolute; top:14px; right:14px; width:36px; height:36px; display:grid; place-items:center;
-  border:1px solid var(--line); border-radius:50%; background:var(--field); color:var(--gold); font-size:22px; line-height:1; cursor:pointer; transition:.2s; }
+.sf-pay-dialog { width:100%; max-width:620px; max-height:100%; min-height:0; display:flex; flex-direction:column; }
+.sf-pay-card { position:relative; max-width:620px !important; max-height:100%; min-height:0; padding:0 !important; display:flex; flex-direction:column; overflow:hidden; }
+.sf-pay-scroll { flex:1 1 auto; min-height:0; padding:30px 30px 26px; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:rgba(243,199,126,.45) transparent; }
+.sf-pay-close { position:absolute; top:14px; right:14px; z-index:2; width:36px; height:36px; display:grid; place-items:center;
+  border:1px solid var(--line); border-radius:50%; background:var(--glass); color:var(--gold); font-size:22px; line-height:1; cursor:pointer; transition:.2s; }
 .sf-pay-close:hover { color:var(--gold-bright); border-color:var(--red-hot); }
 .sf-pay-warn { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:14px; }
 .sf-pay-options { display:grid; grid-template-columns:1fr; gap:12px; margin-bottom:18px; }
@@ -363,6 +366,7 @@ canvas.bg-image { opacity:0; }
   .sf-home .socials svg { width:22px; height:22px; }
 
   .sf-auth .acard { padding:24px 18px 22px; }
+  .sf-pay-scroll { padding:24px 18px 22px; }
   .sf-auth .grid, .sf-auth .info, .sf-auth .profile-layout { grid-template-columns:1fr; }
   .sf-auth .profile-aside { order:-1; padding:16px; }
   .sf-auth .profile-ev-btn { max-width:240px; }
