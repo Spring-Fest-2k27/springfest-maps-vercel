@@ -84,7 +84,7 @@ function ModalPaymentForm({
             type="tel"
             inputMode="numeric"
             maxLength={10}
-            placeholder="9876543210"
+            placeholder="XXXXXXXXXX"
             value={form.emergencyNumber}
             onChange={(e) => form.updatePhone(e.target.value)}
             required
