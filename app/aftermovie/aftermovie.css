@@ -1,10 +1,11 @@
 html:has(.sf-shell.sf-aftermovie-route), body:has(.sf-shell.sf-aftermovie-route) { height:100%; overflow:hidden; background:#19151d; }
 .sf-shell.sf-aftermovie-route { min-height:0; height:100svh; height:100dvh; overflow:hidden; }
 .sf-shell.sf-aftermovie-route > .topbar { justify-content:center; z-index:10; }
+.sf-shell.sf-aftermovie-route > .topbar .topbar-left { position:absolute; left:34px; top:50%; transform:translateY(-50%); }
 .sf-shell.sf-aftermovie-route > .topbar .brand { display:none; }
 .sf-shell.sf-aftermovie-route > .topbar .topnav { justify-content:center; }
 .sf-shell.sf-aftermovie-route > .sf-content { padding:0; margin:0; height:100%; width:100%; max-width:none; }
-@media(max-width:1180px){.sf-shell.sf-aftermovie-route > .topbar{justify-content:flex-end}}
+@media(max-width:1180px){.sf-shell.sf-aftermovie-route > .topbar{justify-content:space-between}.sf-shell.sf-aftermovie-route > .topbar .topbar-left{position:static;transform:none;}}
 .sf-cinema img{max-width:none}
 
 .sf-cinema *{box-sizing:border-box}

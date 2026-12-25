@@ -586,10 +586,12 @@
   .maps-courtyard .route-panel { background: #fff0d6; }
   .maps-courtyard .timeline,.maps-courtyard .timeline.collapsed { position: relative; height: auto; min-height: 118px; border-radius: 0; }
   .maps-courtyard .timeline.collapsed { min-height: 64px; }
-  .sf-shell.sf-maps-route .topbar { height: 54px; }
+  .sf-shell.sf-maps-route .topbar { height: calc(54px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left)); }
+  .sf-shell.sf-maps-route .sf-route-back { pointer-events: auto; min-height: 36px; padding: 0 12px 0 9px; font-size: 14px; gap: 6px; }
+  .sf-shell.sf-maps-route .sf-route-back svg { width: 18px; height: 18px; }
   .sf-shell.sf-maps-route .nav-toggle { border-color: #e8af6b; background: #8d272a; }
 }
 @media(max-width:800px) {
   .sf-shell.sf-maps-route .topbar { z-index: 30; }
-  .maps-courtyard .trail-heading { padding-right: 58px; }
+  .maps-courtyard .trail-heading { justify-content: center; padding-left: 102px; padding-right: 58px; }
 }

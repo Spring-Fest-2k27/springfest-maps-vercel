@@ -1,10 +1,11 @@
 html:has(.sf-shell.sf-schedule-route), body:has(.sf-shell.sf-schedule-route) { height:100%; overflow:hidden; background:#0a1a38; }
 .sf-shell.sf-schedule-route { min-height:0; height:100svh; height:100dvh; overflow:hidden; }
 .sf-shell.sf-schedule-route > .topbar { justify-content:center; z-index:10; }
+.sf-shell.sf-schedule-route > .topbar .topbar-left { position:absolute; left:34px; top:50%; transform:translateY(-50%); }
 .sf-shell.sf-schedule-route > .topbar .brand { display:none; }
 .sf-shell.sf-schedule-route > .topbar .topnav { justify-content:center; }
 .sf-shell.sf-schedule-route > .sf-content { padding:0; margin:0; height:100%; width:100%; max-width:none; }
-@media(max-width:1180px){.sf-shell.sf-schedule-route > .topbar{justify-content:flex-end}}
+@media(max-width:1180px){.sf-shell.sf-schedule-route > .topbar{justify-content:space-between}.sf-shell.sf-schedule-route > .topbar .topbar-left{position:static;transform:none;}}
 
 /* Dates sit in the dark cave wall above the monk, events to the right of the waterfall. */
 .sf-schedule { --edge-top: max(90px, 11dvh); position: relative; height: 100%; overflow: hidden; background: #0a1a38; font-family: "Oswald", "Arial Narrow", sans-serif; -webkit-text-size-adjust: 100%; }
