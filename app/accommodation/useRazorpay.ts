@@ -9,6 +9,7 @@ import {
   initiatePayment,
   verifyPayment,
 } from "./api";
+import { PAYMENTS_OPEN, PAYMENTS_SOON } from "../payments";
 
 const RAZORPAY_SCRIPT_SRC = "https://checkout.razorpay.com/v1/checkout.js";
 const LINK_READY = "Payment link ready. Use Proceed to Razorpay to continue.";
@@ -177,6 +178,10 @@ export function useRazorpayPayment(): UseRazorpayResult {
       prefill?: RazorpayPrefill,
       onSuccess?: (response: RazorpaySuccessResponse) => void | Promise<void>
     ) => {
+      if (!PAYMENTS_OPEN) {
+        toast(PAYMENTS_SOON + ".", "info");
+        return;
+      }
       setError("");
       setMessage("");
       setPaymentUrl(null);

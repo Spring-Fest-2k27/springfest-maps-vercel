@@ -48,7 +48,7 @@ export const INFO: Section[] = [
   },
   {
     heading: "How do I register my contingent?",
-    body: ["Open Contingent on this page. There you can create a contingent, join one with its ID and code, add members and pay."],
+    body: ["Open Contingent on this page. There you can create a contingent, join one with its ID and code, and add members. Payments are coming soon."],
   },
 ];
 

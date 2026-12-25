@@ -32,6 +32,7 @@ import {
 import { signOut } from "../dashboard/session";
 import { FAQS, INFO, KEY_RULES, MAP_SRC, RULES, TRAVEL, type Section, hallMapUrl } from "./content";
 import type { PendingPayment } from "./pendingPayment";
+import { PAYMENTS_OPEN, PAYMENTS_SOON } from "../payments";
 import { usePaymentForm } from "./usePaymentForm";
 import { usePendingPayment } from "./usePendingPayment";
 
@@ -161,7 +162,7 @@ function SignInNotice({ expired }: { expired?: boolean }) {
       <p>
         {expired
           ? "Your session has expired. Please sign in again to manage accommodation."
-          : "Please sign in to join or create a contingent, check hall allotment, or make a payment."}
+          : "Please sign in to join or create a contingent, check hall allotment, or see your payment status."}
       </p>
       {expired ? (
         <button type="button" className="acc-btn acc-btn-primary" onClick={() => signOut(true)}>
@@ -192,6 +193,10 @@ function PendingNotice({ pending, stalled, onCheck }: { pending: PendingPayment;
       )}
     </div>
   );
+}
+
+function PaymentsSoon() {
+  return <button type="button" className="acc-btn acc-btn-pay" disabled>{PAYMENTS_SOON}</button>;
 }
 
 function PaymentPanel({
@@ -486,7 +491,7 @@ function ContingentDashboard({
       {pendingNotice}
 
       <div className="acc-action-bar">
-        {isLeader && (
+        {isLeader && (PAYMENTS_OPEN || contingent.contingent_payment_status) && (
           <button
             type="button"
             className={"acc-btn acc-btn-pay" + (contingent.contingent_payment_status ? " is-done" : "")}
@@ -496,14 +501,15 @@ function ContingentDashboard({
             {contingent.contingent_payment_status ? "Contingent paid" : "Pay for whole contingent"}
           </button>
         )}
-        <button
+        {!PAYMENTS_OPEN && !pendingNotice && !(individualPaid && (!isLeader || contingent.contingent_payment_status)) && <PaymentsSoon />}
+        {(PAYMENTS_OPEN || individualPaid) && <button
           type="button"
           className={`acc-btn acc-btn-pay ${isLeader ? "is-second" : ""} ${individualPaid ? "is-done" : ""}`}
           disabled={individualPaid || Boolean(pendingNotice)}
           onClick={() => setPaymentMode("Individual")}
         >
           {individualPaid ? "Your payment is done" : "Pay individually"}
-        </button>
+        </button>}
       </div>
 
       <div className="acc-members-section">
@@ -956,16 +962,16 @@ export default function AccommodationClient() {
         {contingentView === "choose" && (
           <div className="acc-solo-box">
             <p>
-              <strong>Coming solo?</strong> Pay for yourself without a contingent.
+              <strong>Coming solo?</strong> {PAYMENTS_OPEN ? "Pay for yourself without a contingent." : "You don’t need a contingent."}
             </p>
-            <button
+            {!PAYMENTS_OPEN && !soloPaid ? <PaymentsSoon /> : <button
               type="button"
               className={"acc-btn acc-btn-pay" + (soloPaid ? " is-done" : "")}
               disabled={soloPaid || Boolean(pending) || paid.status === "loading"}
               onClick={() => setSoloPayOpen(true)}
             >
               {soloPaid ? "Payment done" : "Pay individually"}
-            </button>
+            </button>}
           </div>
         )}
       </div>
@@ -1015,7 +1021,7 @@ export default function AccommodationClient() {
             </dl>
             {pendingNotice}
             {!pending && (paid.status === "unpaid" || paid.status === "error") && (
-              <button
+              !PAYMENTS_OPEN ? <PaymentsSoon /> : <button
                 type="button"
                 className="acc-btn acc-btn-pay"
                 onClick={() => setInfoPayOpen(true)}
@@ -1085,7 +1091,7 @@ export default function AccommodationClient() {
           tone="water"
           className="acc-main-card"
           label="Contingent"
-          hint="Join, create or pay for your stay"
+          hint={PAYMENTS_OPEN ? "Join, create or pay for your stay" : "Join or create your group"}
           icon={<JoinIcon />}
           aria-haspopup="dialog"
           aria-controls="acc-contingent"
