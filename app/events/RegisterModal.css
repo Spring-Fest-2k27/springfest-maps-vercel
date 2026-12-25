@@ -242,7 +242,6 @@
   padding-right: 28%;
 }
 .events-page .ev-meta { margin: 0 0 14px; padding-right: 28%; font: italic 500 1.08rem "Cormorant Garamond", serif; color: var(--paper-dim); }
-.events-page .writeup { margin: 0 0 20px; line-height: 1.6; font-size: 1.04rem; color: var(--paper); white-space: pre-line; }
 .events-page .reg-hint { margin: 0 0 14px; font-size: 1rem; color: var(--paper-dim); }
 .events-page .reg-hint strong { color: var(--gold-soft); }
 

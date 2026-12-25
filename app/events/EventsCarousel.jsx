@@ -7,7 +7,6 @@ import { ICONS, ArrowRight } from "./icons";
 import { buildGenres, placeholderGenres } from "./genres";
 import { captureTokenFromUrl, getSession } from "./auth";
 import { extractRegisteredIds, fetchGenres, fetchRegistered } from "./api";
-import { useAppHeight } from "./hooks";
 
 /* the dialog (and its artwork) is only needed on click: load it in the background, not up front */
 const loadModal = () => import("./RegisterModal");
@@ -59,8 +58,6 @@ const Banner = memo(function Banner({ g }) {
 /*  Page                                                               */
 /* ------------------------------------------------------------------ */
 export default function EventsCarousel() {
-  useAppHeight();
-
   /* first render must match the prerendered page, so the cached list is only read in loadEvents */
   const [genres, setGenres] = useState(placeholderGenres);
   const [status, setStatus] = useState("loading"); // loading | ready | error
@@ -214,7 +211,7 @@ export default function EventsCarousel() {
     <div className="events-page">
       <h1 className="sr-only">Events</h1>
 
-      {/* ---------- gate + board + arrows (all positioned in % of the gate artwork) ---------- */}
+      {/* ---------- gate + board + neighbouring genre cards (all positioned in % of the gate artwork) ---------- */}
       <div className="frame">
         <picture>
           <source media="(orientation: portrait)" srcSet="/events/gate-mobile.webp" />
@@ -253,12 +250,24 @@ export default function EventsCarousel() {
           <span className="sweep" key={active} aria-hidden="true" />
         </div>
 
-        <button type="button" className="arrow arrow-left" aria-label="Previous genre" onClick={() => go(-1)}>
-          <img src="/events/arrow-left.png" alt="" draggable={false} />
-        </button>
-        <button type="button" className="arrow arrow-right" aria-label="Next genre" onClick={() => go(1)}>
-          <img src="/events/arrow-right.png" alt="" draggable={false} />
-        </button>
+        {/* the genres on either side of the current one: tap a card to bring it to the board */}
+        {N > 1 &&
+          [-1, 1].map((dir) => {
+            const gr = genres[(active + dir + N) % N];
+            return (
+              <button
+                key={dir}
+                type="button"
+                className={`side-card ${dir < 0 ? "side-prev" : "side-next"}`}
+                aria-label={`${dir < 0 ? "Previous" : "Next"} genre: ${gr.name}`}
+                onClick={() => go(dir)}
+              >
+                <span className="side-art" key={gr.id}>
+                  <Banner g={gr} />
+                </span>
+              </button>
+            );
+          })}
       </div>
 
       {/* ---------- register + dots ---------- */}
@@ -271,17 +280,24 @@ export default function EventsCarousel() {
             </button>
           </p>
         )}
-        <button
-          type="button"
-          className="btn primary cta"
+        <div className="cta-row">
+          <button type="button" className="step step-prev" aria-label="Previous genre" onClick={() => go(-1)}>
+            <ArrowRight />
+          </button>
+          <button
+            type="button"
+            className="btn primary cta"
           disabled={status === "loading" && !hasEvents}
           onPointerEnter={loadModal}
           onTouchStart={loadModal}
           onClick={() => setModal(true)}
         >
           Explore &amp; Register
+        </button>
+        <button type="button" className="step" aria-label="Next genre" onClick={() => go(1)}>
           <ArrowRight />
         </button>
+        </div>
 
         <div className="dots" role="tablist" aria-label="Choose genre">
           {genres.map((gr, i) => (

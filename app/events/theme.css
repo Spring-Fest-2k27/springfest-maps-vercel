@@ -10,7 +10,6 @@
   --paper: #fbf0cf;
   --paper-dim: #d3c391;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --app-h: 100vh; /* replaced by the real visible height at runtime (see hooks.js) */
 }
 .events-page {font-family:"EB Garamond","Cormorant Garamond",Georgia,serif;}
 /* ---------- shared bits used by the page and the registration modal ---------- */

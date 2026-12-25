@@ -4,20 +4,20 @@ import Link from "next/link";
 import { toast } from "../toast";
 import LiquidCard from "../components/scene/LiquidCard";
 import LivingScene from "../components/scene/LivingScene";
-import { DRAGON_WHEEL } from "./scene";
+import { SfIdBarcode } from "../SfIdBarcode";
+import { CHECK_IN_DATES, checkOutDates } from "./stayDates";
+import { DRAGON_WHEEL, DRAGON_WHEEL_TALL } from "./scene";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AccoApiError,
   type AccoSession,
   type ContingentData,
-  type FaqItem,
   type HallResult,
   type MembersResult,
   type PaidResult,
   type PaymentType,
   addContingentMembers,
   createContingent,
-  fetchFaqs,
   findCurrentMember,
   getContingentMembers,
   getPaidStatus,
@@ -28,37 +28,23 @@ import {
   readStoredSession,
 } from "./api";
 import { signOut } from "../dashboard/session";
+import { FAQS, INFO, KEY_RULES, MAP_SRC, RULES, TRAVEL, type Section, hallMapUrl } from "./content";
 import type { PendingPayment } from "./pendingPayment";
 import { usePaymentForm } from "./usePaymentForm";
 import { usePendingPayment } from "./usePendingPayment";
 
-type DialogId = "contingent" | "info" | "rules" | "faq" | "map";
+type DialogId = "contingent" | "info" | "faq" | "rules" | "map";
 type ContingentView = "choose" | "join" | "create";
 
-const MAP_EMBED_SRC =
-  "https://www.openstreetmap.org/export/embed.html?bbox=87.296%2C22.304%2C87.326%2C22.326&layer=mapnik";
-
-const FALLBACK_FAQS: FaqItem[] = [
-  {
-    question: "When will accommodation registration open?",
-    answer: "Booking dates have not been announced on this page yet.",
-  },
-  {
-    question: "Can I stay with my contingent?",
-    answer:
-      "The contingent options are intended for group stays. Group allotment will depend on the official accommodation policy.",
-  },
-  {
-    question: "How far is IIT Kharagpur from Kolkata?",
-    answer: "Kharagpur is about 140 km west of Kolkata and is connected by road and rail.",
-  },
-  {
-    question: "Where can I find the campus map?",
-    answer: "Use the Map card or open the interactive campus map at /maps.",
-  },
-];
-
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+function CrownIcon() {
+  return (
+    <svg className="acc-crown" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M3 7.5l4.6 4L12 4.5l4.4 7 4.6-4L19.2 17H4.8zM4.8 18.6h14.4V21H4.8z" />
+    </svg>
+  );
+}
 
 function JoinIcon() {
   return (
@@ -95,27 +81,6 @@ function InfoIcon() {
   );
 }
 
-function RulesIcon() {
-  return (
-    <svg viewBox="0 0 32 32" aria-hidden="true">
-      <rect x="4" y="2" width="24" height="28" rx="3" fill="currentColor" />
-      <path
-        d="M14 9h9M14 16h9M14 23h9"
-        stroke="#ffca82"
-        strokeWidth="2.3"
-        strokeLinecap="round"
-      />
-      <path
-        d="m8 9 1 1 2-3m-3 9 1 1 2-3m-3 9 1 1 2-3"
-        fill="none"
-        stroke="#ffca82"
-        strokeLinecap="round"
-        strokeWidth="1.8"
-      />
-    </svg>
-  );
-}
-
 function FaqIcon() {
   return (
     <svg viewBox="0 0 32 32" aria-hidden="true">
@@ -146,7 +111,6 @@ function MapIcon() {
 
 const INFO_CARDS: Array<{ id: DialogId; label: string; Icon: () => React.JSX.Element }> = [
   { id: "info", label: "Info", Icon: InfoIcon },
-  { id: "rules", label: "Rules", Icon: RulesIcon },
   { id: "faq", label: "FAQ", Icon: FaqIcon },
   { id: "map", label: "Map", Icon: MapIcon },
 ];
@@ -154,13 +118,22 @@ const INFO_CARDS: Array<{ id: DialogId; label: string; Icon: () => React.JSX.Ele
 const DIALOG_TITLES: Record<DialogId, string> = {
   contingent: "Contingent",
   info: "Accommodation info",
-  rules: "Accommodation rules",
   faq: "Frequently asked questions",
-  map: "Campus map",
+  rules: "Rules",
+  map: "Map and directions",
 };
 
 function CrossIcon() {
   return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>;
+}
+
+function Sections({ items }: { items: Section[] }) {
+  return items.map(({ heading, body }) => (
+    <article key={heading}>
+      <h3>{heading}</h3>
+      {body.map((text) => <p key={text}>{text}</p>)}
+    </article>
+  ));
 }
 
 /** Heading of a step inside a dialog, with the way back. */
@@ -248,22 +221,17 @@ function PaymentPanel({
       <div className="acc-field-row">
         <label className="acc-field">
           <span>Check-in date</span>
-          <input
-            type="date"
-            value={form.checkIn}
-            onChange={(e) => form.setCheckIn(e.target.value)}
-            required
-          />
+          <select value={form.checkIn} onChange={(e) => form.setCheckIn(e.target.value)} required>
+            <option value="">Select a date</option>
+            {CHECK_IN_DATES.map((d) => <option key={d.value} value={d.value}>{d.label}</option>)}
+          </select>
         </label>
         <label className="acc-field">
           <span>Check-out date</span>
-          <input
-            type="date"
-            value={form.checkOut}
-            min={form.checkIn || undefined}
-            onChange={(e) => form.setCheckOut(e.target.value)}
-            required
-          />
+          <select value={form.checkOut} onChange={(e) => form.setCheckOut(e.target.value)} required>
+            <option value="">Select a date</option>
+            {checkOutDates(form.checkIn).map((d) => <option key={d.value} value={d.value}>{d.label}</option>)}
+          </select>
         </label>
       </div>
 
@@ -289,7 +257,7 @@ function PaymentPanel({
           )}
           {form.paymentUrl && (
             <a
-              className="acc-btn acc-btn-primary acc-inline-btn"
+              className="acc-btn acc-btn-pay acc-inline-btn"
               href={form.paymentUrl}
               target="_blank"
               rel="noopener noreferrer"
@@ -300,7 +268,7 @@ function PaymentPanel({
         </div>
       )}
 
-      <button type="submit" className="acc-btn acc-btn-primary" disabled={form.loading}>
+      <button type="submit" className="acc-btn acc-btn-pay" disabled={form.loading}>
         {form.loading ? "Opening Razorpay…" : "Continue to payment"}
       </button>
     </form>
@@ -310,22 +278,18 @@ function PaymentPanel({
 function ContingentDashboard({
   session,
   contingent,
-  notice,
   selfPaid,
   pendingNotice,
   onPaid,
   onRefresh,
-  onNotice,
 }: {
   session: AccoSession;
   contingent: ContingentData;
-  notice: string;
   selfPaid: boolean;
   /** Shown, with both pay buttons locked, while a payment is being confirmed. */
   pendingNotice: React.ReactNode;
   onPaid: (type: PaymentType, paymentId: string) => void;
   onRefresh: () => Promise<void>;
-  onNotice: (msg: string) => void;
 }) {
   const isLeader = isContingentLeader(contingent, session.user);
   const currentMember = findCurrentMember(contingent, session.user);
@@ -341,6 +305,8 @@ function ContingentDashboard({
   const [adding, setAdding] = useState(false);
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  // the backend deletes a contingent when its leader leaves, and only once everyone else is out
+  const hasOthers = contingent.updatedMembersInfo.some((m) => m.id !== contingent.leaderId);
 
   const handleCopyCode = async () => {
     if (!contingent.code) return;
@@ -361,13 +327,11 @@ function ContingentDashboard({
     try {
       const res = await leaveContingent(session.token);
       setConfirmLeave(false);
-      onNotice(res.message);
-      if (res.code === 0) toast("You left the contingent.");
+      if (res.code === 0) toast(isLeader ? "Contingent deleted." : "You left the contingent.");
       else toast(res.message, "info");
       await onRefresh();
     } catch (err) {
-      const message = err instanceof AccoApiError ? err.message : "Could not leave contingent.";
-      setError(message);
+      const message = err instanceof AccoApiError ? err.message : `Could not ${isLeader ? "delete" : "leave"} contingent.`;
       toast(message, "error");
     } finally {
       setLeaving(false);
@@ -399,14 +363,12 @@ function ContingentDashboard({
     setAdding(true);
     try {
       const res = await addContingentMembers(session.token, validRows);
-      onNotice(`${res.message} (${res.count} added)`);
       toast(`${res.count} member${res.count === 1 ? "" : "s"} added to your contingent.`);
       setRows([{ sfId: "", email: "" }]);
       setShowAdd(false);
       await onRefresh();
     } catch (err) {
       const message = err instanceof AccoApiError ? err.message : "Could not add members.";
-      setError(message);
       toast(message, "error");
     } finally {
       setAdding(false);
@@ -499,17 +461,18 @@ function ContingentDashboard({
 
   return (
     <div className="acc-dashboard">
-      {notice && <p className="acc-alert acc-alert-success">{notice}</p>}
-      {error && <p className="acc-alert acc-alert-error">{error}</p>}
-
       <div className="acc-summary-top">
         <div>
           <h3 className="acc-contingent-name">{contingent.contingent_name}</h3>
           <p className="acc-meta">
-            {isLeader ? "You lead this contingent" : "You are a member"} · ID {contingent.id}
+            {isLeader ? "You lead this contingent" : "You are a member"}
           </p>
         </div>
-        <PaidState paid={contingent.contingent_payment_status} />
+      </div>
+
+      <div className="acc-id">
+        <span className="acc-code-label">Contingent ID</span>
+        <SfIdBarcode sfId={String(contingent.id)} />
       </div>
 
       {contingent.code && (
@@ -530,7 +493,7 @@ function ContingentDashboard({
         {isLeader && (
           <button
             type="button"
-            className="acc-btn acc-btn-primary"
+            className={"acc-btn acc-btn-pay" + (contingent.contingent_payment_status ? " is-done" : "")}
             disabled={contingent.contingent_payment_status || Boolean(pendingNotice)}
             onClick={() => setPaymentMode("Contingent")}
           >
@@ -539,7 +502,7 @@ function ContingentDashboard({
         )}
         <button
           type="button"
-          className={`acc-btn ${isLeader ? "acc-btn-secondary" : "acc-btn-primary"}`}
+          className={`acc-btn acc-btn-pay ${isLeader ? "is-second" : ""} ${individualPaid ? "is-done" : ""}`}
           disabled={individualPaid || Boolean(pendingNotice)}
           onClick={() => setPaymentMode("Individual")}
         >
@@ -574,6 +537,7 @@ function ContingentDashboard({
                 <li className="acc-member-item" key={`${member.id}-${member.sfId}`}>
                   <div className="acc-member-info">
                     <strong>
+                      {isRowLeader && <CrownIcon />}
                       {member.name}
                       {isYou ? " (You)" : ""}
                       {isRowLeader ? " · Leader" : ""}
@@ -593,23 +557,32 @@ function ContingentDashboard({
 
       <div className="acc-leave-bar">
         {!confirmLeave ? (
-          <button
-            type="button"
-            className="acc-text-btn is-danger"
-            onClick={() => setConfirmLeave(true)}
-          >
-            Leave contingent
-          </button>
+          <>
+            <button
+              type="button"
+              className="acc-text-btn is-danger"
+              disabled={isLeader && hasOthers}
+              onClick={() => setConfirmLeave(true)}
+            >
+              {isLeader ? "Delete contingent" : "Leave contingent"}
+            </button>
+            {isLeader && hasOthers && (
+              <p className="acc-hint">You can delete the contingent after all other members have left it.</p>
+            )}
+          </>
         ) : (
           <div className="acc-confirm-row">
-            <span>Leave {contingent.contingent_name}?</span>
+            <span>
+              {isLeader ? "Delete" : "Leave"} {contingent.contingent_name}?
+              {isLeader && (contingent.contingent_payment_status ? " It is already paid for, and this can’t be undone." : " This can’t be undone.")}
+            </span>
             <button
               type="button"
               className="acc-btn acc-btn-danger"
               disabled={leaving}
               onClick={handleLeave}
             >
-              {leaving ? "Leaving…" : "Yes, leave"}
+              {isLeader ? (leaving ? "Deleting…" : "Yes, delete") : leaving ? "Leaving…" : "Yes, leave"}
             </button>
             <button
               type="button"
@@ -633,7 +606,6 @@ export default function AccommodationClient() {
   const [membersState, setMembersState] = useState<
     MembersResult | { status: "idle" } | { status: "loading" }
   >({ status: "idle" });
-  const [contingentNotice, setContingentNotice] = useState("");
 
   const [joinId, setJoinId] = useState("");
   const [joinCode, setJoinCode] = useState("");
@@ -653,10 +625,6 @@ export default function AccommodationClient() {
 
   const [paid, setPaid] = useState<PaidResult | { status: "loading" }>({ status: "loading" });
 
-  const [faqs, setFaqs] = useState<FaqItem[]>(FALLBACK_FAQS);
-  const [faqsLoaded, setFaqsLoaded] = useState(false);
-  const [faqsLoading, setFaqsLoading] = useState(false);
-  const [mapLoaded, setMapLoaded] = useState(false);
 
   const dialogElRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
@@ -719,7 +687,6 @@ export default function AccommodationClient() {
       setContingentView("choose");
       setJoinError("");
       setCreateError("");
-      setContingentNotice("");
       setSoloPayOpen(false);
       setInfoPayOpen(false);
 
@@ -730,10 +697,6 @@ export default function AccommodationClient() {
         scrollLockedRef.current = true;
       }
       setActiveDialog(id);
-
-      if (id === "map" && !mapLoaded) {
-        setMapLoaded(true);
-      }
 
       if ((id === "contingent" || id === "info") && currentSession && !currentSession.expired) {
         restorePending(currentSession.user);
@@ -747,23 +710,8 @@ export default function AccommodationClient() {
       if (id === "info" && currentSession && !currentSession.expired) {
         void refreshHall(currentSession.token);
       }
-
-      if (id === "faq" && !faqsLoaded && !faqsLoading) {
-        setFaqsLoading(true);
-        fetchFaqs()
-          .then((items) => {
-            if (items.length > 0) setFaqs(items);
-          })
-          .catch(() => {
-            /* Keep fallback FAQs if remote request fails */
-          })
-          .finally(() => {
-            setFaqsLoading(false);
-            setFaqsLoaded(true);
-          });
-      }
     },
-    [activeDialog, faqsLoaded, faqsLoading, mapLoaded, refreshHall, refreshMembers, refreshPaid, restorePending]
+    [activeDialog, refreshHall, refreshMembers, refreshPaid, restorePending]
   );
 
   // Not a native <dialog>: showModal() would leave Razorpay Checkout behind it and unclickable.
@@ -813,15 +761,13 @@ export default function AccommodationClient() {
 
     setJoinSubmitting(true);
     try {
-      const res = await joinContingent(session.token, joinId, joinCode);
+      await joinContingent(session.token, joinId, joinCode);
       setJoinId("");
       setJoinCode("");
-      setContingentNotice(res.message);
       toast("You joined the contingent.");
       await refreshMembers(session.token);
     } catch (err) {
       const message = err instanceof AccoApiError ? err.message : "Could not join contingent.";
-      setJoinError(message);
       toast(message, "error");
     } finally {
       setJoinSubmitting(false);
@@ -839,18 +785,12 @@ export default function AccommodationClient() {
 
     setCreateSubmitting(true);
     try {
-      const res = await createContingent(session.token, createName);
+      await createContingent(session.token, createName);
       setCreateName("");
-      setContingentNotice(
-        res.contingentId
-          ? `${res.message} Contingent ID: ${res.contingentId}`
-          : res.message
-      );
       toast("Contingent created.");
       await refreshMembers(session.token);
     } catch (err) {
       const message = err instanceof AccoApiError ? err.message : "Could not create contingent.";
-      setCreateError(message);
       toast(message, "error");
     } finally {
       setCreateSubmitting(false);
@@ -887,11 +827,9 @@ export default function AccommodationClient() {
         <ContingentDashboard
           session={session}
           contingent={membersState.contingent}
-          notice={contingentNotice}
           selfPaid={paid.status === "paid"}
           pendingNotice={pendingNotice}
           onPaid={handlePaid}
-          onNotice={setContingentNotice}
           onRefresh={() => refreshMembers(session.token)}
         />
       );
@@ -912,9 +850,6 @@ export default function AccommodationClient() {
 
     return (
       <div className="acc-form-stack">
-        {contingentNotice && (
-          <p className="acc-alert acc-alert-success">{contingentNotice}</p>
-        )}
         {contingentView === "choose" && <p className="acc-hint">{membersState.message}</p>}
 
         {contingentView === "choose" && (
@@ -1018,7 +953,7 @@ export default function AccommodationClient() {
             </p>
             <button
               type="button"
-              className="acc-btn acc-btn-secondary"
+              className={"acc-btn acc-btn-pay" + (soloPaid ? " is-done" : "")}
               disabled={soloPaid || Boolean(pending) || paid.status === "loading"}
               onClick={() => setSoloPayOpen(true)}
             >
@@ -1066,7 +1001,7 @@ export default function AccommodationClient() {
                   {hallState.status === "loading" || hallState.status === "idle"
                     ? "Checking…"
                     : hallState.status === "alloted"
-                      ? hallState.hall
+                      ? <a href={hallMapUrl(hallState.hall)} target="_blank" rel="noopener noreferrer">{hallState.hall}</a>
                       : hallState.message}
                 </dd>
               </div>
@@ -1075,7 +1010,7 @@ export default function AccommodationClient() {
             {!pending && (paid.status === "unpaid" || paid.status === "error") && (
               <button
                 type="button"
-                className="acc-btn acc-btn-primary"
+                className="acc-btn acc-btn-pay"
                 onClick={() => setInfoPayOpen(true)}
               >
                 Pay individually
@@ -1088,23 +1023,7 @@ export default function AccommodationClient() {
           </article>
         )}
 
-        <article>
-          <h3>About Spring Fest</h3>
-          <p>
-            Spring Fest, since its inception in 1960, has stood as a celebration of art and
-            culture, with diverse events, performances and visitors from across the country.
-          </p>
-        </article>
-        <article>
-          <h3>Getting to Kharagpur</h3>
-          <p>
-            Kharagpur is about 140 km west of Kolkata and is well connected by road and rail.
-            The IIT Kharagpur campus is a short ride from Kharagpur station.
-          </p>
-          <p>
-            <Link href="/maps">Explore the campus map</Link>
-          </p>
-        </article>
+        <Sections items={INFO} />
       </>
     );
   };
@@ -1148,7 +1067,10 @@ export default function AccommodationClient() {
 
   return (
     <div className="sf-accommodation">
-      <LivingScene src="/scenes/dragon-wheel.webp" width={1670} height={941} motion={DRAGON_WHEEL} focus={0.94} from={0.1} />
+      <LivingScene
+        src="/scenes/dragon-wheel.webp" width={1670} height={941} motion={DRAGON_WHEEL} focus={0.94} from={0.1}
+        tall={{ src: "/scenes/dragon-wheel-tall.webp", width: 941, height: 1671, motion: DRAGON_WHEEL_TALL, focus: 0.3, from: 1 }}
+      />
 
       <div className="acc-stay">
         <h1>Accommodation</h1>
@@ -1176,52 +1098,40 @@ export default function AccommodationClient() {
             />
           ))}
         </nav>
+        <section className="acc-rules" aria-labelledby="acc-key-rules">
+          <div className="acc-rules-head">
+            <h2 id="acc-key-rules">Rules</h2>
+            <button type="button" className="acc-text-btn" aria-haspopup="dialog" aria-controls="acc-rules" onClick={(e) => openDialog("rules", e.currentTarget)}>
+              Read all rules
+            </button>
+          </div>
+          <ul>
+            {KEY_RULES.map((rule) => <li key={rule}>{rule}</li>)}
+          </ul>
+        </section>
       </div>
 
       {renderDialog("contingent", renderContingentDialogBody())}
       {renderDialog("info", renderInfoBody())}
       {renderDialog(
-        "rules",
-        <>
-          <p>
-            We care about our campus as much as we care about making Spring Fest memorable
-            for everyone.
-          </p>
-          <p>
-            Respect the campus and other guests, keep shared spaces clean, and follow
-            instructions from the accommodation team.
-          </p>
-          <p className="acc-hint">
-            The official accommodation rulebook is awaiting publication.
-          </p>
-        </>
-      )}
-      {renderDialog(
         "faq",
         <>
-          {faqsLoading && <p className="acc-hint">Loading FAQs…</p>}
-          {faqs.map((item, idx) => (
-            <details key={`${idx}-${item.question}`} open={idx === 0}>
+          {FAQS.map((item, idx) => (
+            <details key={item.question} open={idx === 0}>
               <summary>{item.question}</summary>
               <p>{item.answer}</p>
             </details>
           ))}
         </>
       )}
+      {renderDialog("rules", <ol className="acc-rule-list">{RULES.map((rule) => <li key={rule}>{rule}</li>)}</ol>)}
       {renderDialog(
         "map",
         <>
-          <p>Explore IIT Kharagpur and plan where to meet your contingent.</p>
           <div className="acc-map">
-            <iframe
-              title="Map of IIT Kharagpur"
-              loading="lazy"
-              src={mapLoaded ? MAP_EMBED_SRC : undefined}
-            />
+            <iframe title="Google map of IIT Kharagpur" src={MAP_SRC} referrerPolicy="no-referrer-when-downgrade" allowFullScreen />
           </div>
-          <Link className="acc-btn acc-btn-secondary" href="/maps">
-            Open interactive campus map
-          </Link>
+          <Sections items={TRAVEL} />
         </>
       )}
     </div>

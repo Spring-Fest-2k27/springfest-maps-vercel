@@ -10,7 +10,7 @@ export function Panel({ title, art, children }: { title: string; art: string; ch
         <img src={art} alt="" />
         <h2 id="dsh-panel-title" ref={heading} tabIndex={-1}>{title}</h2>
       </header>
-      {children}
+      <div className="dsh-scroll">{children}</div>
     </section>
   );
 }
@@ -25,10 +25,11 @@ export function Field({ label, error, children }: { label: string; error?: strin
   );
 }
 
-const TONES: Record<string, string> = { resolved: "good", graded: "good", closed: "dim", cancelled: "dim" };
+/* green: being worked on, blue: finished, red: closed; anything else (such as Pending) is amber */
+const TONES: Record<string, string> = { "in progress": "going", open: "going", resolved: "done", graded: "done", closed: "shut", cancelled: "shut" };
 
 export function Status({ children }: { children: string }) {
-  return <span className={"dsh-status " + (TONES[children.trim().toLowerCase()] || "live")}>{children}</span>;
+  return <span className={"dsh-status " + (TONES[children.trim().toLowerCase()] || "waiting")}>{children}</span>;
 }
 
 export function LoadError({ message, onRetry }: { message: string; onRetry: () => void }) {

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import LiquidCard from "../components/scene/LiquidCard";
 import LivingScene from "../components/scene/LivingScene";
 import Ideas from "./components/Ideas";
@@ -10,8 +10,9 @@ import { Panel } from "./components/Panel";
 import Profile from "./components/Profile";
 import RegisteredEvents from "./components/RegisteredEvents";
 import ReportIssue from "./components/ReportIssue";
+import { Sheet } from "./components/Sheet";
 import { type DashSession, signOut, useDashSession } from "./session";
-import { CAULDRON } from "./scene";
+import { CAULDRON, CAULDRON_TALL } from "./scene";
 
 const CARDS = [
   { id: "events", label: "Registered Events", art: "/dashboard/lantern-10.webp", href: "#events" },
@@ -38,6 +39,9 @@ const useHash = () => useSyncExternalStore(subscribe, () => window.location.hash
 export default function DashboardClient() {
   const session = useDashSession();
   const hash = useHash();
+  const [leaving, setLeaving] = useState(false);
+  const logoutBtn = useRef<HTMLButtonElement>(null);
+  const stay = () => { setLeaving(false); requestAnimationFrame(() => logoutBtn.current?.focus({ preventScroll: true })); };
   const signedIn = session && !session.expired;
   const item = CARDS.find((l) => l.id === hash);
   const Section = signedIn ? SECTIONS[hash] : undefined;
@@ -46,11 +50,23 @@ export default function DashboardClient() {
 
   return (
     <div className="sf-dashboard">
-      <LivingScene src="/scenes/cauldron.webp" width={1668} height={943} motion={CAULDRON} focus={0.05} from={0.8} />
+      <LivingScene
+        src="/scenes/cauldron.webp" width={1668} height={943} motion={CAULDRON} focus={0.05} from={0.8}
+        tall={{ src: "/scenes/cauldron-tall.webp", width: 941, height: 1672, motion: CAULDRON_TALL, focus: 0.7, from: 0 }}
+      />
       <div className="dsh-bar">
         {Section ? <a className="dsh-back" href="#"><Arrow />Dashboard</a> : <Link className="dsh-back" href="/"><Arrow />Home</Link>}
-        {signedIn && <button type="button" className="btn dsh-logout" onClick={() => signOut()}>Logout</button>}
+        {signedIn && <button ref={logoutBtn} type="button" className="btn dsh-logout" aria-haspopup="dialog" onClick={() => setLeaving(true)}>Logout</button>}
       </div>
+      {signedIn && leaving && (
+        <Sheet title="Log out?" onClose={stay}>
+          <p>You’ll need to sign in again to see your events, payments and reports.</p>
+          <div className="dsh-choice">
+            <button type="button" className="btn" onClick={stay}>Stay signed in</button>
+            <button type="button" className="btn danger" onClick={() => signOut()}>Log out</button>
+          </div>
+        </Sheet>
+      )}
 
       {signedIn && (
         <div className={"dsh-stage" + (Section ? " is-open" : "")}>

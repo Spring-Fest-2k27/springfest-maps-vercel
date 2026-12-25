@@ -1,0 +1,81 @@
+/* ===== FAQ: a scroll over the lotus lake ===== */
+.sf-shell.sf-faq-route > .sf-content { padding: 0; }
+/* one screen: the page never scrolls, only the cloth does when an answer is longer than it */
+html:has(.sf-shell.sf-faq-route), body:has(.sf-shell.sf-faq-route) { height: 100%; min-height: 0; overflow: hidden; overscroll-behavior: none; }
+.sf-shell.sf-faq-route { height: var(--app-h); min-height: 0; overflow: hidden; }
+.sf-shell.sf-faq-route > .topbar { z-index: 60; background: linear-gradient(rgba(14, 8, 44, 0.92), rgba(14, 8, 44, 0.6) 65%, transparent); }
+
+.lake { position: relative; display: flex; flex-direction: column; align-items: center; height: var(--app-h); padding-top: calc(84px + env(safe-area-inset-top)); overflow: clip; background: #17104a; }
+.lake > :not(.lv-scene, .lake-sky) { position: relative; z-index: 2; }
+.lake h1 { flex: none; margin: 0; font: 700 clamp(34px, 4vw, 54px)/1.1 "Cinzel", Georgia, serif; color: #ffe6b3; text-shadow: 0 3px 14px rgba(10, 4, 40, 0.9); }
+
+.lake-sky { position: fixed; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
+.lake-sky img { position: absolute; top: 100%; height: auto; animation: lake-rise linear infinite, lake-drift ease-in-out infinite alternate; }
+@keyframes lake-rise { from { transform: translateY(0); } to { transform: translateY(calc(-100vh - 140px)); } }
+@keyframes lake-drift { from { margin-left: -14px; rotate: -4deg; } to { margin-left: 14px; rotate: 4deg; } }
+
+/* ---------- the scroll: corners keep their shape, the plain cloth between them stretches ---------- */
+.lake-scroll { --k: 0.42; flex: 0 1 auto; display: flex; flex-direction: column; min-height: 0; width: min(94vw, 880px); margin: 6px 0 auto; border: solid transparent; border-width: calc(268px * var(--k)) calc(430px * var(--k));
+  border-image: url("/faq/scroll.webp") 268 430 fill / calc(268px * var(--k)) calc(430px * var(--k)) stretch; filter: drop-shadow(0 16px 26px rgba(8, 2, 34, 0.55)); }
+/* the words use the whole cloth, not just the stretching middle */
+.lake-cloth { flex: 0 1 auto; min-height: 0; display: grid; margin: calc(-72px * var(--k)) calc(-225px * var(--k)) calc(-60px * var(--k)); animation: lake-unroll 0.75s cubic-bezier(0.22, 1, 0.36, 1); }
+.lake-cloth > div { min-height: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #a8432f transparent;
+  padding-bottom: 14px; mask-image: linear-gradient(#000 calc(100% - 16px), transparent); }
+@keyframes lake-unroll { from { grid-template-rows: 0fr; } to { grid-template-rows: 1fr; } }
+
+.lake-q + .lake-q { border-top: 1px solid rgba(133, 9, 15, 0.28); }
+.lake-q h2 { margin: 0; font: inherit; }
+.lake-q button { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; min-height: 52px; padding: 10px 0; border: 0; background: none; color: #85090f; font: 700 20px/1.25 "Cinzel", Georgia, serif; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.lake-q button:hover { color: #5c0509; }
+.lake-q button:focus-visible { outline: 2px solid #85090f; outline-offset: -3px; border-radius: 6px; }
+.lake-q svg { flex: none; width: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; transition: rotate 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
+.lake-q.open svg { rotate: 180deg; }
+.lake-a { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.4s cubic-bezier(0.22, 1, 0.36, 1); }
+.lake-q.open .lake-a { grid-template-rows: 1fr; }
+.lake-a p { min-height: 0; margin: 0; overflow: hidden; color: #3a160c; font-size: 18px; line-height: 1.5; letter-spacing: 0.01em; }
+.lake-a p::after { content: ""; display: block; height: 14px; }
+.lake-a a { color: #85090f; text-underline-offset: 3px; }
+
+/* ---------- topics: lotus lanterns on lacquer plaques, so they read as buttons and not as the painted flowers ---------- */
+.lake-tabs { flex: none; display: flex; justify-content: center; gap: 14px; width: 100%; padding: 38px 12px calc(16px + env(safe-area-inset-bottom)); }
+.lake-tabs::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(transparent, rgba(12, 8, 46, 0.9) 42%, #0c082e 75%); pointer-events: none; }
+.lake-tabs button { flex: 0 1 150px; display: grid; justify-items: center; align-content: end; min-width: 0; min-height: 66px; padding: 0 4px 10px; border: 1.5px solid #f3c77e; border-radius: 12px; background: #86101a; color: #ffeccb;
+  font: 500 19px/1.2 "Oswald", "Arial Narrow", sans-serif; letter-spacing: 0.02em; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background 0.25s, color 0.25s, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
+.lotus { position: relative; display: block; width: 84px; margin: -30px 0 5px; animation: lake-bob 4.4s ease-in-out infinite alternate; animation-delay: calc(var(--i) * -1.3s); }
+.lotus img { position: relative; display: block; width: 100%; height: auto; filter: drop-shadow(0 3px 4px rgba(20, 0, 10, 0.55)); transition: transform 0.5s cubic-bezier(0.34, 1.6, 0.5, 1); transform-origin: 50% 100%; }
+@keyframes lake-bob { from { transform: translateY(-2px) rotate(-2deg); } to { transform: translateY(2px) rotate(2deg); } }
+.lake-tabs button:hover { background: #ab1822; }
+.lake-tabs button:active { transform: translateY(2px); }
+.lake-tabs [aria-selected="true"], .lake-tabs [aria-selected="true"]:hover { background: #ffd27a; border-color: #fff0cc; color: #4a0509; transform: translateY(-5px); }
+.lake-tabs [aria-selected="true"] img { transform: scale(1.18); }
+.lake-tabs button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+
+@media (max-width: 600px), (max-aspect-ratio: 3/4) {
+  .lake-scroll { --k: 0.3; margin-top: 12px; }
+}
+@media (max-width: 600px) {
+  .sf-shell.sf-faq-route > .topbar { background: none; }
+  .lake { padding-top: calc(16px + env(safe-area-inset-top)); }
+  .lake-scroll { width: calc(100vw - 8px); --k: 0.25; }
+  .lake-cloth { margin: calc(-85px * var(--k)) calc(-262px * var(--k)) calc(-50px * var(--k)); }
+  .lake-q button { min-height: 46px; padding: 6px 0; font-size: 16.5px; }
+  .lake-a p { font-size: 16px; line-height: 1.42; }
+  .lake-tabs { gap: 5px; padding: 32px 6px calc(12px + env(safe-area-inset-bottom)); }
+  .lake-tabs button { min-height: 60px; padding-inline: 0; font-size: 16px; border-radius: 10px; }
+  .lotus { width: 58px; margin-top: -20px; }
+}
+@media (max-height: 500px) {
+  .sf-shell.sf-faq-route > .topbar { background: none; }
+  .lake { padding-top: 6px; }
+  .lake h1 { font-size: 22px; }
+  .lake-q button { min-height: 40px; padding: 4px 0; font-size: 17px; }
+  .lake-a p { font-size: 16px; line-height: 1.4; }
+  .lake-scroll { --k: 0.22; margin-top: 2px; }
+  .lake-tabs { padding: 28px 12px 8px; }
+  .lake-tabs button { min-height: 46px; padding-bottom: 6px; font-size: 16px; }
+  .lotus { width: 48px; margin: -22px 0 2px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lake * { animation: none !important; transition: none !important; }
+  .lake-sky { display: none; }
+}

@@ -1,17 +1,20 @@
 /** Areas are in the painting's own pixels. */
 type Rect = [x: number, y: number, w: number, h: number];
+type Point = [x: number, y: number];
 type Blob = [x: number, y: number, rx: number, ry: number, strength?: number];
 export type SceneMotion = {
-  /** falling liquid; the strength (0-1) sets the speed */
-  flow: { rect: Rect; strength: number }[];
+  /** falling liquid; the strength (0-1) sets the speed. With `ends` it eases in from and out to still paint, so nothing above or below is dragged along. `shape` limits it to an outline. */
+  flow: { rect: Rect; strength: number; ends?: boolean; shape?: Point[] }[];
   /** true when some of the falling liquid is molten gold rather than water */
   gold: boolean;
   /** lanterns and candles that flicker */
   glow: Blob[];
   /** smoke and bubbles that drift */
   sway: Blob[];
-  /** still water that ripples */
-  pool: Rect;
+  /** still water that ripples: a rectangle, or an outline when rocks stand in front of it */
+  pool?: Rect | Point[];
+  /** things floating on the water that keep their shape */
+  still?: Blob[];
 };
 
 const VERTEX = `attribute vec2 p; varying vec2 uv; void main(){ uv = vec2(p.x * 0.5 + 0.5, 0.5 - p.y * 0.5); gl_Position = vec4(p, 0.0, 1.0); }`;
@@ -20,11 +23,13 @@ const VERTEX = `attribute vec2 p; varying vec2 uv; void main(){ uv = vec2(p.x * 
    second copy half a cycle behind, so the loop has no visible jump. Only pixels coloured like the
    liquid take part, which keeps anything painted in front of it still. */
 const FRAGMENT = `precision highp float;
-varying vec2 uv; uniform sampler2D art, mask; uniform float t, gold, poolTop;
+varying vec2 uv; uniform sampler2D art, mask; uniform float t, gold, poolTop, lip;
 float h(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
 float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
   return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
 float liquid(vec3 c){ return max(smoothstep(0.04, 0.2, c.b - c.r), gold * smoothstep(0.38, 0.6, c.g) * step(c.b, c.r)); }
+/* water below the lip of a fall is never fed by the lip itself, or its edge would slide down as a ghost */
+float up(float y, float by){ float s = y - by; return y > lip && s < lip ? 2.0 * lip - s : max(s, 0.002); }
 void main(){
   vec4 m = texture2D(mask, uv);
   float ripple = step(poolTop, uv.y);
@@ -34,16 +39,21 @@ void main(){
   float wet = liquid(c) * smoothstep(0.02, 0.12, m.r);
   if (wet > 0.01) {
     float d = m.r * 0.13, a = fract(t * 0.55), b = fract(t * 0.55 + 0.5);
-    vec3 A = texture2D(art, vec2(q.x, max(q.y - d * a, 0.002))).rgb, B = texture2D(art, vec2(q.x, max(q.y - d * b, 0.002))).rgb;
+    vec3 A = texture2D(art, vec2(q.x, up(q.y, d * a))).rgb, B = texture2D(art, vec2(q.x, up(q.y, d * b))).rgb;
     A = mix(c, A, liquid(A)); B = mix(c, B, liquid(B));
     vec3 f = mix(A, B, abs(a * 2.0 - 1.0));
-    f += (smoothstep(0.62, 0.9, n(vec2(uv.x * 150.0, uv.y * 7.0 - t * 3.2))) * 0.2) * f;
+    f += (smoothstep(0.62, 0.9, n(vec2(uv.x * 150.0, uv.y * 7.0 - t * 3.2))) * 0.34 - smoothstep(0.6, 0.9, n(vec2(uv.x * 110.0 + 9.0, uv.y * 6.0 - t * 2.6))) * 0.16) * f;
     c = mix(c, f, wet);
   }
   float flame = n(vec2(t * 3.0, floor(uv.x * 14.0) * 7.3)) * 0.7 + 0.3 * sin(t * 1.7 + uv.x * 40.0);
   c *= 1.0 + m.g * (flame - 0.35) * 0.55;
   gl_FragColor = vec4(c, 1.0);
 }`;
+
+/** The top part of a fall, as a share of its height, that stays as painted. */
+const LIP = 0.16;
+
+const isOutline = (pool: SceneMotion["pool"]): pool is Point[] => Array.isArray(pool?.[0]);
 
 function drawMask(motion: SceneMotion, w: number, h: number) {
   const mask = document.createElement("canvas");
@@ -54,12 +64,27 @@ function drawMask(motion: SceneMotion, w: number, h: number) {
   ctx.fillRect(0, 0, mask.width, mask.height);
   ctx.scale(mask.width / w, mask.height / h);
   ctx.globalCompositeOperation = "lighter";
-  for (const { rect, strength } of motion.flow) {
-    ctx.fillStyle = `rgb(${Math.round(strength * 255)},0,0)`;
+  const trace = (points: Point[]) => {
+    ctx.beginPath();
+    points.forEach(([x, y]) => ctx.lineTo(x, y));
+    ctx.closePath();
+  };
+  for (const { rect, strength, ends, shape } of motion.flow) {
+    const red = `rgb(${Math.round(strength * 255)},0,0)`;
+    const fade = ctx.createLinearGradient(0, rect[1], 0, rect[1] + rect[3]);
+    fade.addColorStop(LIP, "#000");
+    fade.addColorStop(0.45, red);
+    fade.addColorStop(0.7, red);
+    fade.addColorStop(1, "#000");
+    ctx.fillStyle = ends ? fade : red;
+    ctx.save();
+    if (shape) { trace(shape); ctx.clip(); }
     ctx.fillRect(...rect);
+    ctx.restore();
   }
   ctx.fillStyle = "#00f";
-  ctx.fillRect(...motion.pool);
+  if (isOutline(motion.pool)) { trace(motion.pool); ctx.fill(); }
+  else if (motion.pool) ctx.fillRect(...motion.pool);
   const blob = ([x, y, rx, ry, s = 1]: Blob, color: string) => {
     ctx.save();
     ctx.translate(x, y);
@@ -72,6 +97,9 @@ function drawMask(motion: SceneMotion, w: number, h: number) {
     ctx.fillRect(-1, -1, 2, 2);
     ctx.restore();
   };
+  ctx.globalCompositeOperation = "source-over";
+  motion.still?.forEach((b) => blob(b, "0,0,0"));
+  ctx.globalCompositeOperation = "lighter";
   motion.glow.forEach((b) => blob(b, "0,255,0"));
   motion.sway.forEach((b) => blob(b, "0,0,255"));
   return mask;
@@ -117,12 +145,15 @@ export function startSceneMotion(img: HTMLImageElement, canvas: HTMLCanvasElemen
     gl.uniform1i(at("art"), 0);
     gl.uniform1i(at("mask"), 1);
     gl.uniform1f(at("gold"), motion.gold ? 1 : 0);
-    gl.uniform1f(at("poolTop"), motion.pool[1] / h);
+    const { pool } = motion;
+    gl.uniform1f(at("poolTop"), !pool ? 2 : (isOutline(pool) ? Math.min(...pool.map(([, y]) => y)) : pool[1]) / h);
+    const fall = motion.flow.find((f) => f.ends)?.rect;
+    gl.uniform1f(at("lip"), fall ? (fall[1] + fall[3] * LIP) / h : -1);
     const time = at("t");
 
     resize = new ResizeObserver(() => {
       const scale = Math.min(window.devicePixelRatio || 1, 1.5);
-      canvas.width = Math.min(w, Math.round(canvas.clientWidth * scale));
+      canvas.width = Math.min(w, Math.round(Math.max(canvas.clientWidth, (canvas.clientHeight * w) / h) * scale));
       canvas.height = Math.round((canvas.width * h) / w);
       gl.viewport(0, 0, canvas.width, canvas.height);
     });
@@ -148,5 +179,6 @@ export function startSceneMotion(img: HTMLImageElement, canvas: HTMLCanvasElemen
     img.removeEventListener("load", begin);
     cancelAnimationFrame(frame);
     resize?.disconnect();
+    canvas.style.opacity = "";
   };
 }

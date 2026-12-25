@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import ReCAPTCHA from "react-google-recaptcha";
 import { useRouter } from "next/navigation";
@@ -8,6 +8,10 @@ import { useHomeShell, type View } from "./home-shell-context";
 import { toast } from "./toast";
 import { SESSION_EXPIRED, tokenRejected } from "./tokenRejected";
 import HomePaymentModal from "./HomePaymentModal";
+import { useSceneMotion } from "./components/scene/LivingScene";
+import { startSceneMotion, type SceneMotion } from "./components/scene/sceneMotion";
+import { CAULDRON_TALL } from "./dashboard/scene";
+import "./gate.css";
 import { SfIdBarcode } from "./SfIdBarcode";
 import {
   ApiError,
@@ -215,165 +219,25 @@ const EyeIcon = ({ off }: { off: boolean }) =>
     <svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
   );
 
-/* ======================= SIGN IN BUTTON (SVG) ======================= */
-function SignInButton({ onClick, label = "Sign In" }: { onClick?: () => void; label?: string }) {
-  const [clicked, setClicked] = useState(false);
-  const handle = () => {
-    setClicked(false);
-    requestAnimationFrame(() => {
-      setClicked(true);
-      setTimeout(() => setClicked(false), 700);
-    });
-    if (onClick) onClick();
-  };
-  const dots = (n: number) => Array.from({ length: n }).map((_, i) => <i key={i} />);
-  return (
-    <button className={"rb-btn" + (clicked ? " rb-clicked" : "")} type="button" aria-label={label} onClick={handle}>
-      <svg className="rb-frame" viewBox="0 0 680 170" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-        <defs>
-          <linearGradient id="rbGold" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="680" y2="170">
-            <stop offset="0" stopColor="#8a5316" /><stop offset=".10" stopColor="#f8dc93" /><stop offset=".22" stopColor="#c98b36" />
-            <stop offset=".34" stopColor="#fff2c2" /><stop offset=".46" stopColor="#b8761f" /><stop offset=".58" stopColor="#f6d58a" />
-            <stop offset=".70" stopColor="#c58532" /><stop offset=".82" stopColor="#fff0b9" /><stop offset=".92" stopColor="#d09a45" />
-            <stop offset="1" stopColor="#8a5316" />
-          </linearGradient>
-          <linearGradient id="rbGoldHot" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="340" y2="85" spreadMethod="repeat">
-            <stop offset="0" stopColor="#ffb42a" /><stop offset=".3" stopColor="#ffe9a0" /><stop offset=".5" stopColor="#fffbe6" />
-            <stop offset=".7" stopColor="#ffd25c" /><stop offset="1" stopColor="#ffb42a" />
-            <animateTransform attributeName="gradientTransform" type="translate" from="0 0" to="340 85" dur="2.8s" repeatCount="indefinite" />
-          </linearGradient>
-          <radialGradient id="rbRed" cx="50%" cy="40%" r="75%">
-            <stop offset="0" stopColor="#c8171c" /><stop offset=".7" stopColor="#a50f14" /><stop offset="1" stopColor="#6f0a0f" />
-          </radialGradient>
-          <radialGradient id="rbRedDark" cx="50%" cy="40%" r="75%">
-            <stop offset="0" stopColor="#9a1218" /><stop offset=".7" stopColor="#7d0c11" /><stop offset="1" stopColor="#520709" />
-          </radialGradient>
-          <linearGradient id="rbGloss" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#fff" stopOpacity=".16" /><stop offset=".5" stopColor="#fff" stopOpacity="0" />
-          </linearGradient>
-          <filter id="rbBevel" x="-5%" y="-12%" width="110%" height="124%" colorInterpolationFilters="sRGB">
-            <feGaussianBlur in="SourceAlpha" stdDeviation="1.5" result="blur" />
-            <feSpecularLighting in="blur" surfaceScale="4" specularConstant="0.95" specularExponent="24" lightingColor="#fff4cf" result="spec">
-              <fePointLight x="140" y="-40" z="150" />
-            </feSpecularLighting>
-            <feComposite in="spec" in2="SourceAlpha" operator="in" result="specIn" />
-            <feComposite in="SourceGraphic" in2="specIn" operator="arithmetic" k1="0" k2="1" k3="0.9" k4="0" />
-          </filter>
-
-          <g id="rbCorner">
-            <path d="M70 66 C66 44 88 28 114 31 C132 33 136 52 120 55 C108 57 102 44 112 42" />
-            <path d="M84 62 C84 52 94 46 102 50 C108 54 104 60 98 58" />
-            <path d="M100 68 C100 58 110 54 116 60 C120 65 114 70 109 67" />
-            <path d="M114 31 C134 20 156 36 182 27 C196 22 208 26 216 32 C222 36 230 34 234 30" />
-            <path d="M70 66 C72 76 84 80 92 76 C98 72 94 66 88 68" />
-            <path d="M70 66 C64 72 63 78 66 82" />
-            <path d="M121 45 h.01" strokeWidth="4.8" />
-            <path d="M84 56 h.01" strokeWidth="4.2" />
-            <path d="M238 30 h.01" strokeWidth="3.6" />
-          </g>
-          <g id="rbCornerFill">
-            <path d="M134 42 C140 32 156 32 164 42 C156 49 142 49 134 42 Z" />
-            <path d="M168 33 C172 26 182 26 188 33 C182 39 174 39 168 33 Z" />
-            <path d="M196 29 C199 24 207 24 211 29 C207 33 200 33 196 29 Z" />
-            <path d="M94 76 C96 82 102 84 106 80 C104 76 98 74 94 76 Z" />
-          </g>
-          <g id="rbEdge">
-            <path d="M350 26 C368 26 378 36 394 32 C408 28 408 18 398 19 C390 20 390 28 398 29" />
-            <path d="M394 32 C410 36 424 30 436 26" />
-            <path d="M372 36 C378 42 388 42 392 38" />
-            <path d="M404 24 h.01" strokeWidth="3.6" />
-          </g>
-          <g id="rbEdgeFill">
-            <path d="M414 32 C418 26 428 25 434 30 C428 36 419 36 414 32 Z" />
-            <path d="M356 31 C358 26 366 26 370 30 C366 35 359 35 356 31 Z" />
-          </g>
-          <g id="rbTip">
-            <path d="M84 70 C74 72 68 78 70 85" />
-            <path d="M84 100 C74 98 68 92 70 85" />
-          </g>
-          <g id="rbJewel">
-            <path d="M340 4 l12 10 l-12 10 l-12 -10 Z" />
-            <path d="M340 9 l6 5 l-6 5 l-6 -5 Z" fill="#9c0d12" stroke="#5a2a05" strokeWidth=".8" />
-          </g>
-          <path id="rbSpark" d="M0 -7 Q0 0 7 0 Q0 0 0 7 Q0 0 -7 0 Q0 0 0 -7 Z" />
-          <path id="rbOutline" d="M10 85 C40 75 52 60 55 30 L60 22 Q62 14 72 14 L608 14 Q618 14 620 22 L625 30 C628 60 640 75 670 85 C640 95 628 110 625 140 L620 148 Q618 156 608 156 L72 156 Q62 156 60 148 L55 140 C52 110 40 95 10 85 Z" />
-        </defs>
-
-        <use href="#rbOutline" className="rb-body" />
-        <use href="#rbOutline" className="rb-gloss" transform="translate(340 85) scale(.93 .84) translate(-340 -85)" />
-
-        <g className="rb-bevel">
-          <use href="#rbOutline" className="rb-hair" strokeWidth="1.2" transform="translate(340 85) scale(1.014 1.045) translate(-340 -85)" />
-          <use href="#rbOutline" className="rb-edge" strokeWidth="11" />
-          <use href="#rbOutline" className="rb-gold" strokeWidth="8" />
-          <use href="#rbOutline" className="rb-shine" strokeWidth="1.3" transform="translate(340 85) scale(.992 .974) translate(-340 -85)" />
-          <use href="#rbOutline" className="rb-groove" strokeWidth=".9" transform="translate(340 85) scale(.998 .992) translate(-340 -85)" />
-          <use href="#rbOutline" className="rb-pearls" strokeWidth="3.4" transform="translate(340 85) scale(.958 .905) translate(-340 -85)" />
-          <use href="#rbOutline" className="rb-inshadow" strokeWidth="6" transform="translate(340 85) scale(.925 .83) translate(-340 -85)" />
-          <use href="#rbOutline" className="rb-edge" strokeWidth="4" transform="translate(340 85) scale(.93 .84) translate(-340 -85)" />
-          <use href="#rbOutline" className="rb-gold" strokeWidth="2.4" transform="translate(340 85) scale(.93 .84) translate(-340 -85)" />
-
-          <g className="rb-gold" strokeWidth="2.6">
-            <use href="#rbCorner" />
-            <use href="#rbCorner" transform="translate(680 0) scale(-1 1)" />
-            <use href="#rbCorner" transform="translate(0 170) scale(1 -1)" />
-            <use href="#rbCorner" transform="translate(680 170) scale(-1 -1)" />
-            <g transform="translate(0 4)">
-              <use href="#rbEdge" />
-              <use href="#rbEdge" transform="translate(680 0) scale(-1 1)" />
-            </g>
-            <g transform="translate(0 166) scale(1 -1)">
-              <use href="#rbEdge" />
-              <use href="#rbEdge" transform="translate(680 0) scale(-1 1)" />
-            </g>
-            <use href="#rbTip" />
-            <use href="#rbTip" transform="translate(680 0) scale(-1 1)" />
-          </g>
-
-          <g className="rb-gfill">
-            <use href="#rbCornerFill" />
-            <use href="#rbCornerFill" transform="translate(680 0) scale(-1 1)" />
-            <use href="#rbCornerFill" transform="translate(0 170) scale(1 -1)" />
-            <use href="#rbCornerFill" transform="translate(680 170) scale(-1 -1)" />
-            <g transform="translate(0 4)">
-              <use href="#rbEdgeFill" />
-              <use href="#rbEdgeFill" transform="translate(680 0) scale(-1 1)" />
-            </g>
-            <g transform="translate(0 166) scale(1 -1)">
-              <use href="#rbEdgeFill" />
-              <use href="#rbEdgeFill" transform="translate(680 0) scale(-1 1)" />
-            </g>
-          </g>
-
-          <g className="rb-gfill">
-            <use href="#rbJewel" />
-            <use href="#rbJewel" transform="translate(0 170) scale(1 -1)" />
-            <use href="#rbJewel" transform="translate(46 85) scale(.55) translate(-340 -14)" />
-            <use href="#rbJewel" transform="translate(634 85) scale(.55) translate(-340 -14)" />
-          </g>
-        </g>
-
-        <g className="rb-spark">
-          <use href="#rbSpark" transform="translate(150 15) scale(1.1)" />
-          <use href="#rbSpark" transform="translate(530 155) scale(1.1)" />
-          <use href="#rbSpark" transform="translate(618 40) scale(.8)" />
-          <use href="#rbSpark" transform="translate(62 130) scale(.8)" />
-        </g>
-      </svg>
-
-      <span className="rb-streak rb-top" />
-      <span className="rb-streak rb-bot" />
-      <span className="rb-label">{label}</span>
-      <span className="rb-fx rb-float">{dots(12)}</span>
-      <span className="rb-fx rb-burst">{dots(16)}</span>
-    </button>
-  );
-}
-
 /* ======================= HOME BACKGROUND ======================= */
 // All positions are percentages of the background image: [left, top, width]
 const GLOWS = [[4.8,54.4,4.6],[18.5,50.6,3.6],[17.5,69.4,3.8],[25.9,38.3,2.6],[31.6,42,2.4],[30.4,63,2.4],[80,36.7,3],[85,45.3,3],[93.8,53,4.6],[87.8,73,3.8],[74.5,61,2.6],[67.2,64.8,2.6]];
-const FALLS = [{ x: 46.5, y: 55, w: 6.2, h: 25, speed: 1 }];
+/** Moving water of MoonlitPagodaLandscapewithWaterfall.webp (1672 x 941), in its own pixels. */
+const WATER: SceneMotion = {
+  gold: false, glow: [], sway: [],
+  flow: [
+    { rect: [770, 506, 118, 256], strength: 0.95, ends: true },
+    { rect: [480, 760, 620, 181], strength: 0.3, shape: [[735, 760], [905, 760], [930, 772], [1080, 800], [1060, 850], [900, 850], [860, 880], [1040, 941], [600, 941], [690, 900], [590, 830], [500, 795], [700, 778]] },
+  ],
+};
+/** The same for GlowingMoonBehindPagoda.webp (941 x 1672). */
+const WATER_TALL: SceneMotion = {
+  gold: false, glow: [], sway: [],
+  flow: [
+    { rect: [404, 832, 128, 344], strength: 0.8, ends: true },
+    { rect: [170, 1172, 540, 500], strength: 0.24, shape: [[385, 1172], [530, 1172], [560, 1210], [700, 1215], [640, 1290], [690, 1345], [690, 1370], [560, 1410], [470, 1540], [600, 1600], [620, 1672], [280, 1672], [180, 1520], [300, 1530], [350, 1440], [190, 1340], [180, 1290], [310, 1270], [420, 1230]] },
+  ],
+};
 const LANTERNS = [
   { src: "nl1", x: 5.5, w: 7, sway: 5, freq: 0.5 },
   { src: "nl2", x: 22, w: 4.6, sway: 6, freq: 0.62 },
@@ -388,31 +252,15 @@ const CLOUDS = [
   { src: "cloud5", x: 78, y: 13, w: 17, speed: 0.42 },
 ];
 
-function makeStreak(stops: [number, string][]) {
-  const c = document.createElement("canvas"); c.width = 8; c.height = 160;
-  const g = c.getContext("2d")!;
-  const grad = g.createLinearGradient(0, 0, 0, 160);
-  stops.forEach(([at, color]) => grad.addColorStop(at, color));
-  g.fillStyle = grad; g.fillRect(0, 0, 8, 160);
-  return c;
-}
-
 function HomeBackground() {
   const stageRef = useRef<HTMLDivElement>(null);
+  const { img, canvas } = useSceneMotion(WATER, WATER_TALL);
 
-  // waterfalls, drifting clouds + swinging lanterns
+  // drifting clouds + swinging lanterns
   useEffect(() => {
     const stage = stageRef.current;
     if (!stage) return;
-    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const sprites = [
-      makeStreak([[0, "rgba(190,240,255,0)"], [0.35, "rgba(210,248,255,.95)"], [1, "rgba(120,200,255,0)"]]),
-      makeStreak([[0, "rgba(120,190,255,0)"], [0.5, "rgba(140,215,255,.8)"], [1, "rgba(90,150,255,0)"]]),
-    ];
-    const falls = Array.from(stage.querySelectorAll("canvas")).map((el, i) => ({
-      el, speed: FALLS[i].speed, w: 0, h: 0,
-      streaks: [] as { x: number; sw: number; len: number; v: number; op: number; phase: number; spr: HTMLCanvasElement }[],
-    }));
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const lanterns = Array.from(stage.querySelectorAll<HTMLImageElement>(".sf-lantern")).map((el, i) => ({
       el, ...LANTERNS[i], phase: Math.random() * 6.28,
     }));
@@ -421,47 +269,19 @@ function HomeBackground() {
       el, ...CLOUDS[i], phase: Math.random() * 6.28,
     }));
 
-    const size = () => {
-      falls.forEach((f) => {
-        f.w = f.el.offsetWidth; f.h = f.el.offsetHeight;
-        if (!f.w || !f.h) return;
-        const dpr = Math.min(1.5, window.devicePixelRatio || 1);
-        f.el.width = Math.round(f.w * dpr); f.el.height = Math.round(f.h * dpr);
-        f.el.getContext("2d")!.scale(dpr, dpr);
-        f.streaks = Array.from({ length: Math.round(f.w / 2.2) * 2 }, () => ({
-          x: Math.random() * f.w, sw: 0.8 + Math.random() * 3.2, len: 60 + Math.random() * 220,
-          v: 420 + Math.random() * 340, op: 0.18 + Math.random() * 0.55,
-          phase: Math.random() * 1000, spr: sprites[Math.random() < 0.45 ? 0 : 1],
-        }));
-      });
-    };
-
     let raf = 0;
     let last = performance.now() / 1000;
     const frame = (now: number) => {
-      const t = calm ? 0 : now / 1000;
+      const t = now / 1000;
       const dt = Math.max(0, Math.min(0.05, now / 1000 - last));
       last = now / 1000;
-      if (!calm) clouds.forEach((c) => {
+      clouds.forEach((c) => {
         c.x += c.speed * dt;
         if (c.x > 104) c.x = -c.w - 6; // wrap round to the left
         c.el.style.left = c.x + "%";
         c.el.style.transform = `translateY(${Math.sin(t * 0.25 + c.phase) * 0.6}%)`;
       });
-      falls.forEach((f) => {
-        if (!f.w || !f.h) return;
-        const ctx = f.el.getContext("2d")!;
-        ctx.clearRect(0, 0, f.w, f.h);
-        ctx.globalCompositeOperation = "lighter";
-        f.streaks.forEach((s) => {
-          const d = Math.abs(s.x / f.w - 0.5) * 2;
-          const y = ((t * s.v * f.speed + s.phase) % (f.h + s.len)) - s.len;
-          ctx.globalAlpha = s.op * (1 - d * d * 0.6);
-          ctx.drawImage(s.spr, s.x - s.sw / 2, y, s.sw, s.len);
-          ctx.drawImage(s.spr, s.x - s.sw / 2, y - (f.h + s.len), s.sw, s.len);
-        });
-      });
-      if (!calm) lanterns.forEach((l) => {
+      lanterns.forEach((l) => {
         const rot = Math.sin(t * l.freq + l.phase) * l.sway;
         const bob = Math.sin(t * l.freq * 0.9 + l.phase) * 0.4;
         l.el.style.transform = `translateY(${bob}%) rotate(${rot}deg)`;
@@ -469,18 +289,17 @@ function HomeBackground() {
       raf = requestAnimationFrame(frame);
     };
 
-    size();
-    window.addEventListener("resize", size);
     raf = requestAnimationFrame(frame);
-    return () => { cancelAnimationFrame(raf); window.removeEventListener("resize", size); };
+    return () => cancelAnimationFrame(raf);
   }, []);
 
   return (
     <div ref={stageRef} className="bg-art" aria-hidden="true">
       <picture>
         <source media="(max-width:767px)" srcSet="/assets/GlowingMoonBehindPagoda.webp" />
-        <img className="bg-image" src="/assets/MoonlitPagodaLandscapewithWaterfall.webp" alt="" />
+        <img ref={img} className="bg-image" src="/assets/MoonlitPagodaLandscapewithWaterfall.webp" alt="" />
       </picture>
+      <canvas ref={canvas} className="bg-image" />
       {CLOUDS.map((c) => (
         <img key={c.src} className="sf-cloud" src={"/assets/" + c.src + ".webp"} alt="" style={{ left: c.x + "%", top: c.y + "%", width: c.w + "%" }} />
       ))}
@@ -488,9 +307,6 @@ function HomeBackground() {
       <div className="sf-mist" style={{ left: "50%", top: "77%", width: "22%", height: "9%" }} />
       {GLOWS.map(([x, y, w]) => (
         <div key={x + "-" + y} className="sf-glow" style={{ left: x + "%", top: y + "%", width: w + "%" }} />
-      ))}
-      {FALLS.map((f) => (
-        <canvas key={f.x} className="sf-fall" style={{ left: f.x + "%", top: f.y + "%", width: f.w + "%", height: f.h + "%" }} />
       ))}
       {LANTERNS.map((l) => (
         <img key={l.src} className="sf-lantern" src={"/assets/" + l.src + ".webp"} alt="" style={{ left: l.x + "%", width: l.w + "%" }} />
@@ -500,21 +316,37 @@ function HomeBackground() {
 }
 
 /* ======================= HOME ======================= */
+/** Painted scroll whose cloth moves in the wind: a 4-second looping picture, still for reduced motion. */
+function ScrollButton({ paint, label, onClick }: { paint: "parchment" | "jade"; label: string; onClick: () => void }) {
+  return (
+    <button className={"scroll-btn " + paint} type="button" onClick={onClick}>
+      <picture>
+        <source media="(prefers-reduced-motion: reduce)" srcSet={`/buttons/scroll-${paint}-still.webp`} />
+        <source type="image/avif" srcSet={`/buttons/scroll-${paint}.avif`} />
+        <img src={`/buttons/scroll-${paint}.webp`} width={660} height={264} alt="" draggable={false} />
+      </picture>
+      <span>{label}</span>
+    </button>
+  );
+}
+
 function Home({ onSignIn, onPay, loggedIn }: { onSignIn: () => void; onPay: () => void; loggedIn: boolean }) {
   return (
     <section className="main-panel" id="home">
       <div className="hero-mark">
-        <img src="/assets/springfest-logo.webp" alt="Spring Fest — 68th Edition" />
+        <img src="/assets/springfest-logo-bright.webp" width={1506} height={627} alt="Spring Fest — 68th Edition" />
       </div>
       <div className="divider" aria-hidden="true"><i /></div>
 
       <div className="bottom-area">
-        <SignInButton label={loggedIn ? "Dashboard" : "Sign In"} onClick={() => setTimeout(onSignIn, 350)} />
-        {loggedIn && <SignInButton label="Pay Now" onClick={() => setTimeout(onPay, 350)} />}
+        <div className="home-actions">
+          <ScrollButton paint="parchment" label={loggedIn ? "Dashboard" : "Sign In"} onClick={onSignIn} />
+          {loggedIn && <ScrollButton paint="jade" label="Pay Now" onClick={onPay} />}
+        </div>
         <div className="socials" aria-label="Social media links">
           <a href="https://www.facebook.com/springfest.iitkgp" aria-label="Facebook" title="Facebook"><svg viewBox="0 0 24 24"><path d="M13.7 21v-8h2.7l.4-3.1h-3.1v-2c0-.9.3-1.5 1.6-1.5H17V3.6c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2.1H7.5V13h2.8v8h3.4z" /></svg></a>
           <a href="https://www.instagram.com/iitkgp.springfest/" aria-label="Instagram" title="Instagram"><svg viewBox="0 0 24 24" className="stroke"><rect x="3.2" y="3.2" width="17.6" height="17.6" rx="5" /><circle cx="12" cy="12" r="4.1" /><circle cx="17.7" cy="6.6" r=".9" className="fill" /></svg></a>
-          <a href="https://x.com/springfest_kgp" aria-label="X" title="X" className="x-icon">𝕏</a>
+          <a href="https://x.com/springfest_kgp" aria-label="X" title="X"><svg viewBox="0 0 24 24"><path d="M17.8 3h3.1l-6.8 7.8 8 10.2h-6.3l-4.9-6.200-5.600 6.200H2.200l7.300-8.300L1.900 3h6.400l4.400 5.700L17.800 3zm-1.100 16.200h1.700L7.400 4.700H5.500l11.200 14.500z" /></svg></a>
           <a href="https://www.youtube.com/c/SpringFestForever" aria-label="YouTube" title="YouTube"><svg viewBox="0 0 24 24"><path d="M23 7.1a3 3 0 0 0-2.1-2.2C19 4.4 12 4.4 12 4.4s-7 0-8.9.5A3 3 0 0 0 1 7.1 31 31 0 0 0 .5 12a31 31 0 0 0 .5 4.9 3 3 0 0 0 2.1 2.2c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.2 31 31 0 0 0 .5-4.9 31 31 0 0 0-.5-4.9zM9.7 15.7V8.3l6.2 3.7z" /></svg></a>
           <a href="https://www.linkedin.com/company/spring-fest/posts/?feedView=all" aria-label="LinkedIn" title="LinkedIn"><svg viewBox="0 0 24 24"><path d="M4.2 3.2a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM2.5 9h3.4v12H2.5zM8 9h3.2v1.6h.1A3.5 3.5 0 0 1 14.5 8c3.5 0 4.2 2.3 4.2 5.3V21h-3.4v-6.8c0-1.6 0-3.6-2.2-3.6s-2.5 1.7-2.5 3.5V21H8z" /></svg></a>
         </div>
@@ -524,21 +356,37 @@ function Home({ onSignIn, onPay, loggedIn }: { onSignIn: () => void; onPay: () =
 }
 
 /* ======================= SHARED FORM PIECES ======================= */
-function Field({ label, req, error, full, children }: { label: string; req?: boolean; error?: string; full?: boolean; children: React.ReactNode }) {
+type FieldProps = { label: string; req?: boolean; error?: string; full?: boolean; /** set when the input is nested deeper than a direct child */ id?: string; children: React.ReactNode };
+function Field({ label, req, error, full, id, children }: FieldProps) {
+  const auto = useId();
+  const inputId = id || auto;
+  const wired = React.Children.map(children, (child, i) => {
+    if (i || !React.isValidElement(child)) return child;
+    const isInput = child.type === "input" || child.type === "select" || child.type === "textarea" || child.type === PasswordInput;
+    if (!isInput) return child;
+    return React.cloneElement(child as React.ReactElement<React.InputHTMLAttributes<HTMLElement>>, {
+      id: inputId, "aria-invalid": !!error, "aria-describedby": error ? inputId + "-msg" : undefined,
+    });
+  });
   return (
     <div className={"field" + (full ? " full" : "") + (error ? " invalid" : "")}>
-      {label && <label>{label} {req && <span className="req">*</span>}</label>}
-      {children}
-      <div className="msg">{error || ""}</div>
+      {label && <label htmlFor={inputId}>{label} {req && <span className="req">*</span>}</label>}
+      {wired}
+      <div className="msg" id={inputId + "-msg"}>{error || ""}</div>
     </div>
   );
 }
 
-function PasswordInput({ value, onChange, placeholder, autoComplete }: { value: string; onChange: React.ChangeEventHandler<HTMLInputElement>; placeholder?: string; autoComplete?: string }) {
+/** After a failed submit, takes the user to the first field that needs fixing. */
+function focusFirstError(form: HTMLFormElement) {
+  requestAnimationFrame(() => form.querySelector<HTMLElement>(".invalid :is(input, select)")?.focus());
+}
+
+function PasswordInput(props: React.InputHTMLAttributes<HTMLInputElement>) {
   const [show, setShow] = useState(false);
   return (
     <div className="pw">
-      <input type={show ? "text" : "password"} value={value} onChange={onChange} placeholder={placeholder} autoComplete={autoComplete} />
+      <input {...props} type={show ? "text" : "password"} />
       <button className="eye" type="button" aria-label={show ? "Hide password" : "Show password"} onClick={() => setShow((s) => !s)}>
         <EyeIcon off={show} />
       </button>
@@ -548,11 +396,32 @@ function PasswordInput({ value, onChange, placeholder, autoComplete }: { value: 
 
 function AuthHeader({ title }: { title: string }) {
   return (
-    <>
+    <header>
       <img className="alogo" src="/assets/springfest-logo.webp" alt="Spring Fest — 68th Edition" />
       <h1>{title}</h1>
-      <div className="divider" aria-hidden="true"><i /></div>
-    </>
+    </header>
+  );
+}
+
+/** The cauldron painting beside the forms (above them on phones). */
+function GateArt({ onBack }: { onBack: () => void }) {
+  const img = useRef<HTMLImageElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    if (img.current && canvas.current) return startSceneMotion(img.current, canvas.current, CAULDRON_TALL);
+  }, []);
+  return (
+    <div className="gate-art">
+      <div className="gate-view">
+        <div className="gate-scene" aria-hidden="true">
+          <img ref={img} src="/scenes/cauldron-tall.webp" alt="" draggable={false} />
+          <canvas ref={canvas} />
+        </div>
+        <button className="gate-back" type="button" onClick={onBack}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5m6-6-6 6 6 6" /></svg>Back
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -604,12 +473,6 @@ function GoogleButton({ onToken, disabled }: { onToken: (token: string) => void;
     };
   }, []);
 
-  if (!GOOGLE_CLIENT_ID)
-    return (
-      <button className="btn google" type="button" disabled title="Set NEXT_PUBLIC_GOOGLE_CLIENT_ID in .env.local">
-        Google sign-in not configured
-      </button>
-    );
   if (loadError)
     return (
       <button className="btn google" type="button" disabled>
@@ -620,17 +483,12 @@ function GoogleButton({ onToken, disabled }: { onToken: (token: string) => void;
 }
 
 /* ======================= SIGN IN ======================= */
-function SignIn({ go, notice, onSession }: { go: Go; notice: string; onSession: (session: Session) => void }) {
+function SignIn({ go, onSession }: { go: Go; onSession: (session: Session) => void }) {
   const [email, setEmail] = useState("");
   const [pw, setPw] = useState("");
   const [err, setErr] = useState<Errors>({});
-  const [srv, setSrv] = useState("");
   const [busy, setBusy] = useState(false);
   const [forgot, setForgot] = useState(false);
-  const [msg, setMsg] = useState(notice || "");
-
-  // eslint-disable-next-line react-hooks/set-state-in-effect
-  useEffect(() => { setMsg(notice || ""); }, [notice]);
 
   const finish = (r: ApiResult, fallbackEmail = "", fallbackPicture = "") => {
     const sess = r.ok ? toSession(r.data, fallbackEmail) : null;
@@ -640,9 +498,7 @@ function SignIn({ go, notice, onSession }: { go: Go; notice: string; onSession: 
       toast("Signed in successfully.");
       return;
     }
-    const failure = r.ok ? "Login failed. Please try again." : r.message;
-    setSrv(failure);
-    toast(failure, "error");
+    toast(r.ok ? "Login failed. Please try again." : r.message, "error");
   };
 
   const submit = async (e: FormEvent) => {
@@ -650,8 +506,8 @@ function SignIn({ go, notice, onSession }: { go: Go; notice: string; onSession: 
     const n: Errors = {};
     if (!email.trim()) n.email = "Email is required"; else if (!isEmail(email.trim())) n.email = "Enter a valid email";
     if (!pw) n.pw = "Password is required";
-    setErr(n); setSrv(""); setMsg("");
-    if (Object.keys(n).length) return;
+    setErr(n);
+    if (Object.keys(n).length) { focusFirstError(e.currentTarget as HTMLFormElement); return; }
     setBusy(true);
     const r = await api("/login", { email: email.trim(), password: pw });
     setBusy(false);
@@ -659,7 +515,7 @@ function SignIn({ go, notice, onSession }: { go: Go; notice: string; onSession: 
   };
 
   const google = async (credential: string) => {
-    setSrv(""); setMsg(""); setBusy(true);
+    setBusy(true);
     const r = await api("/login/google", { token: credential });
     setBusy(false);
     finish(r, "", safeImageUrl(tokenClaims(credential).picture));
@@ -670,7 +526,7 @@ function SignIn({ go, notice, onSession }: { go: Go; notice: string; onSession: 
       <ForgotPassword
         initialEmail={email}
         onBack={() => setForgot(false)}
-        onDone={() => { setForgot(false); setPw(""); setMsg("Password updated. Please sign in with your new password."); }}
+        onDone={() => { setForgot(false); setPw(""); }}
       />
     );
 
@@ -678,8 +534,6 @@ function SignIn({ go, notice, onSession }: { go: Go; notice: string; onSession: 
     <section className="acard">
       <AuthHeader title="Sign In" />
       <form onSubmit={submit} noValidate>
-        {msg && <div className="ok">{msg}</div>}
-        {srv && <div className="errbox" role="alert">{srv}</div>}
         <Field label="Email" req error={err.email}>
           <input type="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => { setEmail(e.target.value); setErr((x) => ({ ...x, email: "" })); }} />
         </Field>
@@ -688,8 +542,7 @@ function SignIn({ go, notice, onSession }: { go: Go; notice: string; onSession: 
         </Field>
         <div className="row"><a className="lnk" href="#" onClick={(e) => { e.preventDefault(); setForgot(true); }}>Forgot password?</a></div>
         <button className="btn" type="submit" disabled={busy}>{busy ? "Please wait..." : "Sign In"}</button>
-        <div className="or">OR</div>
-        <GoogleButton onToken={google} disabled={busy} />
+        {GOOGLE_CLIENT_ID && <><div className="or">or</div><GoogleButton onToken={google} disabled={busy} /></>}
       </form>
       <div className="foot">New here? <a href="#" onClick={(e) => { e.preventDefault(); go("signup"); }}>Create new profile</a></div>
     </section>
@@ -707,8 +560,6 @@ function ForgotPassword({ initialEmail, onBack, onDone }: { initialEmail: string
   const [useQA, setUseQA] = useState(true);
   const [f, setF] = useState({ email: initialEmail || "", sq: "", sa: "", otp: "", pw: "", confirm: "" });
   const [err, setErr] = useState<Errors>({});
-  const [srv, setSrv] = useState("");
-  const [info, setInfo] = useState("");
   const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof f) => (e: FormChange) => {
     const v = k === "otp" ? e.target.value.replace(/\D/g, "") : e.target.value;
@@ -725,15 +576,14 @@ function ForgotPassword({ initialEmail, onBack, onDone }: { initialEmail: string
       n.sq = f.sq ? "" : "Select your security question";
       n.sa = f.sa.trim() ? "" : "Security answer is required";
     }
-    setErr(n); setSrv(""); setInfo("");
-    if (Object.values(n).some(Boolean)) return;
+    setErr(n);
+    if (Object.values(n).some(Boolean)) { focusFirstError(e.currentTarget as HTMLFormElement); return; }
     setBusy(true);
     const r = useQA
       ? await api("/forgotPassword/requestOtp", { email, security_question: f.sq, security_answer: f.sa.trim() })
       : await api("/forgotPassword/otpRemoveQA", { email });
     setBusy(false);
-    if (!r.ok) { setSrv(r.message); toast(r.message, "error"); return; }
-    setInfo(r.message || "OTP sent to your email.");
+    if (!r.ok) { toast(r.message, "error"); return; }
     toast("OTP sent to your email.");
     setF((x) => ({ ...x, otp: "", pw: "", confirm: "" }));
     setStep(2);
@@ -745,19 +595,18 @@ function ForgotPassword({ initialEmail, onBack, onDone }: { initialEmail: string
     n.otp = !f.otp ? "Enter the OTP" : !/^\d{4,8}$/.test(f.otp) ? "Enter the numeric OTP from your email" : "";
     n.pw = !f.pw ? "New password is required" : (f.pw.length < 8 || !/[A-Za-z]/.test(f.pw) || !/\d/.test(f.pw)) ? "At least 8 characters with letters and numbers" : "";
     n.confirm = !f.confirm ? "Confirm your password" : f.confirm !== f.pw ? "Passwords do not match" : "";
-    setErr(n); setSrv(""); setInfo("");
-    if (Object.values(n).some(Boolean)) return;
+    setErr(n);
+    if (Object.values(n).some(Boolean)) { focusFirstError(e.currentTarget as HTMLFormElement); return; }
     setBusy(true);
     const r = await api("/forgotPassword/verifyOtp", { email: f.email.trim(), otp: f.otp, password: f.pw });
     setBusy(false);
     if (!r.ok) {
       // A wrong OTP invalidates the old one, so the user has to start over with a fresh OTP.
       setStep(1);
-      setSrv((r.message || "OTP verification failed.") + " Please request a new OTP.");
-      toast(r.message || "OTP verification failed.", "error");
+      toast((r.message || "OTP verification failed.") + " Please request a new OTP.", "error");
       return;
     }
-    toast("Password reset successfully.");
+    toast("Password updated. Please sign in with your new password.");
     onDone();
   };
 
@@ -772,7 +621,6 @@ function ForgotPassword({ initialEmail, onBack, onDone }: { initialEmail: string
               : "Enter your registered email and we'll email you an OTP."}
           </p>
           <form onSubmit={requestOtp} noValidate>
-            {srv && <div className="errbox" role="alert">{srv}</div>}
             <Field label="Email" req error={err.email}>
               <input type="email" autoComplete="email" placeholder="you@example.com" value={f.email} onChange={set("email")} />
             </Field>
@@ -790,7 +638,7 @@ function ForgotPassword({ initialEmail, onBack, onDone }: { initialEmail: string
               </>
             )}
             <div className="row">
-              <a className="lnk" href="#" onClick={(e) => { e.preventDefault(); setUseQA((q) => !q); setErr({}); setSrv(""); }}>
+              <a className="lnk" href="#" onClick={(e) => { e.preventDefault(); setUseQA((q) => !q); setErr({}); }}>
                 {useQA ? "Forgot your security answer?" : "I remember my security answer"}
               </a>
             </div>
@@ -802,8 +650,6 @@ function ForgotPassword({ initialEmail, onBack, onDone }: { initialEmail: string
         <>
           <p className="note">Enter the OTP sent to <b>{f.email.trim()}</b> and choose a new password.</p>
           <form onSubmit={verify} noValidate>
-            {info && <div className="ok">{info}</div>}
-            {srv && <div className="errbox" role="alert">{srv}</div>}
             <Field label="OTP" req error={err.otp}>
               <input type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={8} placeholder="Enter OTP" value={f.otp} onChange={set("otp")} />
             </Field>
@@ -819,8 +665,8 @@ function ForgotPassword({ initialEmail, onBack, onDone }: { initialEmail: string
         </>
       )}
       <div className="foot">
-        <a href="#" style={{ margin: 0 }} onClick={(e) => { e.preventDefault(); step === 2 ? setStep(1) : onBack(); }}>
-          &larr; {step === 2 ? "Back" : "Back to Sign in"}
+        <a href="#" onClick={(e) => { e.preventDefault(); step === 2 ? setStep(1) : onBack(); }}>
+          {step === 2 ? "Back" : "Back to Sign in"}
         </a>
       </div>
     </section>
@@ -830,10 +676,9 @@ function ForgotPassword({ initialEmail, onBack, onDone }: { initialEmail: string
 /* ======================= SIGN UP ======================= */
 const EMPTY = { name: "", email: "", password: "", confirm: "", gender: "", dob: "", mobile: "", year: "", college: "", addr: "", state: "", city: "", sq: "", sa: "" };
 
-function SignUp({ go, onRegistered }: { go: Go; onRegistered: (notice: string) => void }) {
+function SignUp({ go, onRegistered }: { go: Go; onRegistered: () => void }) {
   const [f, setF] = useState(EMPTY);
   const [err, setErr] = useState<Errors>({});
-  const [srv, setSrv] = useState("");
   const [busy, setBusy] = useState(false);
   const recaptchaRef = useRef<ReCAPTCHA>(null);
   const [captchaToken, setCaptchaToken] = useState("");
@@ -872,8 +717,8 @@ function SignUp({ go, onRegistered }: { go: Go; onRegistered: (notice: string) =
     n.sq = f.sq ? "" : "Select a security question";
     n.sa = t("sa") ? "" : "Security answer is required";
     n.captcha = captchaToken ? "" : "Please complete the captcha";
-    setErr(n); setSrv("");
-    if (Object.values(n).some(Boolean)) return;
+    setErr(n);
+    if (Object.values(n).some(Boolean)) { focusFirstError(e.currentTarget as HTMLFormElement); return; }
 
     setBusy(true);
     const r = await api("/register_user", {
@@ -894,23 +739,22 @@ function SignUp({ go, onRegistered }: { go: Go; onRegistered: (notice: string) =
     });
     setBusy(false);
     if (!r.ok) {
-      setSrv(r.message);
       toast(r.message, "error");
       // reCAPTCHA tokens are single-use, so reset the widget after any failed attempt
       recaptchaRef.current?.reset();
       setCaptchaToken("");
       return;
     }
-    toast("Account created successfully.");
-    onRegistered("Account created successfully. Please sign in.");
+    toast("Account created. Please sign in.");
+    onRegistered();
   };
 
   return (
     <section className="acard wide">
       <AuthHeader title="Create New Profile" />
       <form onSubmit={submit} noValidate>
-        {srv && <div className="errbox" role="alert">{srv}</div>}
-        <div className="grid">
+        <fieldset className="grid">
+          <legend>Your account</legend>
           <Field label="Full Name" req full error={err.name}>
             <input type="text" autoComplete="name" placeholder="As on your college ID" value={f.name} onChange={set("name")} />
           </Field>
@@ -924,6 +768,9 @@ function SignUp({ go, onRegistered }: { go: Go; onRegistered: (notice: string) =
           <Field label="Confirm Password" req error={err.confirm}>
             <PasswordInput value={f.confirm} autoComplete="new-password" placeholder="Re-enter password" onChange={set("confirm")} />
           </Field>
+        </fieldset>
+        <fieldset className="grid">
+          <legend>About you</legend>
           <Field label="Gender" req error={err.gender}>
             <select value={f.gender} onChange={set("gender")}>
               <option value="">Select gender</option><option>Male</option><option>Female</option><option>Other</option><option>Prefer not to say</option>
@@ -932,9 +779,9 @@ function SignUp({ go, onRegistered }: { go: Go; onRegistered: (notice: string) =
           <Field label="Date of Birth" req error={err.dob}>
             <input type="date" autoComplete="bday" max={new Date().toISOString().slice(0, 10)} value={f.dob} onChange={set("dob")} />
           </Field>
-          <Field label="Mobile Number" req error={err.mobile}>
+          <Field label="Mobile Number" id="signup-mobile" req error={err.mobile}>
             <div className="mobile"><span className="cc">+91</span>
-              <input type="tel" inputMode="numeric" maxLength={10} autoComplete="tel-national" placeholder="10-digit number" value={f.mobile} onChange={set("mobile")} />
+              <input id="signup-mobile" aria-invalid={!!err.mobile} type="tel" inputMode="numeric" maxLength={10} autoComplete="tel-national" placeholder="10-digit number" value={f.mobile} onChange={set("mobile")} />
             </div>
           </Field>
           <Field label="Year of Passing" req error={err.year}>
@@ -943,6 +790,9 @@ function SignUp({ go, onRegistered }: { go: Go; onRegistered: (notice: string) =
               {years.map((v) => <option key={v}>{v}</option>)}
             </select>
           </Field>
+        </fieldset>
+        <fieldset className="grid">
+          <legend>College and address</legend>
           <Field label="College / University" req full error={err.college}>
             <input type="text" autoComplete="organization" placeholder="e.g. IIT Kharagpur" value={f.college} onChange={set("college")} />
           </Field>
@@ -958,6 +808,9 @@ function SignUp({ go, onRegistered }: { go: Go; onRegistered: (notice: string) =
           <Field label="City" req error={err.city}>
             <input type="text" autoComplete="address-level2" placeholder="Your city" value={f.city} onChange={set("city")} />
           </Field>
+        </fieldset>
+        <fieldset className="grid">
+          <legend>Account recovery</legend>
           <Field label="Security Question" req error={err.sq}>
             <select value={f.sq} onChange={set("sq")}>
               <option value="">Select a question</option>
@@ -967,7 +820,7 @@ function SignUp({ go, onRegistered }: { go: Go; onRegistered: (notice: string) =
           <Field label="Security Answer" req error={err.sa}>
             <input type="text" autoComplete="off" placeholder="Your answer" value={f.sa} onChange={set("sa")} />
           </Field>
-          <Field label="Captcha" req full error={err.captcha}>
+          <Field label="" req full error={err.captcha}>
             <ReCAPTCHA
               ref={recaptchaRef}
               sitekey={RECAPTCHA_SITE_KEY}
@@ -976,7 +829,7 @@ function SignUp({ go, onRegistered }: { go: Go; onRegistered: (notice: string) =
               onExpired={() => setCaptchaToken("")}
             />
           </Field>
-        </div>
+        </fieldset>
         <button className="btn" type="submit" disabled={busy}>{busy ? "Creating account..." : "Sign Up"}</button>
       </form>
       <div className="foot">Already registered? <a href="#" onClick={(e) => { e.preventDefault(); go("signin"); }}>Sign in</a></div>
@@ -1108,7 +961,7 @@ function RegisteredEventCard({
   const [loadingMembers, setLoadingMembers] = useState(false);
   const [memberErr, setMemberErr] = useState("");
   const [addForm, setAddForm] = useState({ sfId: "", email: "" });
-  const [msg, setMsg] = useState<{ type: "ok" | "error"; text: string } | null>(null);
+  const [bad, setBad] = useState(""); // only for input mistakes: results are shown as toasts
   const [busy, setBusy] = useState(false);
   const [confirmKey, setConfirmKey] = useState<string | null>(null);
 
@@ -1136,27 +989,25 @@ function RegisteredEventCard({
     const next = !open;
     setOpen(next);
     setConfirmKey(null);
-    setMsg(null);
-    if (next) void loadMembers();
+    setBad("");
+    if (next && item.isGroup) void loadMembers(); // solo events have no team to list
   };
 
   const handleAdd = async (e: FormEvent) => {
     e.preventDefault();
     const sfId = addForm.sfId.trim().toUpperCase();
     const email = addForm.email.trim();
-    if (!sfId) { setMsg({ type: "error", text: "Enter the member's SF ID." }); return; }
-    if (!isEmail(email)) { setMsg({ type: "error", text: "Enter a valid member email." }); return; }
-    setBusy(true); setMsg(null);
+    if (!sfId) { setBad("Enter the member's SF ID."); return; }
+    if (!isEmail(email)) { setBad("Enter a valid member email."); return; }
+    setBusy(true); setBad("");
     try {
       await addEventMembers(session.token, item.eventId, [{ sfId, email }]);
       setAddForm({ sfId: "", email: "" });
-      setMsg({ type: "ok", text: `${sfId} added to your team.` });
       toast(`${sfId} added to team.`);
       await loadMembers();
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) { onLogout("Your session expired. Please sign in again."); return; }
       const m = err instanceof Error ? err.message : "Could not add member.";
-      setMsg({ type: "error", text: m });
       toast(m, "error");
     } finally {
       setBusy(false);
@@ -1166,7 +1017,7 @@ function RegisteredEventCard({
   const removeMember = async (m: RegisteredMember) => {
     const key = `rm:${m.sfId || m.email}`;
     if (confirmKey !== key) { setConfirmKey(key); return; }
-    setBusy(true); setMsg(null);
+    setBusy(true); setBad("");
     try {
       await deregisterEventMembers(session.token, item.eventId, [{ email: m.email, sfId: m.sfId }]);
       toast(`${m.sfId || m.email} removed.`);
@@ -1176,7 +1027,6 @@ function RegisteredEventCard({
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) { onLogout("Your session expired. Please sign in again."); return; }
       const errMsg = err instanceof Error ? err.message : "Could not remove member.";
-      setMsg({ type: "error", text: errMsg });
       toast(errMsg, "error");
     } finally {
       setBusy(false);
@@ -1187,7 +1037,7 @@ function RegisteredEventCard({
     const solo = members.length <= 1;
     const key = solo ? "leave" : "team";
     if (confirmKey !== key) { setConfirmKey(key); return; }
-    setBusy(true); setMsg(null);
+    setBusy(true); setBad("");
     try {
       if (solo) {
         const me = members[0] || { email: session.user.email || "", sfId: session.user.sfId || "" };
@@ -1202,7 +1052,6 @@ function RegisteredEventCard({
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) { onLogout("Your session expired. Please sign in again."); return; }
       const errMsg = err instanceof Error ? err.message : "Could not deregister.";
-      setMsg({ type: "error", text: errMsg });
       toast(errMsg, "error");
     } finally {
       setBusy(false);
@@ -1285,7 +1134,7 @@ function RegisteredEventCard({
             </form>
           )}
 
-          {msg && <div className={msg.type === "error" ? "errbox" : "ok"}>{msg.text}</div>}
+          {bad && <div className="errbox" role="alert">{bad}</div>}
 
           <div className="meta">
             <button
@@ -1417,8 +1266,6 @@ function RegisteredEventsTab({
 function PasswordTab({ user, call }: { user: User; call: ApiCall }) {
   const [f, setF] = useState({ email: typeof user.email === "string" ? user.email : "", old: "", pw: "", confirm: "" });
   const [err, setErr] = useState<Errors>({});
-  const [srv, setSrv] = useState("");
-  const [ok, setOk] = useState("");
   const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof f) => (e: FormChange) => { setF((x) => ({ ...x, [k]: e.target.value })); setErr((x) => ({ ...x, [k]: "" })); };
 
@@ -1429,21 +1276,18 @@ function PasswordTab({ user, call }: { user: User; call: ApiCall }) {
     n.old = !f.old ? "Current password is required" : "";
     n.pw = !f.pw ? "New password is required" : (f.pw.length < 8 || !/[A-Za-z]/.test(f.pw) || !/\d/.test(f.pw)) ? "At least 8 characters with letters and numbers" : "";
     n.confirm = !f.confirm ? "Confirm your password" : f.confirm !== f.pw ? "Passwords do not match" : "";
-    setErr(n); setSrv(""); setOk("");
+    setErr(n);
     if (Object.values(n).some(Boolean)) return;
     setBusy(true);
     const r = await call("/changePassword", { email: f.email.trim(), oldPassword: f.old, newPassword: f.pw, password: f.pw });
     setBusy(false);
     toastResult(r, "Password updated.");
-    if (!r.ok) { setSrv(r.message); return; }
-    setOk(r.message || "Password updated successfully.");
+    if (!r.ok) return;
     setF((x) => ({ ...x, old: "", pw: "", confirm: "" }));
   };
 
   return (
     <form onSubmit={submit} noValidate>
-      {ok && <div className="ok">{ok}</div>}
-      {srv && <div className="errbox" role="alert">{srv}</div>}
       {!(typeof user.email === "string" && isEmail(user.email)) && <Field label="Account Email" req error={err.email}>
         <input type="email" autoComplete="username" value={f.email} onChange={set("email")} placeholder="you@example.com" />
       </Field>}
@@ -1467,7 +1311,6 @@ function IdeasTab({ call }: { call: ApiCall }) {
   const [f, setF] = useState({ title: "", idea: "", category: "" });
   const [err, setErr] = useState<Errors>({});
   const [srv, setSrv] = useState("");
-  const [ok, setOk] = useState("");
   const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof f) => (e: FormChange) => { setF((x) => ({ ...x, [k]: e.target.value })); setErr((x) => ({ ...x, [k]: "" })); };
 
@@ -1484,14 +1327,13 @@ function IdeasTab({ call }: { call: ApiCall }) {
     n.title = f.title.trim() ? "" : "Title is required";
     n.idea = f.idea.trim() ? "" : "Describe your idea";
     n.category = f.category.trim() ? "" : "Category is required";
-    setErr(n); setSrv(""); setOk("");
+    setErr(n); setSrv("");
     if (Object.values(n).some(Boolean)) return;
     setBusy(true);
     const r = await call("/ideas/submitIdeas", { title: f.title.trim(), idea: f.idea.trim(), category: f.category.trim() });
     setBusy(false);
     toastResult(r, "Idea submitted.");
-    if (!r.ok) { setSrv(r.message); return; }
-    setOk(r.message || "Idea submitted.");
+    if (!r.ok) return;
     setF({ title: "", idea: "", category: "" });
     load();
   };
@@ -1499,7 +1341,6 @@ function IdeasTab({ call }: { call: ApiCall }) {
   return (
     <>
       <form onSubmit={submit} noValidate>
-        {ok && <div className="ok">{ok}</div>}
         {srv && <div className="errbox" role="alert">{srv}</div>}
         <Field label="Title" req error={err.title}>
           <input type="text" placeholder="Idea title" value={f.title} onChange={set("title")} />
@@ -1553,11 +1394,9 @@ function ComplaintsTab({ call, userEmail }: { call: ApiCall; userEmail?: string 
   const [f, setF] = useState({ type: "", issue: "" });
   const [err, setErr] = useState<Errors>({});
   const [srv, setSrv] = useState("");
-  const [ok, setOk] = useState("");
   const [busy, setBusy] = useState(false);
   const [cancelling, setCancelling] = useState<string | null>(null);
   const [confirmKey, setConfirmKey] = useState<string | null>(null);
-  const [cancelErr, setCancelErr] = useState<{ key: string; message: string } | null>(null);
   const set = (k: keyof typeof f) => (e: FormChange) => { setF((x) => ({ ...x, [k]: e.target.value })); setErr((x) => ({ ...x, [k]: "" })); };
 
   const load = useCallback(async () => {
@@ -1572,14 +1411,13 @@ function ComplaintsTab({ call, userEmail }: { call: ApiCall; userEmail?: string 
     const n: Errors = {};
     n.type = f.type.trim() ? "" : "Complaint type is required";
     n.issue = f.issue.trim() ? "" : "Describe the issue";
-    setErr(n); setSrv(""); setOk("");
+    setErr(n); setSrv("");
     if (Object.values(n).some(Boolean)) return;
     setBusy(true);
     const r = await call("/complaints/submitComplaints", { type: f.type.trim(), issue: f.issue.trim() });
     setBusy(false);
     toastResult(r, "Complaint submitted.");
-    if (!r.ok) { setSrv(r.message); return; }
-    setOk(r.message || "Complaint submitted.");
+    if (!r.ok) return;
     setF({ type: "", issue: "" });
     load();
   };
@@ -1587,13 +1425,10 @@ function ComplaintsTab({ call, userEmail }: { call: ApiCall; userEmail?: string 
   const cancel = async (it: Complaint, itemKey: string) => {
     const complaintId = getComplaintId(it);
     if (complaintId === null) {
-      const msg = "Complaint ID is missing from the server response.";
-      setSrv(msg);
-      setCancelErr({ key: itemKey, message: msg });
-      toast(msg, "error");
+      toast("Complaint ID is missing from the server response.", "error");
       return;
     }
-    setSrv(""); setOk(""); setCancelErr(null); setCancelling(itemKey);
+    setCancelling(itemKey);
     try {
       let r = await call("/complaints/cancelComplaints", { id: complaintId });
       // Fallback if backend validates an alias key (e.g. complaintId/complaint_id) or email alongside id
@@ -1608,13 +1443,8 @@ function ComplaintsTab({ call, userEmail }: { call: ApiCall; userEmail?: string 
         });
       }
       toastResult(r, "Complaint cancelled.");
-      if (!r.ok) {
-        setSrv(r.message);
-        setCancelErr({ key: itemKey, message: r.message });
-        return;
-      }
+      if (!r.ok) return;
       setConfirmKey(null);
-      setOk("Complaint cancelled.");
       await load();
     } finally {
       setCancelling(null);
@@ -1624,7 +1454,6 @@ function ComplaintsTab({ call, userEmail }: { call: ApiCall; userEmail?: string 
   return (
     <>
       <form onSubmit={submit} noValidate>
-        {ok && <div className="ok">{ok}</div>}
         {srv && <div className="errbox" role="alert">{srv}</div>}
         <Field label="Type" req error={err.type}>
           <input type="text" placeholder="e.g. Payment, Login, Accommodation" value={f.type} onChange={set("type")} />
@@ -1670,7 +1499,7 @@ function ComplaintsTab({ call, userEmail }: { call: ApiCall; userEmail?: string 
                           className="btn sm"
                           type="button"
                           disabled={isCancelling}
-                          onClick={() => { setConfirmKey(null); setCancelErr(null); }}
+                          onClick={() => setConfirmKey(null)}
                           style={{ marginLeft: 0, background: "transparent", borderColor: "var(--line)" }}
                         >
                           Keep
@@ -1681,7 +1510,7 @@ function ComplaintsTab({ call, userEmail }: { call: ApiCall; userEmail?: string 
                         className="btn sm"
                         type="button"
                         disabled={isCancelling}
-                        onClick={() => { setCancelErr(null); setConfirmKey(itemKey); }}
+                        onClick={() => setConfirmKey(itemKey)}
                         style={{ marginLeft: 0 }}
                       >
                         Cancel
@@ -1690,9 +1519,6 @@ function ComplaintsTab({ call, userEmail }: { call: ApiCall; userEmail?: string 
                   </span>
                 )}
               </div>
-              {cancelErr?.key === itemKey && (
-                <div className="errbox" role="alert" style={{ marginTop: 10 }}>{cancelErr.message}</div>
-              )}
             </div>
           );
         })}
@@ -1703,7 +1529,7 @@ function ComplaintsTab({ call, userEmail }: { call: ApiCall; userEmail?: string 
 
 /* ======================= HOME PAGE CLIENT ======================= */
 export default function HomeClient() {
-  const { view, notice, go } = useHomeShell();
+  const { view, go } = useHomeShell();
   const router = useRouter();
   const [session, setSession] = useState<Session | null>(null); // { token, user }
   const [payModalOpen, setPayModalOpen] = useState(false);
@@ -1767,19 +1593,22 @@ export default function HomeClient() {
           )}
         </div></div>
       ) : (
-        <div className="sf-auth">
+        <div className={"sf-auth" + (view === "account" && session ? "" : " sf-gate")}>
           <div className="shade" aria-hidden="true" />
           <div className="wrap">
-            <div className="sf-stack">
-              <button className="sf-back" type="button" onClick={() => go("home")}>&larr; Back</button>
-              {view === "signup" ? (
-                <SignUp go={go} onRegistered={(m) => go("signin", m)} />
-              ) : view === "account" && session ? (
+            {view === "account" && session ? (
+              <div className="sf-stack">
+                <button className="sf-back" type="button" onClick={() => go("home")}>&larr; Back</button>
                 <Account session={session} onLogout={onLogout} />
-              ) : (
-                <SignIn go={go} notice={notice} onSession={onSession} />
-              )}
-            </div>
+              </div>
+            ) : (
+              <div className={"gate-card" + (view === "signup" ? " wide" : "")}>
+                <GateArt onBack={() => go("home")} />
+                {view === "signup"
+                  ? <SignUp go={go} onRegistered={() => go("signin")} />
+                  : <SignIn go={go} onSession={onSession} />}
+              </div>
+            )}
           </div>
         </div>
       )}

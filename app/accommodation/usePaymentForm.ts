@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from "react";
 import type { PaymentType, RazorpaySuccessResponse } from "./api";
+import { CHECK_IN_DATES, checkOutDates } from "./stayDates";
 import { type RazorpayPrefill, useRazorpayPayment } from "./useRazorpay";
 
 const PHONE_RE = /^\d{10}$/;
@@ -17,11 +18,17 @@ export function usePaymentForm({
   prefill?: Omit<RazorpayPrefill, "contact">;
   onSuccess?: (response: RazorpaySuccessResponse) => void | Promise<void>;
 }) {
-  const [checkIn, setCheckIn] = useState("");
+  const [checkIn, setCheckInDate] = useState("");
   const [checkOut, setCheckOut] = useState("");
   const [emergencyNumber, setEmergencyNumber] = useState("");
   const [validationError, setValidationError] = useState("");
   const razorpay = useRazorpayPayment();
+
+  const setCheckIn = useCallback((date: string) => {
+    setCheckInDate(date);
+    // a later check-in can rule out the check-out already chosen
+    setCheckOut((out) => (out > date ? out : ""));
+  }, []);
 
   const updatePhone = useCallback((raw: string) => {
     setEmergencyNumber(raw.replace(/\D/g, "").slice(0, 10));
@@ -41,8 +48,8 @@ export function usePaymentForm({
         setValidationError("Please select a check-out date.");
         return;
       }
-      if (checkOut <= checkIn) {
-        setValidationError("Check-out date must be after the check-in date.");
+      if (!CHECK_IN_DATES.some((d) => d.value === checkIn) || !checkOutDates(checkIn).some((d) => d.value === checkOut)) {
+        setValidationError("Check-in is from 21 to 23 January and check-out is by 25 January, after check-in.");
         return;
       }
       const cleanPhone = emergencyNumber.replace(/\D/g, "");

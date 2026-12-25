@@ -599,7 +599,6 @@
 .events-page .badges span svg { color: var(--rose); }
 .events-page .badges .open { color: #9dffb3; border-color: rgba(157, 255, 179, 0.45); }
 .events-page .badges .shut { color: #ffb0ab; }
-.events-page .writeup { margin: 0 0 24px; line-height: 1.65; font-size: 1.05rem; color: var(--paper-dim); white-space: pre-line; }
 
 .events-page .pad { padding: 8px 4px; }
 

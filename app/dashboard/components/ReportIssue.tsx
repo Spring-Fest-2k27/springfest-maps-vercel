@@ -2,7 +2,10 @@ import { useState } from "react";
 import { toast } from "../../toast";
 import { type DashSession, userApi } from "../session";
 import { Field, LoadError, Status } from "./Panel";
+import { Picker } from "./Sheet";
 import { formatDate, useList } from "./useList";
+
+const TOPICS = ["Payment", "Accommodation", "Event registration", "Login or account", "Other"];
 
 type Complaint = { id?: number | string; complaint_id?: number | string; type: string; issue: string; status: string; remarks?: string; created_at?: string };
 
@@ -30,7 +33,7 @@ export default function ReportIssue({ session }: { session: DashSession }) {
   const cancel = async (id: number | string) => {
     if (confirm !== id) { setConfirm(id); return; }
     setBusy(true);
-    const r = await userApi(session.token, "/complaints/cancelComplaints", { id });
+    const r = await userApi(session.token, "/complaints/cancelComplaints", { complaint_id: Number(id) });
     setBusy(false);
     setConfirm(null);
     toast(r.ok ? "Report cancelled." : r.message, r.ok ? "success" : "error");
@@ -40,12 +43,8 @@ export default function ReportIssue({ session }: { session: DashSession }) {
   return (
     <>
       <form className="dsh-form" onSubmit={submit} noValidate>
-        <Field label="What is it about?" error={err.type}>
-          <select value={f.type} onChange={(e) => { setF({ ...f, type: e.target.value }); setErr({ ...err, type: "" }); }}>
-            <option value="">Choose a topic</option>
-            {["Payment", "Accommodation", "Event registration", "Login or account", "Other"].map((t) => <option key={t}>{t}</option>)}
-          </select>
-        </Field>
+        <Picker label="What is it about?" placeholder="Choose a topic" options={TOPICS} value={f.type} error={err.type}
+          onChange={(type) => { setF({ ...f, type }); setErr({ ...err, type: "" }); }} />
         <Field label="What went wrong?" error={err.issue}>
           <textarea rows={4} value={f.issue} onChange={(e) => { setF({ ...f, issue: e.target.value }); setErr({ ...err, issue: "" }); }} />
         </Field>

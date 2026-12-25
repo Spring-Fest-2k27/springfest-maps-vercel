@@ -1,0 +1,51 @@
+/* ===== Notices: a parchment that unrolls between two rods and is stamped with a seal ===== */
+.sf-toasts { position: fixed; inset: calc(82px + env(safe-area-inset-top)) auto auto 50%; transform: translateX(-50%); z-index: 1000; width: min(100vw - 28px, 430px); margin: 0; padding: 0; border: 0; background: none; overflow: visible; pointer-events: none; }
+.sf-toasts:popover-open, .sf-toasts:not([popover]) { display: grid; gap: 16px; }
+.sf-toast { --rod: 13px; --ease: cubic-bezier(0.16, 1, 0.3, 1); position: relative; justify-self: center; max-width: 100%; padding: 0 calc(var(--rod) / 2); pointer-events: auto; filter: drop-shadow(0 10px 16px rgba(8, 0, 6, 0.55)); }
+.sf-toast.success { --seal: #17663f; }
+.sf-toast.error { --seal: #b01c1c; }
+.sf-toast.info { --seal: #1c4c98; }
+
+.sf-toast-paper { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 62px; padding: 8px 6px 8px 18px; background: #f7e2b4; box-shadow: inset 0 0 22px rgba(168, 96, 30, 0.42), inset 0 2px 0 #b9772f, inset 0 -2px 0 #b9772f; }
+.sf-toast p { margin: 0; color: #3a0d0b; font: 500 17px/1.35 "Oswald", "Arial Narrow", sans-serif; letter-spacing: 0.01em; overflow-wrap: anywhere; text-wrap: pretty; }
+.sf-spoken { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.sf-seal { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 9px 7px 10px 6px; background: var(--seal); box-shadow: inset 0 0 0 2px var(--seal), inset 0 0 0 3.5px rgba(255, 238, 200, 0.75); transform: rotate(-5deg); }
+.sf-toast svg { display: block; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.sf-seal svg { color: #fff3d4; stroke-width: 3; }
+
+.sf-toast button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 8px; background: none; color: #7a3a22; cursor: pointer; }
+.sf-toast button:hover { background: rgba(122, 58, 34, 0.14); color: #3a0d0b; }
+.sf-toast button:focus-visible { outline: 2px solid #1c4c98; outline-offset: -3px; }
+
+/* the rods: red lacquer with gold caps */
+.sf-rod { position: absolute; top: -5px; bottom: -5px; left: 0; width: var(--rod); border-radius: 3px; background: linear-gradient(90deg, #5d0a10, #c02a2a 38%, #8a1218 70%, #42060b); }
+.sf-rod + .sf-rod { left: calc(100% - var(--rod)); }
+.sf-rod::before, .sf-rod::after { content: ""; position: absolute; left: -1.5px; right: -1.5px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, #94601c, #ffe09a 40%, #d79a3c 70%, #7c4c12); }
+.sf-rod::before { top: -4px; }
+.sf-rod::after { bottom: -4px; }
+
+/* open: the rods part, the paper follows, then the seal comes down */
+.is-opening .sf-toast-paper { animation: sf-paper 0.5s var(--ease) both; }
+.is-opening .sf-rod { animation: sf-rod-l 0.5s var(--ease) both; }
+.is-opening .sf-rod + .sf-rod { animation-name: sf-rod-r; }
+.is-opening .sf-seal { animation: sf-stamp 0.28s 0.3s var(--ease) both; }
+.is-closing .sf-toast-paper { animation: sf-paper 0.26s ease-in reverse both; }
+.is-closing .sf-rod { animation: sf-rod-l 0.26s ease-in reverse both; }
+.is-closing .sf-rod + .sf-rod { animation-name: sf-rod-r; }
+@keyframes sf-paper { from { clip-path: inset(0 48%); } to { clip-path: inset(0); } }
+@keyframes sf-rod-l { from { left: calc(50% - var(--rod)); } }
+@keyframes sf-rod-r { from { left: 50%; } }
+@keyframes sf-stamp { from { opacity: 0; transform: rotate(9deg) scale(1.9); } }
+
+@media (max-width: 480px) {
+  .sf-toasts { width: calc(100vw - 16px); }
+  .sf-toast-paper { gap: 10px; min-height: 56px; padding: 6px 2px 6px 15px; }
+  .sf-toast p { font-size: 16px; }
+  .sf-seal { width: 36px; height: 36px; }
+}
+@media (max-height: 500px) { .sf-toasts { top: calc(12px + env(safe-area-inset-top)); } }
+@media (prefers-reduced-motion: reduce) {
+  .sf-toast .sf-toast-paper, .sf-toast .sf-rod, .sf-toast .sf-rod + .sf-rod { animation: none; }
+  .is-opening .sf-seal { animation-duration: 1ms; animation-delay: 0s; }
+}

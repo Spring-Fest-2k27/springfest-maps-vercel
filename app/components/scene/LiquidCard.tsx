@@ -3,7 +3,7 @@ import "./scene.css";
 
 type Props = {
   label: string;
-  hint?: string;
+  hint?: React.ReactNode;
   icon: React.ReactNode;
   /** what rises inside the card */
   tone: "gold" | "water";

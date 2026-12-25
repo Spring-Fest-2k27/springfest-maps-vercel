@@ -12,6 +12,7 @@ import {
   isContingentLeader,
   isPaidStatus,
 } from "./accommodation/api";
+import { CHECK_IN_DATES, checkOutDates } from "./accommodation/stayDates";
 import { usePaymentForm } from "./accommodation/usePaymentForm";
 import { usePendingPayment } from "./accommodation/usePendingPayment";
 
@@ -69,23 +70,18 @@ function ModalPaymentForm({
 
       <div className="grid">
         <div className="field">
-          <label>Check-in Date <span className="req">*</span></label>
-          <input
-            type="date"
-            value={form.checkIn}
-            onChange={(e) => form.setCheckIn(e.target.value)}
-            required
-          />
+          <label htmlFor="pay-check-in">Check-in Date <span className="req">*</span></label>
+          <select id="pay-check-in" value={form.checkIn} onChange={(e) => form.setCheckIn(e.target.value)} required>
+            <option value="">Select a date</option>
+            {CHECK_IN_DATES.map((d) => <option key={d.value} value={d.value}>{d.label}</option>)}
+          </select>
         </div>
         <div className="field">
-          <label>Check-out Date <span className="req">*</span></label>
-          <input
-            type="date"
-            value={form.checkOut}
-            min={form.checkIn || undefined}
-            onChange={(e) => form.setCheckOut(e.target.value)}
-            required
-          />
+          <label htmlFor="pay-check-out">Check-out Date <span className="req">*</span></label>
+          <select id="pay-check-out" value={form.checkOut} onChange={(e) => form.setCheckOut(e.target.value)} required>
+            <option value="">Select a date</option>
+            {checkOutDates(form.checkIn).map((d) => <option key={d.value} value={d.value}>{d.label}</option>)}
+          </select>
         </div>
         <div className="field full">
           <label>Emergency Contact Number (10 digits) <span className="req">*</span></label>
@@ -107,7 +103,7 @@ function ModalPaymentForm({
           {form.message && <p>{form.message}</p>}
           {form.paymentUrl && (
             <a
-              className="btn sm"
+              className="btn sm pay"
               href={form.paymentUrl}
               target="_blank"
               rel="noopener noreferrer"
@@ -119,7 +115,7 @@ function ModalPaymentForm({
         </div>
       )}
 
-      <button className="btn" type="submit" disabled={form.loading}>
+      <button className="btn pay" type="submit" disabled={form.loading}>
         {form.loading
           ? "Opening Razorpay..."
           : paymentType === "Contingent"
@@ -240,7 +236,6 @@ export default function HomePaymentModal({
 
           <img className="alogo" src="/assets/springfest-logo.webp" alt="Spring Fest — 68th Edition" />
           <h1 id="sf-pay-title">Accommodation Payment</h1>
-          <div className="divider" aria-hidden="true"><i /></div>
 
           {membersState.status === "loading" ? (
             <p className="note">Checking your contingent &amp; payment status...</p>

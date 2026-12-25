@@ -104,7 +104,6 @@ export default function RegisterModal({
                   {participationLabel(selected)}
                   {(selected.tagline || "").trim() ? ` · ${selected.tagline.trim()}` : ""}
                 </p>
-                {(selected.writeup || "").trim() && <p className="writeup">{selected.writeup.trim()}</p>}
 
                 <RegisterPanel
                   ev={selected}
@@ -116,7 +115,7 @@ export default function RegisterModal({
                 />
 
                 {rules.length > 0 && (
-                  <details className="rules">
+                  <details className="rules" open>
                     <summary>Rules</summary>
                     <ul>
                       {rules.map((r, i) => (
