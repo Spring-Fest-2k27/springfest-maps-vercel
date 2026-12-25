@@ -1,9 +1,6 @@
-import type { Metadata } from "next";
 import LivingScene from "../components/scene/LivingScene";
 import { LANTERN_FESTIVAL } from "./scene";
 import "./merch.css";
-
-export const metadata: Metadata = { title: "Merch · Spring Fest" };
 
 export default function Page() {
   return (
