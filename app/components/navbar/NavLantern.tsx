@@ -40,30 +40,48 @@ function Cloud({ side }: { side: "left" | "right" }) {
 export function NavLantern({ target }: { target: string | null }) {
   const rope = useRef<SVGSVGElement>(null);
   const box = useRef<HTMLDivElement>(null);
+  /** Where each name's middle is, and the cord's length. Read only when the row itself changes size: reading them
+   *  while the lantern moves would make the browser lay out the page that is just being built, on every frame. */
+  const row = useRef({ width: 0, middles: new Map<string, number>() });
+  const redraw = useRef<() => void>(() => {});
   const body = useRef({ x: 0, v: 0, angle: 0, spin: 0, dip: 0, pull: 0, shown: false });
 
   useEffect(() => {
-    const el = box.current;
-    const nav = el?.parentElement;
-    if (!el || !nav) return;
-    const s = body.current;
-    const item = target === null ? null : nav.querySelector<HTMLElement>(`[data-hang="${CSS.escape(target)}"]`);
-    const paths = rope.current?.querySelectorAll("path") ?? [];
-    let width = nav.clientWidth;
+    const nav = box.current?.parentElement;
+    if (!nav) return;
+    const names = [...nav.querySelectorAll<HTMLElement>("[data-hang]")];
+    // late fonts and window changes move the names; this runs right after the browser's own layout, so it costs nothing
+    const watch = new ResizeObserver(() => {
+      const drawn = !!box.current?.offsetParent; // not on phones
+      row.current = { width: drawn ? nav.clientWidth : 0, middles: new Map(names.map((n) => [n.dataset.hang!, n.offsetLeft + n.offsetWidth / 2])) };
+      redraw.current();
+    });
+    watch.observe(nav);
+    names.forEach((n) => watch.observe(n));
+    return () => watch.disconnect();
+  }, []);
 
-    const centre = () => (item ? item.getBoundingClientRect().left - nav.getBoundingClientRect().left + item.offsetWidth / 2 : s.x);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const s = body.current;
+    const paths = rope.current?.querySelectorAll("path") ?? [];
+    const centre = () => (target === null ? s.x : row.current.middles.get(target) ?? s.x);
     const draw = () => {
       el.style.transform = `translate(${s.x.toFixed(2)}px,${s.dip.toFixed(2)}px) rotate(${s.angle.toFixed(4)}rad)`;
-      const d = cord(width, s.x, s.dip);
+      const d = cord(row.current.width, s.x, s.dip);
       paths.forEach((p) => p.setAttribute("d", d));
     };
     const still = window.matchMedia("(prefers-reduced-motion:reduce)").matches;
-    const weight = item ? DIP : 0;
-    el.toggleAttribute("data-shown", !!item);
-    if (item && (!s.shown || still)) Object.assign(s, { x: centre(), v: 0, angle: 0, spin: still ? 0 : 1.6 });
-    if (still) Object.assign(s, { dip: weight, pull: 0 });
-    s.shown = !!item;
-    draw();
+    const weight = target === null ? 0 : DIP;
+    const begin = () => {
+      el.toggleAttribute("data-shown", target !== null);
+      if (target !== null && (!s.shown || still)) Object.assign(s, { x: centre(), v: 0, angle: 0, spin: still ? 0 : 1.6 });
+      if (still) Object.assign(s, { dip: weight, pull: 0 });
+      s.shown = target !== null;
+      draw();
+      if (!still) frame = requestAnimationFrame(step);
+    };
 
     let frame = 0;
     let last = 0;
@@ -86,12 +104,15 @@ export function NavLantern({ target }: { target: string | null }) {
       draw();
       frame = resting ? 0 : requestAnimationFrame(step);
     };
-    if (!still) frame = requestAnimationFrame(step);
-
-    // late fonts and window changes move the links
-    const watch = new ResizeObserver(() => { width = nav.clientWidth; if (!frame) { s.x = centre(); draw(); } });
-    watch.observe(nav);
-    return () => { cancelAnimationFrame(frame); watch.disconnect(); };
+    redraw.current = () => {
+      if (!row.current.width) return;
+      if (!begun) { begun = true; begin(); }
+      else if (!frame) { s.x = centre(); draw(); }
+    };
+    // the very first time, the row has not been measured yet: the observer above starts it
+    let begun = false;
+    redraw.current();
+    return () => { cancelAnimationFrame(frame); redraw.current = () => {}; };
   }, [target]);
 
   return (

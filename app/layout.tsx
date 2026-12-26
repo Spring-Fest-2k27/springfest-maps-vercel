@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import React from "react";
 import RootShell from "./RootShell";
+import Preloader from "./components/preloader/Preloader";
 
 export const metadata: Metadata = {
   title: "Spring Fest, IIT Kharagpur",
@@ -19,7 +20,7 @@ export const viewport: Viewport = {
 /* ======================= ROOT LAYOUT ======================= */
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
@@ -27,6 +28,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <style dangerouslySetInnerHTML={{ __html: CSS }} />
       </head>
       <body>
+        <Preloader />
         <RootShell>{children}</RootShell>
       </body>
     </html>

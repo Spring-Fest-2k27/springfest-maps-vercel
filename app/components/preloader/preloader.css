@@ -1,0 +1,26 @@
+.preloader { display: none; }
+[data-boot] .preloader {
+  position: fixed; inset: 0; z-index: 100000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 34px;
+  background: #1c0509;
+}
+[data-boot] body { overflow: hidden !important; }
+.preloader-logo { width: min(44vw, 170px); height: auto; animation: preloader-logo 0.6s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+.preloader-bar { width: min(64vw, 260px); height: 8px; padding: 2px; border-radius: 4px; background: #45121a; overflow: hidden; }
+.preloader-bar i { display: block; height: 100%; border-radius: 2px; background: #e9a93c; transform: scaleX(0.9); transform-origin: 0 50%; animation: preloader-crawl 2.4s both; }
+
+/* quick at first, then it lingers between 80 and 90% until the page is ready */
+@keyframes preloader-crawl {
+  0% { transform: scaleX(0); animation-timing-function: cubic-bezier(0.3, 0.1, 0.4, 1); }
+  18% { transform: scaleX(0.38); animation-timing-function: cubic-bezier(0.5, 0, 0.3, 1); }
+  38% { transform: scaleX(0.8); animation-timing-function: linear; }
+  72% { transform: scaleX(0.85); animation-timing-function: linear; }
+  100% { transform: scaleX(0.9); }
+}
+@keyframes preloader-logo { from { opacity: 0; transform: scale(0.94); } }
+
+[data-boot="done"] .preloader { pointer-events: none; animation: preloader-out 0.4s ease-in 0.3s both; }
+[data-boot="done"] .preloader-bar i { animation: preloader-full 0.25s ease-out both; }
+@keyframes preloader-full { to { transform: scaleX(1); } }
+@keyframes preloader-out { to { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) { .preloader-logo { animation: none; } }
