@@ -6,7 +6,7 @@ const scene = (name: string): Art => ({ src: `/scenes/${name}.webp`, media: UPRI
 
 export const PAGE_ART: Record<string, Art[]> = {
   "/": [
-    { src: "/assets/MoonlitPagodaLandscapewithWaterfall.webp", media: "(max-width:767px)", instead: "/assets/GlowingMoonBehindPagoda.webp" },
+    { src: "/assets/MoonlitPagodaLandscapewithWaterfall.webp", media: "(max-width:767px), (orientation:portrait)", instead: "/assets/GlowingMoonBehindPagoda.webp" },
     "/assets/springfest-wordmark.webp", "/buttons/scroll-parchment-still.webp", "/navbar/logo-springfest.webp", "/navbar/logo-iitkgp.webp",
     ...["cloud2", "cloud5", "cloud7", "nl1", "nl2", "nl6", "nl10"].map((n) => `/assets/${n}.webp`),
   ],

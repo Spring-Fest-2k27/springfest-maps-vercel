@@ -301,7 +301,7 @@ function HomeBackground() {
   return (
     <div ref={stageRef} className="bg-art" aria-hidden="true">
       <picture>
-        <source media="(max-width:767px)" srcSet="/assets/GlowingMoonBehindPagoda.webp" />
+        <source media="(max-width:767px), (orientation:portrait)" srcSet="/assets/GlowingMoonBehindPagoda.webp" />
         <img ref={img} className="bg-image" src="/assets/MoonlitPagodaLandscapewithWaterfall.webp" alt="" />
       </picture>
       <canvas ref={canvas} className="bg-image" />
