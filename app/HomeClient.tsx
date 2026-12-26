@@ -235,12 +235,12 @@ const WATER: SceneMotion = {
     { rect: [480, 760, 620, 181], strength: 0.3, shape: [[735, 760], [905, 760], [930, 772], [1080, 800], [1060, 850], [900, 850], [860, 880], [1040, 941], [600, 941], [690, 900], [590, 830], [500, 795], [700, 778]] },
   ],
 };
-/** The same for GlowingMoonBehindPagoda.webp (941 x 1672). */
+/** The same for waterfall-valley-tall.webp (901 x 1600). */
 const WATER_TALL: SceneMotion = {
   gold: false, glow: [], sway: [],
   flow: [
-    { rect: [404, 832, 128, 344], strength: 0.8, ends: true },
-    { rect: [170, 1172, 540, 500], strength: 0.24, shape: [[385, 1172], [530, 1172], [560, 1210], [700, 1215], [640, 1290], [690, 1345], [690, 1370], [560, 1410], [470, 1540], [600, 1600], [620, 1672], [280, 1672], [180, 1520], [300, 1530], [350, 1440], [190, 1340], [180, 1290], [310, 1270], [420, 1230]] },
+    { rect: [387, 797, 123, 329], strength: 0.8, ends: true },
+    { rect: [163, 1122, 517, 479], strength: 0.24, shape: [[369, 1122], [507, 1122], [536, 1159], [670, 1163], [613, 1235], [661, 1288], [661, 1312], [536, 1350], [450, 1475], [574, 1532], [594, 1601], [268, 1601], [172, 1455], [287, 1465], [335, 1379], [182, 1283], [172, 1235], [297, 1216], [402, 1178]] },
   ],
 };
 const LANTERNS = [
@@ -301,7 +301,7 @@ function HomeBackground() {
   return (
     <div ref={stageRef} className="bg-art" aria-hidden="true">
       <picture>
-        <source media="(max-width:767px), (orientation:portrait)" srcSet="/assets/GlowingMoonBehindPagoda.webp" />
+        <source media="(max-width:767px), (orientation:portrait)" srcSet="/assets/waterfall-valley-tall.webp" />
         <img ref={img} className="bg-image" src="/assets/MoonlitPagodaLandscapewithWaterfall.webp" alt="" />
       </picture>
       <canvas ref={canvas} className="bg-image" />

@@ -384,11 +384,11 @@ html:has(.sf-pay-backdrop), body:has(.sf-pay-backdrop) { overflow:hidden; oversc
   .sf-auth h1 { font-size:22px; }
 }
 @media (max-width:767px), (orientation:portrait) { .bg-art { --artW:100vw; --artH:var(--vh); } }
-/* The upright art (phones and upright tablets) has its moon and waterfall elsewhere. --moonArtW is the width the image is drawn at under object-fit:cover (assumes a 941x1672 image). */
+/* The upright art (phones and upright tablets) has its moon and waterfall elsewhere. --moonArtW is the width the image is drawn at under object-fit:cover (assumes a 901x1600 image). */
 @media (max-width:767px), (orientation:portrait) {
-  .sf-moonglow, .sf-mist { --moonArtW:max(100vw, var(--vh) * 941 / 1672); }
+  .sf-moonglow, .sf-mist { --moonArtW:max(100vw, var(--vh) * 901 / 1600); }
   .sf-mist { top:calc(50% + var(--moonArtW) * .352) !important; width:calc(var(--moonArtW) * .4) !important; height:calc(var(--moonArtW) * .13) !important; }
-  .sf-moonglow { left:calc(50% + var(--moonArtW) * .153) !important; top:calc(50% - var(--moonArtW) * .287) !important; width:calc(var(--moonArtW) * .555) !important; }
+  .sf-moonglow { left:calc(50% + var(--moonArtW) * .43) !important; top:calc(50% - var(--moonArtW) * .788) !important; width:calc(var(--moonArtW) * .243) !important; }
 }
 @media (max-width:760px) and (orientation:portrait) { .sf-home .hero-mark { width:min(80vw,440px); } }
 @media (max-height:500px) and (max-width:1180px) {
