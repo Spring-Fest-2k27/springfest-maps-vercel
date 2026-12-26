@@ -1,3 +1,4 @@
+import AssetLoader from "./AssetLoader";
 import "./preloader.css";
 
 /** Shortest time the bar takes to crawl to 90%, and the longest it waits there for a slow connection. */
@@ -11,12 +12,12 @@ const BOOT = `(function(){
   try{ if(sessionStorage.getItem("sf-seen")) return; sessionStorage.setItem("sf-seen","1"); }catch(e){ return; }
   root.dataset.boot="loading";
   var done=false, wait=function(ms){ return new Promise(function(r){ setTimeout(r,ms); }); };
-  var loaded=new Promise(function(r){ document.readyState==="complete" ? r() : addEventListener("load",r,{once:true}); });
+  var ready=new Promise(function(r){ addEventListener("sf-ready",r,{once:true}); });
   var finish=function(){ if(done) return; done=true; root.dataset.boot="done"; setTimeout(function(){ delete root.dataset.boot; },750); };
-  Promise.all([wait(${CRAWL}),loaded]).then(finish); wait(${LIMIT}).then(finish);
+  Promise.all([wait(${CRAWL}),ready]).then(finish); wait(${LIMIT}).then(finish);
 })();`;
 
-/** Covers the first page of a visit: the festival logo over a gold loading bar. */
+/** Covers the first page of a visit, until AssetLoader says that page is ready: the festival logo over a gold loading bar. */
 export default function Preloader() {
   return (
     <>
@@ -25,6 +26,7 @@ export default function Preloader() {
         <img className="preloader-logo" src="/preloader/logo.webp" width={340} height={293} alt="" fetchPriority="high" />
         <div className="preloader-bar"><i /></div>
       </div>
+      <AssetLoader />
     </>
   );
 }

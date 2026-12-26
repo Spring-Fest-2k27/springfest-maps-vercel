@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef } from "react";
-import { LoopImage } from "./LoopImage";
+import { LoopImage } from "../LoopImage";
 
 /** Where the cord runs inside its own drawing, and how far the lantern's weight pulls it down. */
 const CORD_Y = 5;
@@ -124,7 +124,7 @@ export function NavLantern({ target }: { target: string | null }) {
         <path className="gold" d={cord(3000, 0, 0)} />
       </svg>
       <div ref={box} className="nav-lantern" aria-hidden="true">
-        <LoopImage name="lantern" className="nav-lantern-art" width={144} height={206} />
+        <LoopImage path="/navbar/lantern" media="(min-width:1181px)" className="nav-lantern-art" width={144} height={206} lazy />
       </div>
     </>
   );
