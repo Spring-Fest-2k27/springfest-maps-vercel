@@ -198,9 +198,15 @@ export function extractRegisteredIds(json, eventsById) {
 }
 
 export function normalizeMembers(json) {
+  /* the server wraps each person: { user: { name, email, sfId } } */
+  const person = (x) => (x && x.user && typeof x.user === "object" ? { ...x, ...x.user } : x);
   const arr =
-    findArray(json && (json.data ?? json), (x) => x && (x.sfId || x.sf_id || x.sfid || x.email)) || [];
+    findArray(json && (json.data ?? json), (x) => {
+      const p = person(x);
+      return p && (p.sfId || p.sf_id || p.sfid || p.email);
+    }) || [];
   return arr
+    .map(person)
     .filter((m) => m && (m.sfId || m.sf_id || m.sfid || m.email))
     .map((m) => ({
       sfId: m.sfId || m.sf_id || m.sfid || "",
@@ -223,6 +229,26 @@ export const addMembers = (token, eventId, teamMembers) =>
 
 export const getMembers = async (token, eventId) =>
   normalizeMembers(await call("/event/getMembers", { body: { token, eventId } }));
+
+/**
+ * The caller's team for one event, leader first. Only /user/registered_events says who leads the team,
+ * so /event/getMembers is just the fallback and then nobody is marked as leader.
+ */
+export async function getTeam(token, eventId) {
+  try {
+    const json = await fetchRegistered(token);
+    const groups = json.groupEventData || json.data?.groupEventData || [];
+    const team = groups.find((g) => Number(g?.event?.id) === Number(eventId));
+    const people = (team?.GroupMembers || []).map((m) => m?.user).filter(Boolean);
+    if (people.length) {
+      return normalizeMembers({ data: people.map((p) => ({ ...p, isAdmin: p.id === team.leader_id })) })
+        .sort((a, b) => Number(b.isAdmin) - Number(a.isAdmin));
+    }
+  } catch (err) {
+    if (err.status === 401) throw err;
+  }
+  return getMembers(token, eventId);
+}
 
 export const deregisterMembers = (token, eventId, memberToDeregister) =>
   call("/event/deregister/member", { body: { token, eventId, memberToDeregister } });

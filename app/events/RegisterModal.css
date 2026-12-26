@@ -525,3 +525,7 @@
 @media (prefers-reduced-motion: reduce) {
   .events-page .modal-root, .events-page .modal, .events-page .detail-in, .events-page .check-path { animation-duration: 0.01s !important; animation-delay: 0s !important; }
 }
+
+.events-page .team-count { margin: 0 0 8px; font-weight: 500; font-size: 1.05rem; }
+.events-page .members .pill-btn { min-height: 44px; }
+.events-page .pill-btn:disabled { cursor: not-allowed; }

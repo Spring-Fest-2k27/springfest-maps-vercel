@@ -133,6 +133,12 @@ canvas.bg-image { opacity:0; }
 .scroll-btn.jade span { color:#ffe3ad; }
 .scroll-btn:hover { transform:translateY(-3px); }
 .scroll-btn:active { transform:translateY(1px) scale(.98); }
+/* the place is kept while the server is asked, so nothing jumps */
+.pay-slot[data-checking] { visibility:hidden; }
+.scroll-btn.is-paid { cursor:default; }
+.scroll-btn.is-paid:hover, .scroll-btn.is-paid:active { transform:none; }
+.scroll-btn.is-paid b { display:flex; align-items:center; gap:.35em; font-weight:inherit; }
+.scroll-btn.is-paid svg { width:1em; height:1em; fill:none; stroke:currentColor; stroke-width:3.2; stroke-linecap:round; stroke-linejoin:round; }
 .scroll-btn:focus-visible { outline:2px solid #ffd36b; outline-offset:-2px; border-radius:12px; }
 
 /* ---------- SOCIALS ---------- */
@@ -367,7 +373,7 @@ html:has(.sf-pay-backdrop), body:has(.sf-pay-backdrop) { overflow:hidden; oversc
   .sf-home .bottom-area { margin-top:auto; padding-top:24px; gap:18px; }
   .home-actions { flex-direction:column; align-items:center; }
   .scroll-btn { width:min(290px,78vw); }
-  .scroll-btn + .scroll-btn { margin-top:-6px; }
+  .scroll-btn + :is(.scroll-btn, .pay-slot) { margin-top:-6px; }
   .sf-home .socials { gap:8px; }
   .sf-home .socials a { width:44px; height:44px; }
   .sf-home .socials svg { width:22px; height:22px; }
@@ -399,7 +405,7 @@ html:has(.sf-pay-backdrop), body:has(.sf-pay-backdrop) { overflow:hidden; oversc
   .sf-home .bottom-area { padding-top:8px; gap:4px; }
   .home-actions { flex-direction:row; }
   .scroll-btn { width:215px; }
-  .scroll-btn + .scroll-btn { margin-top:0; }
+  .scroll-btn + :is(.scroll-btn, .pay-slot) { margin-top:0; }
   .scroll-btn span { font-size:20px; }
 }
 @media (max-width:640px) { .sf-auth .wrap { padding-top:84px; } }
