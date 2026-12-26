@@ -389,9 +389,9 @@ html:has(.sf-pay-backdrop), body:has(.sf-pay-backdrop) { overflow:hidden; oversc
   .sf-auth .avatar-frame { width:116px; height:116px; }
   .sf-auth h1 { font-size:22px; }
 }
-@media (max-width:767px) { .bg-art { --artW:100vw; --artH:var(--vh); } }
-/* Mobile art has its moon and waterfall elsewhere. --moonArtW is the width the image is drawn at under object-fit:cover (assumes a 941x1672 image). */
-@media (max-width:767px) {
+@media (max-width:767px), (orientation:portrait) { .bg-art { --artW:100vw; --artH:var(--vh); } }
+/* The upright art (phones and upright tablets) has its moon and waterfall elsewhere. --moonArtW is the width the image is drawn at under object-fit:cover (assumes a 941x1672 image). */
+@media (max-width:767px), (orientation:portrait) {
   .sf-moonglow, .sf-mist { --moonArtW:max(100vw, var(--vh) * 941 / 1672); }
   .sf-mist { top:calc(50% + var(--moonArtW) * .352) !important; width:calc(var(--moonArtW) * .4) !important; height:calc(var(--moonArtW) * .13) !important; }
   .sf-moonglow { left:calc(50% + var(--moonArtW) * .153) !important; top:calc(50% - var(--moonArtW) * .287) !important; width:calc(var(--moonArtW) * .555) !important; }
