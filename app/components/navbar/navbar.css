@@ -1,0 +1,36 @@
+/* The painted scroll and its lantern belong to wide screens; the phone menu lives in layout.tsx. */
+.nav-scroll-art, .nav-lantern { display: none; }
+
+@media (min-width: 1181px) {
+  .sf-shell .topbar { gap: 0; }
+  .sf-shell .topbar-left, .sf-shell .brand-kgp { margin-top: -8px; }
+  .sf-shell .topbar .topnav {
+    position: relative; height: 68px; margin-top: -10px; padding: 0 54px;
+    --gap: clamp(17px, 4.3vw - 33px, 26px); gap: var(--gap);
+    animation: nav-lowered 0.75s cubic-bezier(0.3, 1.35, 0.5, 1) both;
+  }
+  .nav-scroll-art { display: block; position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; pointer-events: none; user-select: none; }
+
+  .sf-shell .topnav .nav-link {
+    z-index: 2; padding: 13px 0; margin-top: -3px; color: #f6dcae; text-shadow: none;
+    font-size: clamp(14px, 0.55vw + 7.5px, 15px); transition: color 0.2s;
+  }
+  /* the whole gap between two names can be clicked */
+  .sf-shell .topnav .nav-link::before { content: ""; position: absolute; inset: 0 calc(var(--gap) / -2); }
+  .sf-shell .topnav .nav-link:hover { color: #fff8e6; text-shadow: none; }
+  .sf-shell .topnav .nav-link.active { color: #ffc94f; }
+  .sf-shell .topnav .nav-link:focus-visible { outline: none; }
+  .sf-shell .topnav .nav-link:focus-visible::before { inset: 9px -7px; border-radius: 4px; box-shadow: 0 0 0 2px #ffd36b; }
+
+  /* the cord starts behind the lower rod, which is also the point it swings from */
+  .nav-lantern { display: block; position: absolute; left: 0; top: 50px; z-index: 0; width: 0; height: 0; opacity: 0; transition: opacity 0.2s; pointer-events: none; }
+  .nav-lantern[data-shown] { opacity: 1; }
+  .nav-lantern-art { display: block; position: absolute; left: -15px; top: 0; width: 30px; height: 43px; max-width: none; user-select: none; }
+}
+
+/* let down on its cords once, when the site opens */
+@keyframes nav-lowered { from { transform: translateY(-120px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .sf-shell .topbar .topnav { animation: none; }
+}

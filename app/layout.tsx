@@ -77,18 +77,13 @@ body:has(.sf-shell.sf-home) { overflow:hidden; }
   position:relative; padding:8px 0; color:var(--gold); text-decoration:none; text-transform:uppercase;
   font-size:15px; letter-spacing:.9px; white-space:nowrap; transition:color .2s, text-shadow .2s;
 }
-.sf-shell .nav-link::after {
-  content:""; position:absolute; left:0; right:0; bottom:0; height:2px; border-radius:2px;
-  background:linear-gradient(90deg, transparent, #e53a36, transparent); box-shadow:0 0 8px rgba(255,40,35,.7);
-  transform:scaleX(0); transition:transform .25s ease;
-}
 .sf-shell .nav-link:hover { color:var(--gold-bright); text-shadow:0 0 10px rgba(255,120,60,.6); }
-.sf-shell .nav-link:hover::after, .sf-shell .nav-link.active::after { transform:scaleX(1); }
 .sf-shell .nav-link.active { color:var(--gold-bright); }
-/* home: Spring Fest logo left, links in the true centre, IIT Kharagpur logo right */
+/* links in the true centre of every page; logos either side on the homepage, Back on the left elsewhere */
 @media (min-width:1181px) {
-  .sf-shell .topbar:not(.no-brands) { display:grid; grid-template-columns:1fr auto 1fr; }
-  .sf-shell .topbar:not(.no-brands) .topnav { grid-area:1 / 2; }
+  .sf-shell .topbar { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); }
+  .sf-shell .topbar-left { grid-area:1 / 1; }
+  .sf-shell .topbar .topnav { grid-area:1 / 2; }
   .sf-shell .brand-kgp { grid-area:1 / 3; justify-self:end; }
 }
 
@@ -333,7 +328,6 @@ html:has(.sf-pay-backdrop), body:has(.sf-pay-backdrop) { overflow:hidden; oversc
     box-shadow:inset 0 0 0 3px rgba(30,0,0,.75), inset 0 0 0 4px rgba(243,199,126,.22), 0 6px 14px rgba(0,0,0,.35);
     transform-origin:50% 0; }
   .sf-shell .nav-link:last-child:nth-child(odd) { grid-column:1/-1; }
-  .sf-shell .nav-link::after { content:none; }
   .sf-shell .nav-link::before { content:""; width:6px; height:6px; background:var(--gold); transform:rotate(45deg); box-shadow:0 0 8px rgba(255,170,60,.9); }
   .sf-shell .nav-link.active { color:#3a0000; text-shadow:none; border-color:var(--gold-bright); background:linear-gradient(160deg,#ffe7ae,#e3a94f 60%,#b9772a); }
   .sf-shell .nav-link.active::before { background:#7a0000; box-shadow:none; }
@@ -413,7 +407,6 @@ html:has(.sf-pay-backdrop), body:has(.sf-pay-backdrop) { overflow:hidden; oversc
 /* ---------- touch: stop hover styles sticking ---------- */
 @media (hover:none) {
   .sf-shell .nav-link:hover:not(.active) { color:var(--gold); text-shadow:none; }
-  .sf-shell .nav-link:hover:not(.active)::after { transform:scaleX(0); }
   .sf-shell .sf-route-back:hover { background:rgba(27,7,12,.86); border-color:var(--line); color:var(--gold-bright); }
 }
 .sf-auth .sf-stack { width:100%; max-width:440px; }
