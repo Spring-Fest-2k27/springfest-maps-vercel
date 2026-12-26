@@ -319,13 +319,13 @@ function HomeBackground() {
 }
 
 /* ======================= HOME ======================= */
-/** Painted scroll whose cloth moves in the wind: a 4-second looping picture, still for reduced motion. */
+/** Painted scroll whose cloth moves in the wind: a 4-second looping picture, still for reduced motion.
+ *  WebP only: Safari on iPhone fills the see-through parts of a moving AVIF with black. */
 function ScrollButton({ paint, label, onClick, soon }: { paint: "parchment" | "jade"; label: string; onClick: () => void; /** shown but not clickable yet */ soon?: boolean }) {
   return (
     <button className={"scroll-btn " + paint + (soon ? " soon" : "")} type="button" disabled={soon} onClick={onClick}>
       <picture>
         <source media="(prefers-reduced-motion: reduce)" srcSet={`/buttons/scroll-${paint}-still.webp`} />
-        <source type="image/avif" srcSet={`/buttons/scroll-${paint}.avif`} />
         <img src={`/buttons/scroll-${paint}.webp`} width={660} height={264} alt="" draggable={false} />
       </picture>
       <span>{label}</span>
