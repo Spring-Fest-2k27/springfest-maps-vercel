@@ -37,7 +37,6 @@ export default function Page() {
       <h1 className="sw-title">Sponsors, coming soon</h1>
       <Wall rows={WIDE} className="is-wide" />
       <Wall rows={TALL} className="is-tall" />
-      <p className="sw-note">Every lantern on this wall will carry a sponsor&rsquo;s name.</p>
     </main>
   );
 }
