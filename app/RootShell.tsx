@@ -1,76 +1,9 @@
 "use client";
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { HomeShellProvider, type View } from "./home-shell-context";
+import Navbar from "./components/navbar/Navbar";
 import Toaster from "./Toaster";
-
-const links: [string, string, boolean?][] = [
-  ["/", "Home"],
-  ["/events", "Events"],
-  ["/schedule", "Schedule"],
-  ["/gallery", "Gallery"],
-  ["/aftermovie", "Aftermovies"],
-  ["/artist", "Artists"],
-  ["/accommodation", "Accommodation"],
-  ["/merch", "Merch"],
-  ["/faq", "FAQ"],
-  ["/sponsors", "Sponsors"],
-  ["https://teams.springfest.in/", "Our Team", true],
-];
-
-/* ======================= TOP BAR ======================= */
-function Topbar({ pathname, onHome, onBack }: { pathname: string; onHome: () => void; onBack: () => void }) {
-  const [open, setOpen] = useState(false);
-  const navRef = useRef<HTMLElement>(null);
-  const btnRef = useRef<HTMLButtonElement>(null);
-  const isHome = pathname === "/";
-
-  useEffect(() => {
-    const onClick = (e: MouseEvent) => {
-      if (!open) return;
-      if (e.target instanceof Node && navRef.current && !navRef.current.contains(e.target) && btnRef.current && !btnRef.current.contains(e.target)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
-    document.addEventListener("click", onClick);
-    document.addEventListener("keydown", onKey);
-    return () => { document.removeEventListener("click", onClick); document.removeEventListener("keydown", onKey); };
-  }, [open]);
-
-  return (
-    <header className={"topbar" + (isHome ? "" : " no-brands")}>
-      <div className="topbar-left">
-        {isHome ? (
-          <div className="brands">
-            <Link className="brand" href="/" onClick={onHome}>
-              <img src="/assets/logo-springfest.webp" alt="Spring Fest" />
-            </Link>
-          </div>
-        ) : (
-          <button className="sf-route-back" type="button" onClick={onBack} aria-label="Go back">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5m6-6-6 6 6 6" /></svg>
-            <span>Back</span>
-          </button>
-        )}
-      </div>
-      {isHome && (
-        <a className="brand brand-kgp" href="https://www.iitkgp.ac.in" target="_blank" rel="noreferrer">
-          <img src="/assets/logo-iitkgp.webp" alt="IIT Kharagpur" />
-        </a>
-      )}
-      <button ref={btnRef} className="nav-toggle" type="button" aria-label={open ? "Close menu" : "Menu"} aria-expanded={open} aria-controls="topnav" onClick={() => setOpen((o) => !o)}>
-        <svg viewBox="0 0 24 24"><path d="M4 7h16" /><path d="M4 12h16" /><path d="M4 17h16" /></svg>
-      </button>
-      <nav ref={navRef} className={"topnav" + (open ? " open" : "")} id="topnav" aria-label="Main navigation" onClick={() => setOpen(false)}>
-        {links.map(([href, label, external], i) => external ? (
-          <a key={href} href={href} style={{ "--i": i } as React.CSSProperties} className="nav-link" target="_blank" rel="noreferrer">{label}</a>
-        ) : (
-          <Link key={href} href={href} style={{ "--i": i } as React.CSSProperties} className={"nav-link" + (pathname === href ? " active" : "")} onClick={href === "/" ? onHome : undefined}>{label}</Link>
-        ))}
-      </nav>
-    </header>
-  );
-}
 
 /**
  * Measures the part of the screen a page can really use, for --app-h. Phone browsers with a bottom
@@ -131,7 +64,7 @@ export default function RootShell({ children }: { children: React.ReactNode }) {
   return (
     <HomeShellProvider value={shellValue}>
       <div className={"sf-shell sf-" + mode + (pathname === "/maps" ? " sf-maps-route" : pathname === "/events" ? " sf-events-route" : pathname === "/dashboard" ? " sf-dashboard-route" : pathname === "/schedule" ? " sf-schedule-route" : pathname === "/aftermovie" ? " sf-aftermovie-route" : pathname === "/faq" ? " sf-faq-route" : pathname === "/accommodation" ? " sf-accommodation-route" : pathname === "/artist" ? " sf-artist-route" : pathname === "/merch" ? " sf-merch-route" : "")}>
-        {mode !== "auth" && <Topbar pathname={pathname} onHome={() => go("home")} onBack={handleBack} />}
+        {mode !== "auth" && <Navbar pathname={pathname} onHome={() => go("home")} onBack={handleBack} />}
         <main className={isHome ? "sf-home-content" : "sf-content"}>{children}</main>
         <Toaster />
       </div>
