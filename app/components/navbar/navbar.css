@@ -13,7 +13,7 @@
     content: ""; position: absolute; inset: 0 0 -14px; z-index: -1; pointer-events: none;
     background: linear-gradient(rgba(15, 3, 14, 0.95), rgba(15, 3, 14, 0.82) 55%, rgba(15, 3, 14, 0.4) 80%, transparent);
   }
-  .sf-shell .topbar .brand { height: 54px; }
+  .sf-shell .topbar .brand { width: 54px; height: 54px; }
 
   .sf-shell .topbar .topnav {
     position: relative; align-self: start; height: 64px; padding: 0 58px; gap: clamp(30px, 3.4vw, 50px);

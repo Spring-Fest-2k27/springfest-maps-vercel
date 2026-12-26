@@ -72,7 +72,7 @@ export default function Navbar({ pathname, onHome, onBack }: { pathname: string;
     <header className={"topbar" + (isHome ? "" : " no-brands")}>
       <div className="topbar-left">
         <Link className="brand brand-sf" href="/" onClick={() => { closeAll(); onHome(); }}>
-          <img src="/assets/logo-springfest.webp" alt="Spring Fest" loading={isHome ? undefined : "lazy"} />
+          <img src="/assets/logo-springfest.webp" alt="Spring Fest" width={56} height={56} loading={isHome ? undefined : "lazy"} />
         </Link>
         {!isHome && (
           <button className="sf-route-back" type="button" onClick={onBack} aria-label="Go back">
@@ -82,7 +82,7 @@ export default function Navbar({ pathname, onHome, onBack }: { pathname: string;
         )}
       </div>
       <a className="brand brand-kgp" href="https://www.iitkgp.ac.in" target="_blank" rel="noreferrer">
-        <img src="/assets/logo-iitkgp.webp" alt="IIT Kharagpur" loading={isHome ? undefined : "lazy"} />
+        <img src="/assets/logo-iitkgp.webp" alt="IIT Kharagpur" width={56} height={56} loading={isHome ? undefined : "lazy"} />
       </a>
       <button ref={btnRef} className="nav-toggle" type="button" aria-label={open ? "Close menu" : "Menu"} aria-expanded={open} aria-controls="topnav" onClick={() => setOpen((o) => !o)}>
         <svg viewBox="0 0 24 24"><path d="M4 7h16" /><path d="M4 12h16" /><path d="M4 17h16" /></svg>
