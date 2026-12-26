@@ -390,7 +390,13 @@ html:has(.sf-pay-backdrop), body:has(.sf-pay-backdrop) { overflow:hidden; oversc
   .sf-mist { top:calc(50% + var(--moonArtW) * .352) !important; width:calc(var(--moonArtW) * .4) !important; height:calc(var(--moonArtW) * .13) !important; }
   .sf-moonglow { left:calc(50% + var(--moonArtW) * .43) !important; top:calc(50% - var(--moonArtW) * .788) !important; width:calc(var(--moonArtW) * .243) !important; }
 }
-@media (max-width:760px) and (orientation:portrait) { .sf-home .hero-mark { width:min(80vw,440px); } }
+/* Upright screens: the logo sits in the open sky, just under the hanging lanterns. */
+@media (min-width:761px) and (orientation:portrait) { .sf-home .hero-mark { top:24%; } }
+@media (max-width:760px) and (orientation:portrait) {
+  .sf-home .hero-mark { width:min(80vw,440px); margin-top:0; flex:none; }
+  /* 76px is the menu bar; the gap gives way first when a short phone also has to fit the pay button */
+  .sf-home .main-panel::before { content:""; flex:0 1 calc(max(148px, 17svh) - 76px); }
+}
 @media (max-height:500px) and (max-width:1180px) {
   .sf-home .main-panel { padding-top:calc(58px + env(safe-area-inset-top)); padding-bottom:calc(8px + env(safe-area-inset-bottom)); }
   .sf-shell .topbar { height:calc(68px + env(safe-area-inset-top)); padding-top:calc(6px + env(safe-area-inset-top)); padding-bottom:6px; }
