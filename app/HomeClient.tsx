@@ -9,6 +9,7 @@ import { toast } from "./toast";
 import { SESSION_EXPIRED, tokenRejected } from "./tokenRejected";
 import HomePaymentModal from "./HomePaymentModal";
 import { PAYMENTS_OPEN } from "./payments";
+import { type PayState, usePayState } from "./usePayState";
 import { useSceneMotion } from "./components/scene/LivingScene";
 import { startSceneMotion, type SceneMotion } from "./components/scene/sceneMotion";
 import { CAULDRON_TALL } from "./dashboard/scene";
@@ -333,7 +334,17 @@ function ScrollButton({ paint, label, onClick }: { paint: "parchment" | "jade"; 
   );
 }
 
-function Home({ onSignIn, onPay, loggedIn }: { onSignIn: () => void; onPay: () => void; loggedIn: boolean }) {
+/** The same scroll as a notice instead of a button, once there is nothing left to pay. */
+function PaidScroll() {
+  return (
+    <div className="scroll-btn jade is-paid">
+      <img src="/buttons/scroll-jade-still.webp" width={660} height={264} alt="" draggable={false} />
+      <span><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12.8l5 5L19.5 7" /></svg>Paid</b></span>
+    </div>
+  );
+}
+
+function Home({ onSignIn, onPay, loggedIn, payState }: { onSignIn: () => void; onPay: () => void; loggedIn: boolean; payState: PayState }) {
   return (
     <section className="main-panel" id="home">
       <div className="hero-mark">
@@ -344,7 +355,11 @@ function Home({ onSignIn, onPay, loggedIn }: { onSignIn: () => void; onPay: () =
       <div className="bottom-area">
         <div className="home-actions">
           <ScrollButton paint="parchment" label={loggedIn ? "Dashboard" : "Sign In"} onClick={onSignIn} />
-          {PAYMENTS_OPEN && loggedIn && <ScrollButton paint="jade" label="Pay Now" onClick={onPay} />}
+          {PAYMENTS_OPEN && loggedIn && (payState === "paid" ? <PaidScroll /> : (
+            <div className="pay-slot" data-checking={payState === "checking" || undefined}>
+              <ScrollButton paint="jade" label="Pay Now" onClick={onPay} />
+            </div>
+          ))}
         </div>
         <div className="socials" aria-label="Social media links">
           <a href="https://www.facebook.com/springfest.iitkgp" aria-label="Facebook" title="Facebook"><svg viewBox="0 0 24 24"><path d="M13.7 21v-8h2.7l.4-3.1h-3.1v-2c0-.9.3-1.5 1.6-1.5H17V3.6c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2.1H7.5V13h2.8v8h3.4z" /></svg></a>
@@ -1542,6 +1557,7 @@ export default function HomeClient() {
   const router = useRouter();
   const [session, setSession] = useState<Session | null>(null); // { token, user }
   const [payModalOpen, setPayModalOpen] = useState(false);
+  const { state: payState, refresh: refreshPayState } = usePayState(PAYMENTS_OPEN ? session?.token : undefined, session?.user.id);
 
   // Restore a saved session
   useEffect(() => {
@@ -1574,6 +1590,7 @@ export default function HomeClient() {
   }, [go]);
 
   const handlePaymentSuccess = useCallback((mode: "Individual" | "Contingent") => {
+    refreshPayState();
     if (mode !== "Individual") return;
     setSession((prev) => {
       if (!prev) return prev;
@@ -1581,7 +1598,7 @@ export default function HomeClient() {
       try { localStorage.setItem(SESSION_KEY, JSON.stringify(next)); } catch { /* ignore */ }
       return next;
     });
-  }, []);
+  }, [refreshPayState]);
 
   const closePayModal = useCallback(() => setPayModalOpen(false), []);
   const openPayModal = useCallback(() => setPayModalOpen(true), []);
@@ -1591,7 +1608,7 @@ export default function HomeClient() {
       <HomeBackground />
       {view === "home" ? (
         <div className="sf-home"><div className="frame">
-          <Home loggedIn={!!session} onSignIn={() => (session ? router.push("/dashboard") : go("signin"))} onPay={openPayModal} />
+          <Home loggedIn={!!session} onSignIn={() => (session ? router.push("/dashboard") : go("signin"))} onPay={openPayModal} payState={payState} />
           {PAYMENTS_OPEN && session && payModalOpen && (
             <HomePaymentModal
               session={session}

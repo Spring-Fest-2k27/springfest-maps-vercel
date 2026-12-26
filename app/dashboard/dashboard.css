@@ -219,3 +219,6 @@ html:has(.sf-shell.sf-dashboard-route), body:has(.sf-shell.sf-dashboard-route) {
 .sf-dashboard .sf-barcode { width: min(100%, 260px); margin-bottom: 22px; padding: 10px 8px 8px; border-radius: 8px; background: #fff8ea; text-align: center; }
 .sf-dashboard .sf-barcode svg { display: block; }
 .sf-dashboard .sf-barcode-text { display: block; margin-top: 4px; color: #140406; font-size: 15px; letter-spacing: 0.12em; }
+.sf-dashboard .team-count { margin: 10px 0 4px; font-weight: 500; }
+.sf-dashboard .members .pill-btn { min-height: 44px; }
+.sf-dashboard .pill-btn:disabled { opacity: 0.5; cursor: not-allowed; }

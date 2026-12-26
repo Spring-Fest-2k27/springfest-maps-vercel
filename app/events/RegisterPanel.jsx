@@ -143,18 +143,18 @@ function RegisterForm({ ev, session, min, max, onDone }) {
 /* ------------------------------------------------------------------ */
 /*  Already registered: members, add, remove, deregister               */
 /* ------------------------------------------------------------------ */
-function ManageTeam({ ev, session, max, onGone }) {
-  const [state, setState] = useState({ status: max === 1 ? "ready" : "loading", members: [], error: "" });
+function ManageTeam({ ev, session, min, max, onGone }) {
+  const solo = !ev.is_group; // what the server goes by: only group events have a team
+  const [state, setState] = useState({ status: solo ? "ready" : "loading", members: [], error: "" });
   const [busy, setBusy] = useState(false);
   const [bad, setBad] = useState(""); // only for input mistakes: results are shown as toasts
-  const solo = max === 1;
   const [confirm, setConfirm] = useState(null);
   const [add, setAdd] = useState(blank());
 
   const load = useCallback(async () => {
     setState((s) => ({ ...s, status: "loading" }));
     try {
-      const members = await api.getMembers(session.token, ev.id);
+      const members = await api.getTeam(session.token, ev.id);
       setState({ status: "ready", members, error: "" });
     } catch (e) {
       setState({ status: "error", members: [], error: e.message });
@@ -187,7 +187,14 @@ function ManageTeam({ ev, session, max, onGone }) {
   };
 
   const members = state.members;
-  const canAdd = ev.is_group && max > 1 && members.length < max;
+  const same = (a, b) => Boolean(a && b) && String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
+  const isMe = (m) => same(m.sfId, session.user.sfId) || same(m.email, session.user.email);
+  const leader = members.find((m) => m.isAdmin);
+  /* the server lets only the leader change the team; if it didn't say who leads, let it decide */
+  const canManage = solo || (state.status === "ready" && (!leader || isMe(leader)));
+  const canAdd = !solo && canManage && ev.event_status && members.length < max;
+  const atMinimum = members.length <= min;
+  const showRemove = !solo && canManage && members.length > 1;
 
   const addMember = (e) => {
     e.preventDefault();
@@ -210,19 +217,15 @@ function ManageTeam({ ev, session, max, onGone }) {
     run(
       () => api.deregisterMembers(session.token, ev.id, [{ email: m.email, sfId: m.sfId }]),
       `${m.sfId} removed.`,
-      async () => {
-        if (members.length <= 1) onGone();
-        else await load();
-      }
+      load
     );
   };
 
   const leave = () => {
-    const alone = members.length <= 1;
-    const key = alone ? "leave" : "team";
+    const key = solo ? "leave" : "team";
     if (confirm !== key) return setConfirm(key);
-    if (alone) {
-      const me = members[0] || { email: session.user.email, sfId: session.user.sfId };
+    if (solo) {
+      const me = session.user;
       run(() => api.deregisterMembers(session.token, ev.id, [{ email: me.email, sfId: me.sfId }]), "You’re deregistered.", onGone);
     } else {
       run(() => api.deregisterTeam(session.token, ev.id), "Your team has been deregistered.", onGone);
@@ -236,7 +239,7 @@ function ManageTeam({ ev, session, max, onGone }) {
         <div>
           <h3 className="reg-h">You’re registered</h3>
           <p className="reg-hint">
-            {ev.is_group && max > 1 ? "Manage your team below." : "See you at the event."}
+            {solo || !canManage ? "See you at the event." : "Manage your team below."}
           </p>
         </div>
       </div>
@@ -250,9 +253,12 @@ function ManageTeam({ ev, session, max, onGone }) {
       )}
 
       {members.length > 0 && (
+        <p className="team-count">Your team: {members.length} {members.length === 1 ? "person" : "people"}</p>
+      )}
+      {members.length > 0 && (
         <ul className="members">
           {members.map((m) => {
-            const me = m.sfId && m.sfId === session.user.sfId;
+            const me = isMe(m);
             const key = `rm:${m.sfId}`;
             return (
               <li key={m.sfId || m.email}>
@@ -261,8 +267,8 @@ function ManageTeam({ ev, session, max, onGone }) {
                   <b>{m.name || m.sfId}{me ? " (you)" : ""}{m.isAdmin ? " · leader" : ""}</b>
                   <small>{m.sfId}{m.email ? ` · ${m.email}` : ""}</small>
                 </span>
-                {members.length > 1 && !me && (
-                  <button type="button" className={`pill-btn ${confirm === key ? "danger" : ""}`} disabled={busy} onClick={() => removeMember(m)}>
+                {showRemove && !me && (
+                  <button type="button" className={`pill-btn ${confirm === key ? "danger" : ""}`} disabled={busy || atMinimum} onClick={() => removeMember(m)}>
                     {confirm === key ? "Confirm" : "Remove"}
                   </button>
                 )}
@@ -270,6 +276,16 @@ function ManageTeam({ ev, session, max, onGone }) {
             );
           })}
         </ul>
+      )}
+
+      {showRemove && atMinimum && (
+        <p className="reg-hint">
+          {members.length === min ? `This event needs at least ${min} people, so nobody can be removed right now. ` : ""}
+          {canAdd ? "To swap someone, add the new person first." : ev.event_status ? "To change the team, deregister it and register again." : "Registrations are closed, so nobody new can join."}
+        </p>
+      )}
+      {!canManage && leader && (
+        <p className="reg-hint">Only {leader.name || leader.sfId}, who registered this team, can add or remove people.</p>
       )}
 
       {canAdd && (
@@ -295,7 +311,7 @@ function ManageTeam({ ev, session, max, onGone }) {
 
       {bad && <p className="note error" role="alert">{bad}</p>}
 
-      <div className="reg-actions">
+      {canManage && <div className="reg-actions">
         <button type="button" className={`btn ghost small ${confirm === "leave" || confirm === "team" ? "danger" : ""}`} disabled={busy} onClick={leave}>
           {confirm === "leave" || confirm === "team"
             ? "Tap again to confirm"
@@ -303,7 +319,7 @@ function ManageTeam({ ev, session, max, onGone }) {
             ? "Deregister entire team"
             : "Deregister"}
         </button>
-      </div>
+      </div>}
     </div>
   );
 }
@@ -315,7 +331,7 @@ export default function RegisterPanel({ ev, session, registered, onRegistered, o
   const min = Math.max(1, ev.min_participation || 1);
   const max = Math.max(min, ev.max_participation || min);
 
-  if (!ev.event_status) {
+  if (!ev.event_status && !(registered && session && !session.expired)) {
     return <div className="reg-box"><p className="note">Registrations for this event are closed.</p></div>;
   }
 
@@ -336,7 +352,7 @@ export default function RegisterPanel({ ev, session, registered, onRegistered, o
   return (
     <div className="reg-box">
       {registered ? (
-        <ManageTeam ev={ev} session={session} max={max} onGone={() => onUnregistered(ev.id)} />
+        <ManageTeam ev={ev} session={session} min={min} max={max} onGone={() => onUnregistered(ev.id)} />
       ) : (
         <RegisterForm
           ev={ev}
