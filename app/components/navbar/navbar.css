@@ -1,13 +1,15 @@
-/* Phones and tablets: the menu in layout.tsx lists every page, so the groups dissolve into its grid. */
+/* as narrow as Oswald, so the row keeps its width while the real font is on its way */
+@font-face { font-family: "Oswald Stand-in"; src: local("Arial"), local("Helvetica"), local("Roboto"); size-adjust: 71%; }
+
+/* Phones and tablets use the full-screen menu in layout.tsx. */
 @media (max-width: 1180px) {
-  .nav-cord, .nav-cloud, .nav-lantern, .nav-name { display: none; }
-  .nav-group, .nav-board { display: contents; }
+  .nav-cord, .nav-cloud, .nav-lantern { display: none; }
   .sf-shell .no-brands .brand { display: none; }
 }
 
 @media (min-width: 1181px) {
   .sf-shell .topbar .sf-route-back { display: none; }
-  .sf-shell .topbar.topbar { height: 72px; padding: 0 40px; background: none; }
+  .sf-shell .topbar.topbar { height: 72px; padding: 0 clamp(20px, 10vw - 98px, 40px); background: none; }
   /* night sky behind the names, so they read over any page */
   .sf-shell .topbar::before {
     content: ""; position: absolute; inset: 0 0 -14px; z-index: -1; pointer-events: none;
@@ -16,23 +18,20 @@
   .sf-shell .topbar .brand { width: 54px; height: 54px; }
 
   .sf-shell .topbar .topnav {
-    position: relative; align-self: start; height: 64px; padding: 0 58px; gap: clamp(30px, 3.4vw, 50px);
+    --gap: clamp(19px, 5.6vw - 47px, 38px);
+    position: relative; align-self: start; height: 64px; padding: 0 16px; gap: var(--gap);
     animation: nav-lowered 0.7s cubic-bezier(0.3, 1.3, 0.5, 1) both;
   }
-  .nav-group { position: relative; }
-  .sf-shell .topnav > .nav-link, .nav-name {
-    position: relative; display: flex; align-items: center; gap: 7px; height: 50px; margin: 0 0 8px; padding: 0; border: 0; background: none;
-    color: #f8e3bb; font: 400 19px "Oswald", sans-serif; letter-spacing: 0.035em; text-transform: uppercase; white-space: nowrap;
-    cursor: pointer; transition: color 0.2s;
+  .sf-shell .topbar .nav-link {
+    position: relative; display: flex; align-items: center; height: 50px; margin: 0 0 8px; padding: 0;
+    color: #f8e3bb; font: 400 clamp(15px, 0.845vw + 5px, 18px) "Oswald", "Oswald Stand-in", sans-serif; letter-spacing: 0.035em; transition: color 0.2s;
   }
   /* the whole gap between two names can be clicked */
-  .sf-shell .topnav > .nav-link::before, .nav-name::before { content: ""; position: absolute; inset: 0 calc(clamp(30px, 3.4vw, 50px) / -2) -14px; }
-  .sf-shell .topnav .nav-link:hover, .nav-name:hover, .shown > .nav-name { color: #fffaf0; text-shadow: none; }
-  .sf-shell .topnav .nav-link.active, .nav-name.active { color: #ffc23d; }
-  .nav-name svg { width: 13px; height: 10px; margin-top: 2px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: rotate 0.3s cubic-bezier(0.3, 1.6, 0.5, 1); }
-  .shown > .nav-name svg { rotate: 180deg; }
-  .sf-shell .topnav .nav-link:focus-visible, .nav-name:focus-visible { outline: none; }
-  .sf-shell .topnav > .nav-link:focus-visible::before, .nav-name:focus-visible::before { inset: 7px -9px; border-radius: 4px; box-shadow: 0 0 0 2px #ffd36b; }
+  .sf-shell .topnav .nav-link::before { content: ""; position: absolute; inset: 0 calc(var(--gap) / -2); }
+  .sf-shell .topbar .nav-link:hover { color: #fffaf0; text-shadow: none; }
+  .sf-shell .topbar .nav-link.active { color: #ffc23d; }
+  .sf-shell .topnav .nav-link:focus-visible { outline: none; }
+  .sf-shell .topnav .nav-link:focus-visible::before { inset: 8px -8px; border-radius: 4px; box-shadow: 0 0 0 2px #ffd36b; }
 
   /* the gold cord and the clouds it is tied to */
   .nav-cord { position: absolute; left: 0; top: 49px; width: 100%; height: 22px; pointer-events: none; }
@@ -48,42 +47,11 @@
   .nav-lantern { position: absolute; left: 0; top: 53px; z-index: 2; width: 0; height: 0; opacity: 0; transition: opacity 0.2s; pointer-events: none; }
   .nav-lantern[data-shown] { opacity: 1; }
   .nav-lantern-art { display: block; position: absolute; left: -19px; top: -1px; width: 38px; height: 54px; max-width: none; user-select: none; }
-
-  /* a small lacquered board on two threads, hung beside the lantern so both can be seen */
-  .nav-board {
-    position: absolute; left: calc(50% + 28px); top: 72px; z-index: 1; min-width: 186px; padding: 7px;
-    border: 2px solid #c98a2e; border-radius: 5px; background: #2a0812; box-shadow: 0 0 0 2px #14040a, 0 12px 22px rgba(8, 0, 6, 0.5);
-    transform-origin: 50% -16px; transform: perspective(700px) rotateX(-70deg); opacity: 0; visibility: hidden;
-    transition: transform 0.14s ease-in, opacity 0.14s, visibility 0s 0.14s;
-  }
-  .shown > .nav-board { transform: none; opacity: 1; visibility: visible; transition: opacity 0.12s; animation: nav-board 0.62s cubic-bezier(0.35, 0, 0.3, 1); }
-  /* the threads; the box around them also keeps the board open while the mouse travels to it */
-  .nav-board::before {
-    content: ""; position: absolute; left: -66px; right: -10px; top: -24px; bottom: calc(100% + 2px);
-    background: linear-gradient(#c98a2e, #c98a2e) 86px 1px / 2px 100% no-repeat, linear-gradient(#c98a2e, #c98a2e) calc(100% - 30px) 1px / 2px 100% no-repeat;
-  }
-  .nav-board::after { content: ""; position: absolute; z-index: -1; left: -66px; top: -24px; bottom: 0; width: 66px; }
-  .sf-shell .nav-board .nav-link {
-    position: relative; display: flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 3px;
-    color: #f8e3bb; font: 400 17px "Oswald", sans-serif; letter-spacing: 0.035em; transition: color 0.15s, background-color 0.15s;
-  }
-  .sf-shell .nav-board .nav-link + .nav-link { margin-top: 1px; box-shadow: 0 -1px #5a2422; }
-  .sf-shell .nav-board .nav-link:hover { background: #6d1420; }
-  .sf-shell .nav-board .nav-link:focus-visible { box-shadow: inset 0 0 0 2px #ffd36b; }
 }
 
 /* let down once, when the site opens */
 @keyframes nav-lowered { from { transform: translateY(-110px); } }
-/* drops from the cord and rocks to rest */
-@keyframes nav-board {
-  0% { transform: perspective(700px) rotateX(-80deg); }
-  40% { transform: perspective(700px) rotateX(20deg); }
-  68% { transform: perspective(700px) rotateX(-9deg); }
-  86% { transform: perspective(700px) rotateX(3deg); }
-  100% { transform: none; }
-}
 
 @media (prefers-reduced-motion: reduce) {
-  .sf-shell .topbar .topnav, .shown > .nav-board { animation: none; }
-  .nav-board, .nav-name svg { transition: none; }
+  .sf-shell .topbar .topnav { animation: none; }
 }
