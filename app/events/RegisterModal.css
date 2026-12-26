@@ -229,7 +229,7 @@
     width: 56.18%;
     height: 62.99%;
   }
-  .events-page .m-body { padding: clamp(14px, 3.2cqw, 30px) clamp(16px, 3.4cqw, 34px) 28px; }
+  .events-page .m-body { padding: clamp(14px, 3.2cqw, 30px) clamp(16px, 3.4cqw, 34px) 64px; }
   .events-page .ev-title, .events-page .ev-meta { padding-right: 15%; }
 }
 
@@ -399,14 +399,116 @@
   align-items: center;
 }
 
-/* rules */
-.events-page .rules { border-top: 1px solid rgba(201, 138, 58, 0.45); padding-top: 12px; margin-bottom: 8px; }
-.events-page .rules summary { cursor: pointer; font: 600 1.2rem "Cormorant Garamond", serif; color: var(--gold-soft); list-style: none; }
-.events-page .rules summary::-webkit-details-marker { display: none; }
-.events-page .rules summary::before { content: "▸"; display: inline-block; margin-right: 8px; transition: transform 0.2s var(--ease); }
-.events-page .rules[open] summary::before { transform: rotate(90deg); }
-.events-page .rules ul { margin: 12px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; }
-.events-page .rules li { font-size: 0.98rem; line-height: 1.55; color: var(--paper-dim); white-space: pre-line; overflow-wrap: anywhere; }
+/* rules and judging criteria: solid panels, so the painted moon and pagoda never sit behind the text */
+.events-page .rules,
+.events-page .rl-judge {
+  margin: 0 0 16px;
+  padding: 18px 20px 20px;
+  border: 1.5px solid rgba(201, 138, 58, 0.65);
+  border-radius: 6px;
+  background: rgba(5, 10, 32, 0.88);
+}
+.events-page .rl-h {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0;
+  font: 700 1.5rem/1.1 "Cormorant Garamond", serif;
+  color: var(--gold-soft);
+}
+.events-page .rl-h::after { /* brass line running out from the heading */
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--brass), rgba(201, 138, 58, 0.15));
+}
+.events-page summary.rl-h { min-height: 44px; margin: -10px 0 -4px; cursor: pointer; list-style: none; }
+.events-page summary.rl-h::-webkit-details-marker { display: none; }
+.events-page summary.rl-h::before { /* fold arrow, drawn at the far end */
+  content: "";
+  order: 3;
+  width: 9px;
+  height: 9px;
+  margin: 0 4px 4px 0;
+  border: solid var(--brass-hi);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  transition: transform 0.25s var(--ease);
+}
+.events-page .rules[open] > summary.rl-h::before { transform: translateY(4px) rotate(225deg); }
+.events-page summary.rl-h:focus-visible { outline: 2px solid var(--paper); outline-offset: 2px; border-radius: 4px; }
+
+.events-page .rl-round { margin-top: 14px; }
+.events-page .rl-round + .rl-round { margin-top: 24px; }
+.events-page .rl-title { /* a round: Prelims, Finals */
+  width: fit-content;
+  margin: 0 0 14px;
+  padding: 6px 16px;
+  border: 1.5px solid var(--brass);
+  border-radius: 5px;
+  background: linear-gradient(#8c0a0a, #650606);
+  font: 700 1.12rem/1.2 "Cormorant Garamond", serif;
+  color: #ffe6a6;
+}
+
+.events-page .rl-list { margin: 0; padding: 0; list-style: none; counter-reset: rule; display: grid; }
+.events-page .rl-list > li {
+  position: relative;
+  counter-increment: rule;
+  min-height: 34px;
+  padding: 11px 0 11px 48px;
+  font-size: 1.06rem;
+  line-height: 1.5;
+  color: #eadfb9;
+  overflow-wrap: anywhere;
+}
+.events-page .rl-list > li + li { border-top: 1px solid rgba(201, 138, 58, 0.24); }
+.events-page .rl-list > li::before { /* red lacquer seal with the rule number */
+  content: counter(rule);
+  position: absolute;
+  left: 0;
+  top: 9px;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--brass-hi);
+  border-radius: 50%;
+  background: #7d0909;
+  box-shadow: inset 0 0 0 2px #4a0404;
+  font: 500 0.95rem/1 "Oswald", sans-serif;
+  color: #ffe6a6;
+}
+.events-page .rl-label { display: block; font-weight: 600; color: var(--gold-soft); }
+.events-page .rl-list a { color: var(--gold-soft); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.events-page .rl-list a:hover { color: #fff1cf; }
+.events-page .rl-list a:focus-visible { outline: 2px solid var(--paper); outline-offset: 2px; border-radius: 2px; }
+.events-page .rl-subs { margin: 8px 0 2px; padding: 0; list-style: none; display: grid; gap: 5px; }
+.events-page .rl-subs li { position: relative; padding-left: 18px; }
+.events-page .rl-subs li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 0.58em;
+  width: 7px;
+  height: 7px;
+  background: var(--brass-hi);
+  transform: rotate(45deg);
+}
+
+/* judging criteria: what is scored, how many points, and how much weight it carries */
+.events-page .rl-scores { margin: 16px 0 0; padding: 0; list-style: none; display: grid; gap: 16px; }
+.events-page .rl-scores li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 7px 16px; }
+.events-page .rl-what { font-size: 1.08rem; line-height: 1.35; color: var(--paper); overflow-wrap: anywhere; }
+.events-page .rl-pts { font-size: 0.98rem; color: var(--paper-dim); white-space: nowrap; }
+.events-page .rl-pts b { margin-right: 2px; font: 500 1.25rem/1 "Oswald", sans-serif; color: var(--gold-soft); }
+.events-page .rl-bar { grid-column: 1 / -1; height: 8px; border-radius: 4px; background: rgba(201, 138, 58, 0.22); overflow: hidden; }
+.events-page .rl-bar i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, #b3261a, var(--brass-hi)); transform-origin: 0 50%; animation: rlFill 0.8s 0.15s var(--ease) both; }
+@keyframes rlFill { from { transform: scaleX(0); } }
+.events-page .rl-tags { margin: 14px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
+.events-page .rl-tags li { padding: 6px 13px; border: 1px solid var(--brass); border-radius: 5px; background: rgba(109, 8, 8, 0.45); }
+.events-page .rl-tags .rl-what { font-size: 1rem; }
+.events-page .rl-note { margin: 16px 0 0; font: italic 500 1.05rem/1.45 "Cormorant Garamond", serif; color: var(--paper-dim); }
 
 /* narrow content column (phones, small windows): stack the member fields */
 @container mc (max-width: 560px) {
@@ -418,8 +520,10 @@
   }
   .events-page .add-row { grid-template-columns: 1fr; }
   .events-page .reg-box { padding: 14px; }
+  .events-page .rules, .events-page .rl-judge { padding: 16px 14px 18px; }
+  .events-page .rl-list > li { padding-left: 43px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .events-page .modal-root, .events-page .modal, .events-page .detail-in, .events-page .check-path { animation-duration: 0.01s !important; animation-delay: 0s !important; }
+  .events-page .modal-root, .events-page .modal, .events-page .detail-in, .events-page .check-path, .events-page .rl-bar i { animation-duration: 0.01s !important; animation-delay: 0s !important; }
 }

@@ -63,11 +63,11 @@ function ModalPaymentForm({
 
   return (
     <form onSubmit={form.handleSubmit} noValidate>
-      <p className="note" style={{ margin: "0 0 2px" }}>
-        {paymentType === "Contingent" && contingent
-          ? `Paying for ${contingent.contingent_name} (${contingent.id}) · Common accommodation`
-          : "Individual accommodation · Common · Powered by Razorpay"}
-      </p>
+      {paymentType === "Contingent" && contingent && (
+        <p className="note" style={{ margin: "0 0 2px" }}>
+          Paying for {contingent.contingent_name} ({contingent.id})
+        </p>
+      )}
 
       <div className="grid">
         <div className="field">
@@ -230,7 +230,7 @@ export default function HomePaymentModal({
           </button>
 
           <div className="sf-pay-scroll">
-            <img className="alogo" src="/assets/springfest-logo.webp" alt="Spring Fest — 68th Edition" />
+            <img className="alogo" src="/assets/springfest-logo.webp" alt="Spring Fest 68th Edition" />
           <h1 id="sf-pay-title">Accommodation Payment</h1>
 
           {membersState.status === "loading" ? (
@@ -295,7 +295,7 @@ export default function HomePaymentModal({
 
               {contingent && !isLeader && (
                 <p className="hint" style={{ marginBottom: 14 }}>
-                  Contingent: {contingent.contingent_name} ({contingent.id}) — contingent payment is only available for the contingent leader.
+                  Contingent: {contingent.contingent_name} ({contingent.id}). Contingent payment is only available for the contingent leader.
                 </p>
               )}
 

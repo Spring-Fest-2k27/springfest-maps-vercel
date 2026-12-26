@@ -336,7 +336,7 @@ function Home({ onSignIn, onPay, loggedIn }: { onSignIn: () => void; onPay: () =
   return (
     <section className="main-panel" id="home">
       <div className="hero-mark">
-        <img src="/assets/springfest-logo-bright.webp" width={1506} height={627} alt="Spring Fest — 68th Edition" />
+        <img src="/assets/springfest-logo-bright.webp" width={1506} height={627} alt="Spring Fest 68th Edition" />
       </div>
       <div className="divider" aria-hidden="true"><i /></div>
 
@@ -399,7 +399,7 @@ function PasswordInput(props: React.InputHTMLAttributes<HTMLInputElement>) {
 function AuthHeader({ title }: { title: string }) {
   return (
     <header>
-      <img className="alogo" src="/assets/springfest-logo.webp" alt="Spring Fest — 68th Edition" />
+      <img className="alogo" src="/assets/springfest-logo.webp" alt="Spring Fest 68th Edition" />
       <h1>{title}</h1>
     </header>
   );
@@ -950,7 +950,7 @@ function participationSummary(ev: EventDetails | null, isGroup: boolean) {
   const max = Math.max(min, ev.max_participation || min);
   if (max === 1) return "Solo";
   if (min === max) return `Team of ${min}`;
-  return `Team of ${min}–${max}`;
+  return `Team of ${min} to ${max}`;
 }
 
 function RegisteredEventCard({

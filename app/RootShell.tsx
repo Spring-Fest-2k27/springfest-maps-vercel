@@ -45,9 +45,6 @@ function Topbar({ pathname, onHome, onBack }: { pathname: string; onHome: () => 
             <Link className="brand" href="/" onClick={onHome}>
               <img src="/assets/logo-springfest.webp" alt="Spring Fest" />
             </Link>
-            <a className="brand" href="https://www.iitkgp.ac.in" target="_blank" rel="noreferrer">
-              <img src="/assets/logo-iitkgp.webp" alt="IIT Kharagpur" />
-            </a>
           </div>
         ) : (
           <button className="sf-route-back" type="button" onClick={onBack} aria-label="Go back">
@@ -56,6 +53,11 @@ function Topbar({ pathname, onHome, onBack }: { pathname: string; onHome: () => 
           </button>
         )}
       </div>
+      {isHome && (
+        <a className="brand brand-kgp" href="https://www.iitkgp.ac.in" target="_blank" rel="noreferrer">
+          <img src="/assets/logo-iitkgp.webp" alt="IIT Kharagpur" />
+        </a>
+      )}
       <button ref={btnRef} className="nav-toggle" type="button" aria-label={open ? "Close menu" : "Menu"} aria-expanded={open} aria-controls="topnav" onClick={() => setOpen((o) => !o)}>
         <svg viewBox="0 0 24 24"><path d="M4 7h16" /><path d="M4 12h16" /><path d="M4 17h16" /></svg>
       </button>

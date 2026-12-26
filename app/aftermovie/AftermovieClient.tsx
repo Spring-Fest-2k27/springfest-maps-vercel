@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 
 const films = [
   { year: 2025, id: "zQKl8S2yNoM", title: "Magical Masquerade", sign: "masquerade" },
@@ -18,16 +18,28 @@ function Courtyard() {
 }
 
 export default function AftermovieClient() {
-  const [selection, select] = useState({ index: 0, session: 0 });
+  const [selection, select] = useState({ index: 0, session: 0, visit: 0 });
   const film = films[selection.index];
+  const screen = useRef<HTMLDivElement>(null);
+
+  // Visited pages stay alive in the background, and the player would keep playing there.
+  // Leaving empties it at once and puts a fresh, paused player in place for the next visit.
+  useLayoutEffect(() => {
+    const box = screen.current;
+    return () => {
+      box?.querySelector("iframe")?.contentWindow?.location.replace("about:blank");
+      select((prev) => ({ index: prev.index, session: 0, visit: prev.visit + 1 }));
+    };
+  }, []);
+
   return (
     <section className="sf-cinema" aria-label="Aftermovies">
       <h1>Aftermovies</h1>
       <div id="stage">
         <Courtyard />
-        <div id="screen">
+        <div id="screen" ref={screen}>
           <iframe
-            key={selection.session}
+            key={`${selection.visit}-${selection.session}`}
             title={`Spring Fest ${film.year} aftermovie`}
             src={`https://www.youtube-nocookie.com/embed/${film.id}?playsinline=1&rel=0&autoplay=${selection.session ? 1 : 0}`}
             allow="autoplay; encrypted-media; picture-in-picture; fullscreen; accelerometer; gyroscope"
@@ -38,7 +50,7 @@ export default function AftermovieClient() {
         <nav aria-label="Play an aftermovie">
           {films.map(({ year, title, sign }, index) => (
             <button type="button" key={year} aria-pressed={selection.index === index}
-              onClick={() => select(prev => ({ index, session: prev.session + 1 }))}>
+              onClick={() => select(prev => ({ ...prev, index, session: prev.session + 1 }))}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={`/aftermovie/sign-${sign}.webp`} alt={`${year} ${title}`} />
             </button>
