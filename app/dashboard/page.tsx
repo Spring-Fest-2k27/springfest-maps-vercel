@@ -1,6 +1,7 @@
+import { PerVisitor } from "../home-shell-context";
 import DashboardClient from "./DashboardClient";
 import "./dashboard.css";
 
 export default function Page() {
-  return <DashboardClient />;
+  return <PerVisitor><DashboardClient /></PerVisitor>;
 }

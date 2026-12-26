@@ -62,7 +62,7 @@ export default function AssetLoader() {
   useEffect(() => {
     let here = true;
     const art = PAGE_ART[pathname];
-    // pages that are not in the list (maps, dashboard, not found) are ready when the browser says so
+    // pages that are not in the list (maps, not found) are ready when the browser says so
     current = art ? Promise.all(art.map((a) => fetchArt(a, "high"))) : windowLoaded();
     // a page that sends the visitor elsewhere hands over to the page they land on
     void Promise.all([current, fonts()]).then(() => { if (here) openSite(); });

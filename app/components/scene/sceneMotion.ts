@@ -167,12 +167,21 @@ export function startSceneMotion(img: HTMLImageElement, canvas: HTMLCanvasElemen
   };
 
   const play = ({ gl, time }: Prepared, w: number, h: number) => {
+    const paint = (now: number) => {
+      gl.uniform1f(time, (now / 1000) % 1000);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    };
 
+    // Setting a canvas's size wipes it to black, so only do it when the size is new, and repaint before it is shown.
     resize = new ResizeObserver(() => {
       const scale = Math.min(window.devicePixelRatio || 1, 1.5);
-      canvas.width = Math.min(w, Math.round(Math.max(canvas.clientWidth, (canvas.clientHeight * w) / h) * scale));
-      canvas.height = Math.round((canvas.width * h) / w);
-      gl.viewport(0, 0, canvas.width, canvas.height);
+      const width = Math.min(w, Math.round(Math.max(canvas.clientWidth, (canvas.clientHeight * w) / h) * scale));
+      const height = Math.round((width * h) / w);
+      if (!width || (canvas.width === width && canvas.height === height)) return;
+      canvas.width = width;
+      canvas.height = height;
+      gl.viewport(0, 0, width, height);
+      paint(performance.now());
     });
     resize.observe(canvas);
 
@@ -181,8 +190,7 @@ export function startSceneMotion(img: HTMLImageElement, canvas: HTMLCanvasElemen
       frame = requestAnimationFrame(draw); // paused by the browser while the tab is hidden
       if (now - last < 31) return;
       last = now;
-      gl.uniform1f(time, (now / 1000) % 1000);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      paint(now);
       canvas.style.opacity = "1";
     };
     frame = requestAnimationFrame(draw);
