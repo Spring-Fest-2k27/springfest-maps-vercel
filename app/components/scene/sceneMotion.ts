@@ -105,6 +105,10 @@ function drawMask(motion: SceneMotion, w: number, h: number) {
   return mask;
 }
 
+type Prepared = { gl: WebGLRenderingContext; time: WebGLUniformLocation | null; src: string; motion: SceneMotion };
+/** Next keeps a visited page's canvas, so a painting that was set up once can simply carry on. */
+const prepared = new WeakMap<HTMLCanvasElement, Prepared>();
+
 /** Starts the animation and returns its clean-up. Does nothing for reduced motion or without WebGL. */
 export function startSceneMotion(img: HTMLImageElement, canvas: HTMLCanvasElement, motion: SceneMotion): () => void {
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return () => {};
@@ -112,7 +116,16 @@ export function startSceneMotion(img: HTMLImageElement, canvas: HTMLCanvasElemen
   let frame = 0;
   let resize: ResizeObserver | undefined;
 
-  const begin = () => {
+  const begin = async () => {
+    if (stopped) return;
+    const w = img.naturalWidth;
+    const h = img.naturalHeight;
+    const src = img.currentSrc;
+    const ready = prepared.get(canvas);
+    if (ready && ready.src === src && ready.motion === motion && !ready.gl.isContextLost()) return play(ready, w, h);
+    // Unpacks the painting in the background, from the copy the browser already has. Handing over the <img> itself,
+    // here or to WebGL, would freeze the page while it opens.
+    const art = await fetch(src).then((r) => r.blob()).then((file) => createImageBitmap(file)).catch(() => img);
     if (stopped) return;
     const gl = canvas.getContext("webgl", { alpha: false, antialias: false, powerPreference: "low-power" });
     if (!gl) return;
@@ -131,9 +144,7 @@ export function startSceneMotion(img: HTMLImageElement, canvas: HTMLCanvasElemen
     const p = gl.getAttribLocation(program, "p");
     gl.enableVertexAttribArray(p);
     gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0);
-    const w = img.naturalWidth;
-    const h = img.naturalHeight;
-    [img, drawMask(motion, w, h)].forEach((source, unit) => {
+    [art, drawMask(motion, w, h)].forEach((source, unit) => {
       gl.activeTexture(gl.TEXTURE0 + unit);
       gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, source);
@@ -149,7 +160,13 @@ export function startSceneMotion(img: HTMLImageElement, canvas: HTMLCanvasElemen
     gl.uniform1f(at("poolTop"), !pool ? 2 : (isOutline(pool) ? Math.min(...pool.map(([, y]) => y)) : pool[1]) / h);
     const fall = motion.flow.find((f) => f.ends)?.rect;
     gl.uniform1f(at("lip"), fall ? (fall[1] + fall[3] * LIP) / h : -1);
-    const time = at("t");
+    if ("close" in art) art.close();
+    const scene = { gl, time: at("t"), src, motion };
+    prepared.set(canvas, scene);
+    play(scene, w, h);
+  };
+
+  const play = ({ gl, time }: Prepared, w: number, h: number) => {
 
     resize = new ResizeObserver(() => {
       const scale = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -171,7 +188,7 @@ export function startSceneMotion(img: HTMLImageElement, canvas: HTMLCanvasElemen
     frame = requestAnimationFrame(draw);
   };
 
-  if (img.complete && img.naturalWidth) begin();
+  if (img.complete && img.naturalWidth) void begin();
   else img.addEventListener("load", begin, { once: true });
 
   return () => {

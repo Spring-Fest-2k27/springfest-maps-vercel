@@ -1,0 +1,30 @@
+import "./preloader.css";
+
+/** Shortest time the bar takes to crawl to 90%, and the longest it waits there for a slow connection. */
+const CRAWL = 2400;
+const LIMIT = 6000;
+
+/* Plain script, so it runs before anything is painted and needs nothing else to have loaded. It only sets an
+   attribute on <html>; without it (or on later loads in the same tab) the preloader never shows. */
+const BOOT = `(function(){
+  var root=document.documentElement;
+  try{ if(sessionStorage.getItem("sf-seen")) return; sessionStorage.setItem("sf-seen","1"); }catch(e){ return; }
+  root.dataset.boot="loading";
+  var done=false, wait=function(ms){ return new Promise(function(r){ setTimeout(r,ms); }); };
+  var loaded=new Promise(function(r){ document.readyState==="complete" ? r() : addEventListener("load",r,{once:true}); });
+  var finish=function(){ if(done) return; done=true; root.dataset.boot="done"; setTimeout(function(){ delete root.dataset.boot; },750); };
+  Promise.all([wait(${CRAWL}),loaded]).then(finish); wait(${LIMIT}).then(finish);
+})();`;
+
+/** Covers the first page of a visit: the festival logo over a gold loading bar. */
+export default function Preloader() {
+  return (
+    <>
+      <script dangerouslySetInnerHTML={{ __html: BOOT }} />
+      <div className="preloader" role="status" aria-label="Loading Spring Fest">
+        <img className="preloader-logo" src="/preloader/logo.webp" width={340} height={293} alt="" fetchPriority="high" />
+        <div className="preloader-bar"><i /></div>
+      </div>
+    </>
+  );
+}
