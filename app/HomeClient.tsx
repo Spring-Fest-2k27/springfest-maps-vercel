@@ -336,7 +336,7 @@ function PaidScroll() {
   return (
     <div className="scroll-btn jade is-paid">
       <img src="/buttons/scroll-jade-still.webp" width={660} height={264} alt="" draggable={false} />
-      <span><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12.8l5 5L19.5 7" /></svg>Paid</b></span>
+      <span>Paid</span>
     </div>
   );
 }
@@ -345,7 +345,7 @@ function Home({ onSignIn, onPay, loggedIn, payState }: { onSignIn: () => void; o
   return (
     <section className="main-panel" id="home">
       <div className="hero-mark">
-        <img src="/assets/springfest-logo-bright.webp" width={1506} height={627} alt="Spring Fest 68th Edition" />
+        <img src="/assets/springfest-wordmark.webp" width={1200} height={441} alt="Spring Fest" />
       </div>
       <div className="divider" aria-hidden="true"><i /></div>
 
@@ -412,7 +412,7 @@ function PasswordInput(props: React.InputHTMLAttributes<HTMLInputElement>) {
 function AuthHeader({ title }: { title: string }) {
   return (
     <header>
-      <img className="alogo" src="/assets/springfest-logo.webp" alt="Spring Fest 68th Edition" />
+      <img className="alogo" src="/assets/springfest-wordmark-small.webp" width={480} height={176} alt="Spring Fest" />
       <h1>{title}</h1>
     </header>
   );
