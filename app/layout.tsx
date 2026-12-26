@@ -17,6 +17,12 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
+/* ======================= FONTS ======================= */
+/* The last two are for the events page; a font is only downloaded where it is used. */
+const FONTS = "https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600&family=Cinzel:wght@600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=EB+Garamond:wght@400;500;600&display=swap";
+/* Added by script because a plain <link> keeps the whole page blank until Google answers. AssetLoader waits for sfFonts. */
+const LOAD_FONTS = `window.sfFonts=new Promise(function(r){var l=document.createElement("link");l.rel="stylesheet";l.href=${JSON.stringify(FONTS)};l.onload=l.onerror=r;document.head.appendChild(l);});`;
+
 /* ======================= ROOT LAYOUT ======================= */
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -24,7 +30,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600&family=Cinzel:wght@600;700&display=swap" rel="stylesheet" />
+        <script dangerouslySetInnerHTML={{ __html: LOAD_FONTS }} />
+        <noscript><link href={FONTS} rel="stylesheet" /></noscript>
         <style dangerouslySetInnerHTML={{ __html: CSS }} />
       </head>
       <body>

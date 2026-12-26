@@ -8,7 +8,13 @@ import { openSite, siteOpen } from "./siteOpen";
 let current: Promise<unknown> = Promise.resolve();
 let started = false;
 
-const fonts = () => Promise.all([document.fonts.load("400 16px Oswald"), document.fonts.load("700 16px Cinzel")]).catch(() => {});
+/** The site's lettering, or 2.5 seconds: with a slow font host the page opens in the stand-in fonts. */
+const fonts = () => Promise.race([
+  Promise.resolve((window as Window & { sfFonts?: Promise<unknown> }).sfFonts)
+    .then(() => Promise.all([document.fonts.load("400 16px Oswald"), document.fonts.load("700 16px Cinzel")]))
+    .catch(() => {}),
+  new Promise((resolve) => window.setTimeout(resolve, 2500)),
+]);
 const windowLoaded = () => new Promise<void>((resolve) => {
   if (document.readyState === "complete") resolve();
   else window.addEventListener("load", () => resolve(), { once: true });

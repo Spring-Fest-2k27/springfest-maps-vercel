@@ -1,0 +1,42 @@
+/* The sponsors' lantern wall. Everything on the wall is placed in thousandths of the wall painting's width (--u). */
+.sw { position: fixed; inset: 0; overflow: hidden; background: #2a1536; --head: 104px; --foot: 74px; }
+.sw-court { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; }
+.sw-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.sw-wall { position: absolute; left: 50%; bottom: var(--foot); transform: translateX(-50%); width: var(--w); aspect-ratio: var(--shape); --u: calc(var(--w) / var(--px)); }
+.sw-wall.is-wide { --px: 1600; --shape: 1600 / 930; --w: min(94vw, (100dvh - var(--head) - var(--foot)) * 1.7204, 2100px);
+  --x0: 142; --step: 164.5; --y0: 280; --row: 282; --size: 122; }
+.sw-wall.is-tall { --px: 960; --shape: 960 / 1370; --w: min(97vw, (100dvh - var(--head) - var(--foot)) * 0.7007);
+  --x0: 92; --step: 129.33; --y0: 282; --row: 250; --size: 110; display: none; }
+.sw-frame { position: absolute; inset: 0; background: url("/sponsors/wall.webp") center / 100% 100% no-repeat; }
+.is-tall .sw-frame { background-image: url("/sponsors/wall-tall.webp"); }
+
+.sw-lantern { position: absolute; width: calc(var(--size) * var(--u)); aspect-ratio: 264 / 500;
+  left: calc((var(--x0) + var(--step) * (var(--c) + 0.5) - var(--size) / 2) * var(--u)); top: calc((var(--y0) + var(--row) * var(--r)) * var(--u)); }
+.sw-swing { position: relative; height: 100%; transform-origin: 50% 0; background: url("/sponsors/lantern-unlit.webp") center / 100% 100% no-repeat;
+  animation: sw-swing calc(4.2s + var(--n) * 0.17s) ease-in-out calc(var(--n) * -0.9s) infinite alternate; }
+.sw-light { position: absolute; inset: 0; opacity: 0; background: url("/sponsors/lantern-lit.webp") center / 100% 100% no-repeat; transition: opacity 0.9s ease-out; }
+.sw-light::before { content: ""; position: absolute; left: -45%; right: -45%; top: -19%; aspect-ratio: 1; background: radial-gradient(closest-side, rgba(255, 158, 58, 0.42), rgba(255, 120, 40, 0.14) 60%, transparent); pointer-events: none; }
+.sw-light b { position: absolute; inset: 0 0 auto; height: 62.7%; display: grid; place-items: center; font: 700 calc(var(--size) * var(--u) * 0.56) / 1 "Cinzel", serif; color: #7d1010; }
+.is-lit .sw-light { opacity: 1; animation: sw-ignite 0.7s linear calc(0.25s + var(--i) * 0.13s) backwards; }
+.sw-lantern:hover .sw-light { opacity: 1; transition-duration: 0.15s; }
+
+/* each lit lantern lays its light on the wet stone */
+.sw-streak { position: absolute; top: 96%; width: calc(70 * var(--u)); height: calc(210 * var(--u)); left: calc((var(--x0) + var(--step) * (var(--c) + 0.5) - 35) * var(--u));
+  background: url("/sponsors/streak.webp") center / 100% 100% no-repeat; opacity: 0.55; transform-origin: 50% 0;
+  animation: sw-ignite 0.7s linear calc(0.25s + var(--i) * 0.13s) backwards, sw-ripple calc(2.6s + var(--i) * 0.21s) ease-in-out infinite alternate; }
+
+.sw-note { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); margin: 0; padding: 11px 24px;
+  background: #3a0c18; border: 2px solid #d9a441; outline: 3px solid #160710; border-radius: 3px; color: #ffe9c4; font: 500 17px / 1.35 "Oswald", sans-serif; letter-spacing: 0.02em; text-align: center; text-wrap: balance; }
+
+@keyframes sw-swing { from { transform: rotate(-1.5deg); } to { transform: rotate(1.5deg); } }
+@keyframes sw-ignite { 0% { opacity: 0; } 12% { opacity: 0.55; } 22% { opacity: 0.1; } 38% { opacity: 0.8; } 48% { opacity: 0.4; } 100% { opacity: 1; } }
+@keyframes sw-ripple { from { transform: scaleX(0.82); } to { transform: scaleX(1.12); } }
+/* the wall lights up in front of the visitor, not behind the preloader */
+[data-boot="loading"] .sw * { animation-play-state: paused; }
+
+@media (max-width: 1180px) { .sw { --head: 76px; } }
+@media (orientation: portrait) { .sw-wall.is-wide { display: none; } .sw-wall.is-tall { display: block; } }
+@media (max-width: 480px) { .sw { --foot: 92px; } .sw-note { font-size: 16px; padding: 9px 18px; } }
+@media (max-height: 480px) { .sw { --head: 58px; --foot: 52px; } .sw-note { bottom: 8px; padding: 5px 16px; font-size: 14px; } }
+@media (prefers-reduced-motion: reduce) { .sw * { animation: none !important; } }
