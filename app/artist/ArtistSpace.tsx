@@ -15,7 +15,7 @@ export const defaultLineup: Artist[] = [
   { name: "", poster: "/artist-assets/day-3.webp", alt: "" },
 ];
 
-const nights = ["One", "Two", "Three"];
+const nights = ["Anubhav", "EDM", "Pal"]; // day 1, 2 and 3
 
 export default function ArtistSpace({ lineup = defaultLineup }: { lineup?: Artist[] }) {
   const [selectedDay, setSelectedDay] = useState(0);
@@ -70,7 +70,7 @@ export default function ArtistSpace({ lineup = defaultLineup }: { lineup?: Artis
               ref={(button) => { tabs.current[index] = button; }}
               onClick={() => setSelectedDay(index)} onKeyDown={(event) => handleTabKey(event, index)}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`/artist-assets/wall-demo-day-${index + 1}.webp`} alt={`Day ${index + 1}`} />
+              <img src={`/artist-assets/wall-demo-day-${index + 1}.webp`} alt={`Day ${index + 1}: ${nights[index]} Night`} />
             </button>
           ))}
         </div>
@@ -82,8 +82,9 @@ export default function ArtistSpace({ lineup = defaultLineup }: { lineup?: Artis
               <img className="sf-wall-poster" src={artist.poster} alt={artist.alt} />
               <div className="sf-wall-poster-shade" aria-hidden="true" />
               <div className="sf-wall-copy">
-                <p>Night {nights[index]}</p>
-                <h2>{artist.name || <>Artist to be<br /><em>announced</em></>}</h2>
+                <p>Day {index + 1}</p>
+                <h2>{nights[index]}<br /><em>Night</em></h2>
+                <p className="sf-wall-artist">{artist.name || "Artist to be announced"}</p>
                 {artist.teaser && <button className="sf-wall-play" type="button"
                   onClick={(event) => openVideo(artist.teaser!, event.currentTarget)}>Watch teaser</button>}
               </div>

@@ -1,5 +1,5 @@
 
-export default function ComingSoon() {
+export default function ComingSoon({ title }: { title: string }) {
   return (
     <div
       style={{
@@ -17,7 +17,7 @@ export default function ComingSoon() {
 
         <img
           src="/coming-soon/desktop.png"
-          alt="Coming Soon"
+          alt={`${title} coming soon`}
           style={{
             width: "100%",
             height: "100%",
