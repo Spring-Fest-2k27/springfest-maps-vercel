@@ -131,11 +131,8 @@ canvas.bg-image { opacity:0; }
 /* the middle of the cloth is a little below the middle of the picture */
 .scroll-btn span { position:absolute; inset:9% 0 0; display:grid; place-items:center; font:700 28px/1 "Cinzel",Georgia,serif; color:#85090f; }
 .scroll-btn.jade span { color:#ffe3ad; }
-.scroll-btn.soon { cursor:default; }
-.scroll-btn.soon img { filter:saturate(.45) brightness(.8); }
-.scroll-btn.soon span { padding:0 18%; text-wrap:balance; font-size:20px; line-height:1.15; text-align:center; }
-.scroll-btn:not(.soon):hover { transform:translateY(-3px); }
-.scroll-btn:not(.soon):active { transform:translateY(1px) scale(.98); }
+.scroll-btn:hover { transform:translateY(-3px); }
+.scroll-btn:active { transform:translateY(1px) scale(.98); }
 .scroll-btn:focus-visible { outline:2px solid #ffd36b; outline-offset:-2px; border-radius:12px; }
 
 /* ---------- SOCIALS ---------- */
@@ -404,7 +401,6 @@ html:has(.sf-pay-backdrop), body:has(.sf-pay-backdrop) { overflow:hidden; oversc
   .scroll-btn { width:215px; }
   .scroll-btn + .scroll-btn { margin-top:0; }
   .scroll-btn span { font-size:20px; }
-  .scroll-btn.soon span { font-size:15px; }
 }
 @media (max-width:640px) { .sf-auth .wrap { padding-top:84px; } }
 

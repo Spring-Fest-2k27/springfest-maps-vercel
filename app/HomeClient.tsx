@@ -8,7 +8,7 @@ import { useHomeShell, type View } from "./home-shell-context";
 import { toast } from "./toast";
 import { SESSION_EXPIRED, tokenRejected } from "./tokenRejected";
 import HomePaymentModal from "./HomePaymentModal";
-import { PAYMENTS_OPEN, PAYMENTS_SOON } from "./payments";
+import { PAYMENTS_OPEN } from "./payments";
 import { useSceneMotion } from "./components/scene/LivingScene";
 import { startSceneMotion, type SceneMotion } from "./components/scene/sceneMotion";
 import { CAULDRON_TALL } from "./dashboard/scene";
@@ -321,9 +321,9 @@ function HomeBackground() {
 /* ======================= HOME ======================= */
 /** Painted scroll whose cloth moves in the wind: a 4-second looping picture, still for reduced motion.
  *  WebP only: Safari on iPhone fills the see-through parts of a moving AVIF with black. */
-function ScrollButton({ paint, label, onClick, soon }: { paint: "parchment" | "jade"; label: string; onClick: () => void; /** shown but not clickable yet */ soon?: boolean }) {
+function ScrollButton({ paint, label, onClick }: { paint: "parchment" | "jade"; label: string; onClick: () => void }) {
   return (
-    <button className={"scroll-btn " + paint + (soon ? " soon" : "")} type="button" disabled={soon} onClick={onClick}>
+    <button className={"scroll-btn " + paint} type="button" onClick={onClick}>
       <picture>
         <source media="(prefers-reduced-motion: reduce)" srcSet={`/buttons/scroll-${paint}-still.webp`} />
         <img src={`/buttons/scroll-${paint}.webp`} width={660} height={264} alt="" draggable={false} />
@@ -344,7 +344,7 @@ function Home({ onSignIn, onPay, loggedIn }: { onSignIn: () => void; onPay: () =
       <div className="bottom-area">
         <div className="home-actions">
           <ScrollButton paint="parchment" label={loggedIn ? "Dashboard" : "Sign In"} onClick={onSignIn} />
-          {loggedIn && <ScrollButton paint="jade" label={PAYMENTS_OPEN ? "Pay Now" : PAYMENTS_SOON} soon={!PAYMENTS_OPEN} onClick={onPay} />}
+          {PAYMENTS_OPEN && loggedIn && <ScrollButton paint="jade" label="Pay Now" onClick={onPay} />}
         </div>
         <div className="socials" aria-label="Social media links">
           <a href="https://www.facebook.com/springfest.iitkgp" aria-label="Facebook" title="Facebook"><svg viewBox="0 0 24 24"><path d="M13.7 21v-8h2.7l.4-3.1h-3.1v-2c0-.9.3-1.5 1.6-1.5H17V3.6c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2.1H7.5V13h2.8v8h3.4z" /></svg></a>
