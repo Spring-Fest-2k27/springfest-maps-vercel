@@ -12,6 +12,7 @@ import { type PayState, usePayState } from "./usePayState";
 import { useSceneMotion } from "./components/scene/LivingScene";
 import { startSceneMotion, type SceneMotion } from "./components/scene/sceneMotion";
 import { CAULDRON_TALL } from "./dashboard/scene";
+import { LoopImage } from "./components/LoopImage";
 import { Select } from "./components/Sheet";
 import "./gate.css";
 import { SfIdBarcode } from "./SfIdBarcode";
@@ -319,15 +320,11 @@ function HomeBackground() {
 }
 
 /* ======================= HOME ======================= */
-/** Painted scroll whose cloth moves in the wind: a 4-second looping picture, still for reduced motion.
- *  WebP only: Safari on iPhone fills the see-through parts of a moving AVIF with black. */
+/** Painted scroll whose cloth moves in the wind: a 4-second looping picture, still for reduced motion. */
 function ScrollButton({ paint, label, onClick }: { paint: "parchment" | "jade"; label: string; onClick: () => void }) {
   return (
     <button className={"scroll-btn " + paint} type="button" onClick={onClick}>
-      <picture>
-        <source media="(prefers-reduced-motion: reduce)" srcSet={`/buttons/scroll-${paint}-still.webp`} />
-        <img src={`/buttons/scroll-${paint}.webp`} width={660} height={264} alt="" draggable={false} />
-      </picture>
+      <LoopImage path={`/buttons/scroll-${paint}`} width={660} height={264} />
       <span>{label}</span>
     </button>
   );

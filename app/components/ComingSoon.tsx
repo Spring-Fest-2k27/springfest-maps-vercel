@@ -12,11 +12,11 @@ export default function ComingSoon({ title }: { title: string }) {
       <picture>
         <source
           media="(orientation: portrait)"
-          srcSet="/coming-soon/mobile.png"
+          srcSet="/coming-soon/mobile.webp"
         />
 
         <img
-          src="/coming-soon/desktop.png"
+          src="/coming-soon/desktop.webp"
           alt={`${title} coming soon`}
           style={{
             width: "100%",
