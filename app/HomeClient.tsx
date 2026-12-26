@@ -347,7 +347,6 @@ function Home({ onSignIn, onPay, loggedIn, payState }: { onSignIn: () => void; o
       <div className="hero-mark">
         <img src="/assets/springfest-wordmark.webp" width={1200} height={441} alt="Spring Fest" />
       </div>
-      <div className="divider" aria-hidden="true"><i /></div>
 
       <div className="bottom-area">
         <div className="home-actions">
@@ -1550,7 +1549,7 @@ function ComplaintsTab({ call, userEmail }: { call: ApiCall; userEmail?: string 
 
 /* ======================= HOME PAGE CLIENT ======================= */
 export default function HomeClient() {
-  const { view, go } = useHomeShell();
+  const { view, go, newVisitor } = useHomeShell();
   const router = useRouter();
   const [session, setSession] = useState<Session | null>(null); // { token, user }
   const [payModalOpen, setPayModalOpen] = useState(false);
@@ -1567,6 +1566,9 @@ export default function HomeClient() {
           // eslint-disable-next-line react-hooks/set-state-in-effect
           setSession({ token: s.token, user: normalizeUser({ ...tokenClaims(s.token), ...storedUser }) });
         }
+      } else { // signed out from another page
+        setSession(null);
+        setPayModalOpen(false);
       }
     } catch { /* ignore */ }
   }, []);
@@ -1576,15 +1578,17 @@ export default function HomeClient() {
   const onSession = (s: Session) => {
     setSession(s);
     try { localStorage.setItem(SESSION_KEY, JSON.stringify(s)); } catch { /* ignore */ }
+    newVisitor();
     go("home");
   };
   const onLogout = useCallback((msg = "") => {
     setPayModalOpen(false);
     setSession(null);
     try { localStorage.removeItem(SESSION_KEY); } catch { /* ignore */ }
+    newVisitor();
     go("signin", typeof msg === "string" ? msg : "");
     if (msg) toast(msg, "error"); else toast("Signed out.");
-  }, [go]);
+  }, [go, newVisitor]);
 
   const handlePaymentSuccess = useCallback((mode: "Individual" | "Contingent") => {
     refreshPayState();

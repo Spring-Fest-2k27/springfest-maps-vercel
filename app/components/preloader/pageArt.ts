@@ -17,6 +17,7 @@ export const PAGE_ART: Record<string, Art[]> = {
   "/schedule": [scene("cave-fall")],
   "/artist": ["/artist-assets/wall-demo-wall.webp", ...[1, 2, 3].flatMap((d) => [`/artist-assets/day-${d}.webp`, `/artist-assets/wall-demo-day-${d}.webp`])],
   "/accommodation": [scene("dragon-wheel")],
+  "/dashboard": [scene("cauldron"), ...[1, 2, 6, 9, 10].map((n) => `/dashboard/lantern-${n}.webp`)],
   "/faq": [scene("lotus-lake"), "/faq/scroll.webp", "/faq/lotus.webp", "/faq/sky-lantern.webp"],
   "/merch": ["/scenes/lantern-festival.webp"],
   "/aftermovie": [

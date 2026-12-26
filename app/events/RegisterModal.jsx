@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { openSignIn } from "../signIn";
 import { LOGIN_URL } from "./config";
 import { participationLabel } from "./genres";
 import EventRules from "./EventRules";
@@ -62,6 +63,7 @@ export default function RegisterModal({
   }, [selectedId]);
 
   const login = useCallback(() => {
+    if (LOGIN_URL.startsWith("/?")) { openSignIn(); return; }
     const sep = LOGIN_URL.includes("?") ? "&" : "?";
     window.location.href = `${LOGIN_URL}${sep}redirect=${encodeURIComponent(window.location.href)}`;
   }, []);

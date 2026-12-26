@@ -1,9 +1,11 @@
 "use client";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { HomeShellProvider, type View } from "./home-shell-context";
 import Navbar from "./components/navbar/Navbar";
 import Toaster from "./Toaster";
+import { signOutDone } from "./dashboard/session";
+import { onOpenSignIn } from "./signIn";
 
 /**
  * Measures the part of the screen a page can really use, for --app-h. Phone browsers with a bottom
@@ -34,6 +36,8 @@ export default function RootShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [view, setView] = useState<View>("home"); // home | signin | signup | account
   const [notice, setNotice] = useState("");
+  const [visitor, setVisitor] = useState(0);
+  const toSignIn = useRef(false);
   const isHome = pathname === "/";
   useVisibleHeight();
 
@@ -50,15 +54,31 @@ export default function RootShell({ children }: { children: React.ReactNode }) {
     }
   }, [pathname, router]);
 
-  useEffect(() => {
+  const newVisitor = useCallback(() => setVisitor((n) => n + 1), []);
+
+  // The view is set before leaving, so the homepage underneath opens as the sign-in form straight away.
+  useEffect(() => onOpenSignIn((replace) => {
+    go("signin");
+    if (window.location.pathname === "/") { newVisitor(); signOutDone(); return; }
+    toSignIn.current = true;
+    if (replace) router.replace("/"); else router.push("/");
+  }), [go, newVisitor, router]);
+
+  // before painting, so the homepage does not flash up first
+  useLayoutEffect(() => {
+    if (pathname === "/" && toSignIn.current) {
+      toSignIn.current = false;
+      signOutDone();
+      newVisitor();
+    }
     if (pathname === "/" && new URLSearchParams(window.location.search).get("login") === "1") {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setNotice(""); setView("signin");
       window.history.replaceState({}, "", "/");
     }
-  }, [pathname]);
+  }, [pathname, newVisitor]);
 
-  const shellValue = useMemo(() => ({ view, notice, go }), [view, notice, go]);
+  const shellValue = useMemo(() => ({ view, notice, go, visitor, newVisitor }), [view, notice, go, visitor, newVisitor]);
   const mode = !isHome ? "page" : view === "home" ? "home" : "auth";
 
   return (

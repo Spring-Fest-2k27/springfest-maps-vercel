@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { flushPendingToast, type ToastType } from "./toast";
+import { type ToastType } from "./toast";
 import "./toaster.css";
 
 type Item = { id: number; message: string; type: ToastType };
@@ -76,7 +76,6 @@ export default function Toaster() {
       }
     };
     window.addEventListener("sf-toast", onToast);
-    flushPendingToast();
     return () => window.removeEventListener("sf-toast", onToast);
   }, []);
 

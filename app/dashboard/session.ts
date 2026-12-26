@@ -1,7 +1,8 @@
 import { useMemo, useSyncExternalStore } from "react";
 import { clearToken, decodeToken, getSession, getToken } from "../events/auth";
 import { API_BASE } from "../events/config";
-import { toastOnNextPage } from "../toast";
+import { openSignIn } from "../signIn";
+import { toast } from "../toast";
 import { SESSION_EXPIRED, tokenRejected } from "../tokenRejected";
 
 export type DashUser = {
@@ -31,9 +32,10 @@ function readSession(): DashSession | null {
   return { token: session.token, expired: session.expired, user };
 }
 
-/** True from signOut() until its page load, so nothing else redirects in between. */
+/** True from signOut() until the sign-in form is up, so nothing else redirects in between. */
 let leaving = false;
 export const isSigningOut = () => leaving;
+export const signOutDone = () => { leaving = false; };
 
 const subscribe = (notify: () => void) => {
   // the phone's back button can restore this page as it was before signing out
@@ -59,13 +61,13 @@ export function useDashSession(): DashSession | null | undefined {
   return useMemo(() => (key === null ? undefined : readSession()), [key]);
 }
 
-/** Clears the session. The full page load also resets the copy the root layout keeps in memory. */
+/** Clears the session and opens the sign-in form. RootShell then resets the pages that remember who was signed in. */
 export function signOut(expired = false) {
   leaving = true;
   try { clearStored(); } catch { /* storage blocked */ }
-  if (expired) toastOnNextPage("Your session expired. Please sign in again.", "error");
-  else toastOnNextPage("Signed out.");
-  window.location.assign("/?login=1");
+  if (expired) toast("Your session expired. Please sign in again.", "error");
+  else toast("Signed out.");
+  openSignIn(true);
 }
 
 function clearStored() {
