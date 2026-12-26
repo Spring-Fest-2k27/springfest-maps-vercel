@@ -3,9 +3,9 @@ import { useEffect, useState } from "react";
 
 /**
  * A painted loop from /public/navbar. The light still shows at once; the moving version replaces it when the
- * page is idle, and never loads on screens that hide the scroll or for people who ask for less motion.
+ * page is idle, and never loads on screens that hide it or for people who ask for less motion.
  */
-export function LoopImage({ name, className, width, height }: { name: "scroll" | "lantern"; className: string; width: number; height: number }) {
+export function LoopImage({ name, className, width, height }: { name: string; className: string; width: number; height: number }) {
   const [moving, setMoving] = useState(false);
   useEffect(() => {
     const wanted = window.matchMedia("(min-width:1181px) and (prefers-reduced-motion:no-preference)");

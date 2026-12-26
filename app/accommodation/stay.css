@@ -15,6 +15,7 @@
 .acc-rules-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .acc-rules .acc-text-btn { margin: -8px 0; text-decoration: underline; text-underline-offset: 4px; }
 /* wide screens: kept short, so the couple with incense stays in view below it */
+@media (min-width: 1181px) { .acc-stay { padding-top: max(108px, 11.5vh); } } /* clear of the navbar lantern */
 @media (min-width: 1000px) and (min-aspect-ratio: 3/4) {
   .acc-main-card { min-height: max(98px, 6.2vw); }
   .acc-cards { margin-top: 10px; }

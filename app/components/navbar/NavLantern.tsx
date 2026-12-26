@@ -2,27 +2,67 @@
 import { useEffect, useRef } from "react";
 import { LoopImage } from "./LoopImage";
 
+/** Where the cord runs inside its own drawing, and how far the lantern's weight pulls it down. */
+const CORD_Y = 5;
+const DIP = 4;
+
+function cord(width: number, x: number, dip: number) {
+  if (!dip) return `M0 ${CORD_Y}H${width}`;
+  const left = Math.min(34, x * 0.4);
+  const right = Math.min(34, (width - x) * 0.4);
+  const y = (CORD_Y + dip).toFixed(2);
+  const at = x.toFixed(1);
+  return `M0 ${CORD_Y}C${(x * 0.5).toFixed(1)} ${CORD_Y} ${(x - left).toFixed(1)} ${y} ${at} ${y}C${(x + right).toFixed(1)} ${y} ${((x + width) / 2).toFixed(1)} ${CORD_Y} ${width} ${CORD_Y}`;
+}
+
+/** The curled cloud each end of the cord is tied to, drawn twice: ink first, gold on top. */
+function Cloud({ side }: { side: "left" | "right" }) {
+  const lines = (
+    <>
+      <path d="M58 25H28C17 25 13 17 18 11.500C23 6 32 9 31 15.500C30.3 20 24 20 24 16" />
+      <path d="M30 11C33 4 43 4.5 43.5 11.500C43.8 16.5 37.5 17.5 37 13.5" />
+      <path d="M30 25H11C3 25 2 16.5 8 15.500C12.5 15 13.5 20 10 20.5" />
+    </>
+  );
+  return (
+    <svg className={`nav-cloud ${side}`} viewBox="0 0 60 32" width="60" height="32" aria-hidden="true">
+      <g className="ink">{lines}</g>
+      <g className="gold">{lines}</g>
+    </svg>
+  );
+}
+
 /**
- * Hangs from the scroll under one link. When `target` changes it slides there on a spring, trails behind
- * its own movement and swings until it settles. Nothing runs while it is at rest.
+ * The gold cord under the links and the lantern that hangs from it. When `target` changes the lantern slides
+ * along the cord on a spring, trails behind its own movement and swings until it settles, and the cord dips
+ * under it. Nothing runs while it is at rest.
  */
 export function NavLantern({ target }: { target: string | null }) {
+  const rope = useRef<SVGSVGElement>(null);
   const box = useRef<HTMLDivElement>(null);
-  const body = useRef({ x: 0, v: 0, angle: 0, spin: 0, shown: false });
+  const body = useRef({ x: 0, v: 0, angle: 0, spin: 0, dip: 0, pull: 0, shown: false });
 
   useEffect(() => {
     const el = box.current;
     const nav = el?.parentElement;
     if (!el || !nav) return;
     const s = body.current;
-    const link = target === null ? null : nav.querySelector<HTMLElement>(`[data-nav="${CSS.escape(target)}"]`);
-    el.toggleAttribute("data-shown", !!link);
-    if (!link) { s.shown = false; return; }
+    const item = target === null ? null : nav.querySelector<HTMLElement>(`[data-hang="${CSS.escape(target)}"]`);
+    const paths = rope.current?.querySelectorAll("path") ?? [];
+    let width = nav.clientWidth;
 
-    const centre = () => link.offsetLeft + link.offsetWidth / 2;
-    const draw = () => { el.style.transform = `translateX(${s.x.toFixed(2)}px) rotate(${s.angle.toFixed(4)}rad)`; };
+    const centre = () => (item ? item.getBoundingClientRect().left - nav.getBoundingClientRect().left + item.offsetWidth / 2 : s.x);
+    const draw = () => {
+      el.style.transform = `translate(${s.x.toFixed(2)}px,${s.dip.toFixed(2)}px) rotate(${s.angle.toFixed(4)}rad)`;
+      const d = cord(width, s.x, s.dip);
+      paths.forEach((p) => p.setAttribute("d", d));
+    };
     const still = window.matchMedia("(prefers-reduced-motion:reduce)").matches;
-    if (!s.shown || still) Object.assign(s, { x: centre(), v: 0, angle: 0, spin: still ? 0 : 1.6, shown: true });
+    const weight = item ? DIP : 0;
+    el.toggleAttribute("data-shown", !!item);
+    if (item && (!s.shown || still)) Object.assign(s, { x: centre(), v: 0, angle: 0, spin: still ? 0 : 1.6 });
+    if (still) Object.assign(s, { dip: weight, pull: 0 });
+    s.shown = !!item;
     draw();
 
     let frame = 0;
@@ -38,23 +78,33 @@ export function NavLantern({ target }: { target: string | null }) {
         const lean = Math.max(-0.5, Math.min(0.5, s.v * 0.0008));
         s.spin += (130 * (lean - s.angle) - 4.2 * s.spin) * dt;
         s.angle += s.spin * dt;
+        s.pull += (260 * (weight + Math.min(4, Math.abs(s.v) * 0.005) - s.dip) - 9 * s.pull) * dt;
+        s.dip += s.pull * dt;
       }
-      const resting = Math.abs(to - s.x) < 0.2 && Math.abs(s.v) < 2 && Math.abs(s.angle) < 0.004 && Math.abs(s.spin) < 0.03;
-      if (resting) Object.assign(s, { x: to, v: 0, angle: 0, spin: 0 });
+      const resting = Math.abs(to - s.x) < 0.2 && Math.abs(s.v) < 2 && Math.abs(s.angle) < 0.004 && Math.abs(s.spin) < 0.03 && Math.abs(weight - s.dip) < 0.05 && Math.abs(s.pull) < 0.5;
+      if (resting) Object.assign(s, { x: to, v: 0, angle: 0, spin: 0, dip: weight, pull: 0 });
       draw();
       frame = resting ? 0 : requestAnimationFrame(step);
     };
     if (!still) frame = requestAnimationFrame(step);
 
     // late fonts and window changes move the links
-    const watch = new ResizeObserver(() => { if (!frame) { s.x = centre(); draw(); } });
+    const watch = new ResizeObserver(() => { width = nav.clientWidth; if (!frame) { s.x = centre(); draw(); } });
     watch.observe(nav);
     return () => { cancelAnimationFrame(frame); watch.disconnect(); };
   }, [target]);
 
   return (
-    <div ref={box} className="nav-lantern" aria-hidden="true">
-      <LoopImage name="lantern" className="nav-lantern-art" width={144} height={206} />
-    </div>
+    <>
+      <Cloud side="left" />
+      <Cloud side="right" />
+      <svg ref={rope} className="nav-cord" aria-hidden="true">
+        <path className="ink" d={cord(3000, 0, 0)} />
+        <path className="gold" d={cord(3000, 0, 0)} />
+      </svg>
+      <div ref={box} className="nav-lantern" aria-hidden="true">
+        <LoopImage name="lantern" className="nav-lantern-art" width={144} height={206} />
+      </div>
+    </>
   );
 }
