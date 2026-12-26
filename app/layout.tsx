@@ -3,7 +3,7 @@ import React from "react";
 import RootShell from "./RootShell";
 
 export const metadata: Metadata = {
-  title: "Spring Fest — IIT Kharagpur",
+  title: "Spring Fest, IIT Kharagpur",
   description: "Spring-fest-2027",
   icons: {
     icon: [{ url: "/assets/logo-springfest.webp", type: "image/webp" }],
@@ -85,6 +85,12 @@ body:has(.sf-shell.sf-home) { overflow:hidden; }
 .sf-shell .nav-link:hover { color:var(--gold-bright); text-shadow:0 0 10px rgba(255,120,60,.6); }
 .sf-shell .nav-link:hover::after, .sf-shell .nav-link.active::after { transform:scaleX(1); }
 .sf-shell .nav-link.active { color:var(--gold-bright); }
+/* home: Spring Fest logo left, links in the true centre, IIT Kharagpur logo right */
+@media (min-width:1181px) {
+  .sf-shell .topbar:not(.no-brands) { display:grid; grid-template-columns:1fr auto 1fr; }
+  .sf-shell .topbar:not(.no-brands) .topnav { grid-area:1 / 2; }
+  .sf-shell .brand-kgp { grid-area:1 / 3; justify-self:end; }
+}
 
 /* ---------- HOME ---------- */
 .sf-home .frame {
@@ -283,7 +289,9 @@ html:has(.sf-pay-backdrop), body:has(.sf-pay-backdrop) { overflow:hidden; oversc
 
 /* ---------- RESPONSIVE: tablets & phones (full-screen menu) ---------- */
 @media (max-width:1180px) {
-  .sf-shell .topbar-left, .sf-shell .nav-toggle { position:relative; z-index:2; }
+  .sf-shell .topbar-left, .sf-shell .brand-kgp, .sf-shell .nav-toggle { position:relative; z-index:2; }
+  .sf-shell .topbar:not(.no-brands) { gap:14px; }
+  .sf-shell .brand.brand-kgp { width:auto; margin-left:auto; }
   .sf-shell .topbar:has(.topnav.open) .sf-route-back { visibility:hidden; pointer-events:none; }
   .sf-shell .nav-toggle { display:grid; place-items:center; flex:none; width:46px; height:46px; padding:0; cursor:pointer;
     border-radius:50%; color:var(--gold-bright); border:1px solid var(--gold);

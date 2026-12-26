@@ -42,5 +42,5 @@ export const participationLabel = (ev) => {
   if (max === 1) return "Solo";
   if (min === max) return min === 2 ? "Duo" : `Team of ${min}`;
   if (min === 1) return `Solo or team (up to ${max})`;
-  return `Team of ${min}–${max}`;
+  return `Team of ${min} to ${max}`;
 };

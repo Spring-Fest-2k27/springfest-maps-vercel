@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LOGIN_URL } from "./config";
 import { participationLabel } from "./genres";
+import EventRules from "./EventRules";
 import RegisterPanel from "./RegisterPanel";
 import "./RegisterModal.css";
 
@@ -65,8 +66,6 @@ export default function RegisterModal({
     window.location.href = `${LOGIN_URL}${sep}redirect=${encodeURIComponent(window.location.href)}`;
   }, []);
 
-  const rules = selected && Array.isArray(selected.rules) ? selected.rules.filter((r) => String(r).trim()) : [];
-
   return (
     <div className="modal-root" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="modal" role="dialog" aria-modal="true" aria-label={`${genre.name} events`} ref={dialogRef}>
@@ -114,16 +113,7 @@ export default function RegisterModal({
                   onLogin={login}
                 />
 
-                {rules.length > 0 && (
-                  <details className="rules" open>
-                    <summary>Rules</summary>
-                    <ul>
-                      {rules.map((r, i) => (
-                        <li key={i}>{String(r).trim()}</li>
-                      ))}
-                    </ul>
-                  </details>
-                )}
+                <EventRules rules={selected.rules} />
               </div>
             ) : status === "error" ? (
               <p className="note error">

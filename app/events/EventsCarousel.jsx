@@ -224,7 +224,7 @@ export default function EventsCarousel() {
           role="button"
           tabIndex={0}
           aria-roledescription="carousel"
-          aria-label={`${g.name} – open events and register`}
+          aria-label={`${g.name}: open events and register`}
           onPointerDown={onPointerDown}
           onPointerUp={onPointerUp}
           onClick={openModal}

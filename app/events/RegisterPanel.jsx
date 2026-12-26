@@ -83,7 +83,7 @@ function RegisterForm({ ev, session, min, max, onDone }) {
       {!solo && (
         <p className="reg-hint">
           Add every team member’s SF ID and the email they signed up with.{" "}
-          <strong>{rows.length}</strong> of {min === max ? min : `${min}–${max}`} added.
+          <strong>{rows.length}</strong> of {min === max ? min : `${min} to ${max}`} added.
         </p>
       )}
 
