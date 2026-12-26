@@ -2,8 +2,8 @@ import AssetLoader from "./AssetLoader";
 import "./preloader.css";
 
 /** Shortest time the bar takes to crawl to 90%, and the longest it waits there for a slow connection. */
-const CRAWL = 2400;
-const LIMIT = 6000;
+const CRAWL = 1100;
+const LIMIT = 5000;
 
 /* Plain script, so it runs before anything is painted and needs nothing else to have loaded. It only sets an
    attribute on <html>; without it (or on later loads in the same tab) the preloader never shows. */
@@ -13,8 +13,9 @@ const BOOT = `(function(){
   root.dataset.boot="loading";
   var done=false, wait=function(ms){ return new Promise(function(r){ setTimeout(r,ms); }); };
   var ready=new Promise(function(r){ addEventListener("sf-ready",r,{once:true}); });
-  var finish=function(){ if(done) return; done=true; root.dataset.boot="done"; setTimeout(function(){ delete root.dataset.boot; },750); };
-  Promise.all([wait(${CRAWL}),ready]).then(finish); wait(${LIMIT}).then(finish);
+  var finish=function(){ if(done) return; done=true; root.dataset.boot="done"; setTimeout(function(){ delete root.dataset.boot; },480); };
+  var painted=new Promise(function(r){ requestAnimationFrame(function(){ requestAnimationFrame(r); }); });
+  Promise.all([painted.then(function(){ return wait(${CRAWL}); }),ready]).then(finish); wait(${LIMIT}).then(finish);
 })();`;
 
 /** Covers the first page of a visit, until AssetLoader says that page is ready: the festival logo over a gold loading bar. */

@@ -1,4 +1,4 @@
-/* ===== Notices: a parchment that unrolls from edge to edge between two rods and is stamped with a seal ===== */
+/* ===== Notices: a parchment that unrolls from the middle, edge to edge on phones, between two rods and is stamped with a seal ===== */
 .sf-toasts { position: fixed; inset: calc(84px + env(safe-area-inset-top)) 0 auto; z-index: 1000; width: auto; max-width: none; margin: 0; padding: 0; border: 0; background: none; overflow: visible; pointer-events: none; }
 .sf-toasts:popover-open, .sf-toasts:not([popover]) { display: grid; gap: 16px; }
 .sf-toast { --rod: 16px; --ease: cubic-bezier(0.16, 1, 0.3, 1); position: relative; min-width: 0; padding: 0 calc(var(--rod) / 2); pointer-events: auto; filter: drop-shadow(0 10px 16px rgba(8, 0, 6, 0.55)); }
@@ -37,6 +37,16 @@
 @keyframes sf-rod-l { from { left: calc(50% - var(--rod)); } }
 @keyframes sf-rod-r { from { left: 50%; } }
 @keyframes sf-stamp { from { opacity: 0; transform: rotate(9deg) scale(1.9); } }
+
+/* wider screens: only as long as the message needs, in the middle */
+@media (min-width: 701px) {
+  .sf-toasts { justify-items: center; }
+  .sf-toast { min-width: 340px; max-width: 580px; }
+  .sf-toast-paper { grid-template-columns: auto minmax(0, 1fr) auto; min-height: 64px; padding: 9px 12px 9px 22px; }
+  .sf-seal, .sf-toast button { grid-column: auto; }
+  .sf-toast p { font-size: 18px; }
+}
+@media (min-width: 1181px) { .sf-toasts { top: 112px; } } /* clear of the hanging lantern */
 
 @media (max-width: 480px) {
   .sf-toast { --rod: 12px; }

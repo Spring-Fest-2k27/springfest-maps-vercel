@@ -13,7 +13,7 @@ const ICONS: Record<ToastType, string> = {
 const SPOKEN: Record<ToastType, string> = { success: "", error: "Problem: ", info: "" };
 const ROLL_UP_MS = 380;
 
-/** One notice: a parchment that unrolls across the whole screen, is stamped with a seal, and rolls up again. */
+/** One notice: a parchment that unrolls (edge to edge on phones), is stamped with a seal, and rolls up again. */
 function Notice({ item, onGone }: { item: Item; onGone: (id: number) => void }) {
   const { id, message, type } = item;
   const [state, setState] = useState<"opening" | "open" | "closing">("opening");

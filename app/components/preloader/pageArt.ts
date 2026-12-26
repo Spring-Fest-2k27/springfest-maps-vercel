@@ -23,7 +23,11 @@ export const PAGE_ART: Record<string, Art[]> = {
     { src: "/aftermovie/original.webp", media: "(max-aspect-ratio:1/1)", instead: "/aftermovie/vertical.webp" },
     "/aftermovie/sign-masquerade.webp", "/aftermovie/sign-arabia.webp",
   ],
-  "/sponsors": [{ src: "/coming-soon/desktop.webp", media: "(orientation: portrait)", instead: "/coming-soon/mobile.webp" }],
+  "/sponsors": [
+    { src: "/sponsors/courtyard.webp", media: "(orientation: portrait)", instead: "/sponsors/courtyard-tall.webp" },
+    { src: "/sponsors/wall.webp", media: "(orientation: portrait)", instead: "/sponsors/wall-tall.webp" },
+    "/sponsors/lantern-unlit.webp", "/sponsors/lantern-lit.webp", "/sponsors/streak.webp",
+  ],
 };
 
 /** Opened from inside a page: the sign-in panel and the event window. */
