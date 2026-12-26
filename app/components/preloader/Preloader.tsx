@@ -24,7 +24,7 @@ export default function Preloader() {
     <>
       <script dangerouslySetInnerHTML={{ __html: BOOT }} />
       <div className="preloader" role="status" aria-label="Loading Spring Fest">
-        <img className="preloader-logo" src="/preloader/logo.webp" width={340} height={293} alt="" fetchPriority="high" />
+        <img className="preloader-logo" src="/preloader/wordmark.webp" width={720} height={265} alt="" fetchPriority="high" />
         <div className="preloader-bar"><i /></div>
       </div>
       <AssetLoader />

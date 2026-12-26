@@ -7,7 +7,7 @@ const scene = (name: string): Art => ({ src: `/scenes/${name}.webp`, media: UPRI
 export const PAGE_ART: Record<string, Art[]> = {
   "/": [
     { src: "/assets/MoonlitPagodaLandscapewithWaterfall.webp", media: "(max-width:767px)", instead: "/assets/GlowingMoonBehindPagoda.webp" },
-    "/assets/springfest-logo-bright.webp", "/buttons/scroll-parchment-still.webp", "/navbar/logo-springfest.webp", "/navbar/logo-iitkgp.webp",
+    "/assets/springfest-wordmark.webp", "/buttons/scroll-parchment-still.webp", "/navbar/logo-springfest.webp", "/navbar/logo-iitkgp.webp",
     ...["cloud2", "cloud5", "cloud7", "nl1", "nl2", "nl6", "nl10"].map((n) => `/assets/${n}.webp`),
   ],
   "/events": [
@@ -31,7 +31,7 @@ export const PAGE_ART: Record<string, Art[]> = {
 };
 
 /** Opened from inside a page: the sign-in panel and the event window. */
-export const PANEL_ART: Art[] = ["/scenes/cauldron-tall.webp", "/events/modal-stage.webp", "/events/modal-roof.webp"];
+export const PANEL_ART: Art[] = ["/scenes/cauldron-tall.webp", "/assets/springfest-wordmark-small.webp", "/events/modal-stage.webp", "/events/modal-roof.webp"];
 
 const asked = new Map<string, Promise<boolean>>();
 /** Longest anything waits for one picture. */
