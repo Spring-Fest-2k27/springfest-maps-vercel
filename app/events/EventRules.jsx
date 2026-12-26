@@ -11,7 +11,6 @@ function Text({ children }) {
 
 function Criteria({ criteria, note }) {
   const scored = criteria.some((c) => c.points > 0);
-  const top = Math.max(...criteria.map((c) => c.points));
   return (
     <section className="rl-judge" aria-label="Judging criteria">
       <h3 className="rl-h">Judging criteria</h3>
@@ -19,12 +18,7 @@ function Criteria({ criteria, note }) {
         {criteria.map((c) => (
           <li key={c.label}>
             <span className="rl-what">{c.label}</span>
-            {scored && (
-              <>
-                <span className="rl-pts"><b>{c.points}</b> points</span>
-                <span className="rl-bar" aria-hidden="true"><i style={{ width: `${(c.points / top) * 100}%` }} /></span>
-              </>
-            )}
+            {scored && <span className="rl-pts"><b>{c.points}</b> points</span>}
           </li>
         ))}
       </ul>

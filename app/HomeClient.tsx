@@ -94,7 +94,7 @@ const SESSION_KEY = "sf_session";
 
 const STATES = ["Andaman and Nicobar Islands","Andhra Pradesh","Arunachal Pradesh","Assam","Bihar","Chandigarh","Chhattisgarh","Dadra and Nagar Haveli and Daman and Diu","Delhi","Goa","Gujarat","Haryana","Himachal Pradesh","Jammu and Kashmir","Jharkhand","Karnataka","Kerala","Ladakh","Lakshadweep","Madhya Pradesh","Maharashtra","Manipur","Meghalaya","Mizoram","Nagaland","Odisha","Puducherry","Punjab","Rajasthan","Sikkim","Tamil Nadu","Telangana","Tripura","Uttar Pradesh","Uttarakhand","West Bengal"];
 const SECURITY_QS = ["What was the name of your first pet?","What is your mother's maiden name?","What was the name of your primary school?","What was your favourite childhood nickname?","In which city were you born?"];
-const GENDER_CODE: Record<string, string> = { Male: "M", Female: "F", Other: "O", "Prefer not to say": "N" };
+const GENDER_CODE: Record<string, string> = { Male: "M", Female: "F" };
 const GENDERS = Object.keys(GENDER_CODE);
 const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
 const fmtDate = (d?: string) => { try { return d ? new Date(d).toLocaleString() : ""; } catch { return ""; } };
@@ -743,7 +743,7 @@ function SignUp({ go, onRegistered }: { go: Go; onRegistered: () => void }) {
     const r = await api("/register_user", {
       name: t("name"),
       password: p,
-      gender: GENDER_CODE[f.gender] || "O",
+      gender: GENDER_CODE[f.gender],
       email: t("email"),
       dob: f.dob,                 // YYYY-MM-DD
       mobile: t("mobile"),

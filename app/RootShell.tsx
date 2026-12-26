@@ -15,7 +15,7 @@ const links: [string, string, boolean?][] = [
   ["/accommodation", "Accommodation"],
   ["/merch", "Merch"],
   ["/faq", "FAQ"],
-  ["https://sponsors.springfest.in/", "Sponsors", true],
+  ["/sponsors", "Sponsors"],
   ["https://teams.springfest.in/", "Our Team", true],
 ];
 
