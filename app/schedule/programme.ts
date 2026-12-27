@@ -5,6 +5,7 @@ type Slot = readonly [time: string, title: string, type: string, venue: string];
  * Tentative programme for 21 to 24 January 2027, one list per day, in time order.
  * It is the 2026 programme moved to this year's dates. Last year's sponsor and guest slots
  * are kept as plain "Workshop" and "Guest Lecture" until this year's are confirmed.
+ * Events that are not in the 2027 rulebook are left out.
  */
 export const programme: readonly (readonly Slot[])[] = [
   [
@@ -43,7 +44,7 @@ export const programme: readonly (readonly Slot[])[] = [
     ["08:00", "Nukkad Prelims", "Dramatics", "JCB Foyer"],
     ["08:00", "Rangmanch Finals", "Dramatics", "Kalidas Auditorium"],
     ["09:00", "Wildfire Prefinals", "Music", "Tagore Open Air Theatre"],
-    ["09:00", "StratQuest", "Other", "Vikramshila"],
+    ["09:00", "StratQuest", "Literary", "Vikramshila"],
     ["09:30", "Impromptu", "Literary", "Vikramshila"],
     ["10:00", "Chef's Corner", "Culinary Arts", "Gargi Maitri"],
     ["10:00", "BizTech", "Quiz", "Vikramshila"],
@@ -57,10 +58,9 @@ export const programme: readonly (readonly Slot[])[] = [
     ["13:30", "Shuffle Prefinals", "Dance", "Gymkhana TT Court"],
     ["14:00", "Sound Check", "Pronites", "Pronites Ground"],
     ["14:00", "Rapmania Prefinals", "Music", "SF Cafe"],
-    ["14:00", "Mary Bucknel Trophy", "Quiz", "Vikramshila"],
+    ["14:00", "Mary Bucknell Trophy", "Quiz", "Vikramshila"],
     ["14:00", "Nukkad Prelims", "Dramatics", "JCB Hall"],
     ["14:00", "Peek A Who + Coffee Painting Workshop", "Fashion", "SF Arena"],
-    ["14:30", "Bran-D", "Fine Arts", "Bhatnagar Auditorium"],
     ["14:30", "Otakon Quest", "Quiz", "Vikramshila"],
     ["14:30", "I Me Myself Finals", "Dramatics", "Vikramshila"],
     ["15:30", "Otakon Quest", "Quiz", "Vikramshila"],
