@@ -742,8 +742,8 @@ function SignUp({ go, onRegistered }: { go: Go; onRegistered: () => void }) {
     n.year = f.year ? "" : "Select year of passing";
     n.college = t("college") ? "" : "College / University is required";
     n.addr = t("addr") ? "" : "Address is required";
-    n.state = f.state ? "" : "Select your state";
-    n.city = t("city") ? "" : "City is required";
+    n.state = f.state ? "" : "Select your college state";
+    n.city = t("city") ? "" : "College city is required";
     n.sq = f.sq ? "" : "Select a security question";
     n.sa = t("sa") ? "" : "Security answer is required";
     n.captcha = captchaToken ? "" : "Please complete the captcha";
@@ -824,11 +824,11 @@ function SignUp({ go, onRegistered }: { go: Go; onRegistered: () => void }) {
           <Field label="Address" req full error={err.addr}>
             <input type="text" autoComplete="street-address" placeholder="Your address" value={f.addr} onChange={set("addr")} />
           </Field>
-          <Field label="State" req error={err.state}>
-            <Select label="State" placeholder="Select state" options={STATES} value={f.state} onChange={pick("state")} />
+          <Field label="College State" req error={err.state}>
+            <Select label="College State" placeholder="Select college state" options={STATES} value={f.state} onChange={pick("state")} />
           </Field>
-          <Field label="City" req error={err.city}>
-            <input type="text" autoComplete="address-level2" placeholder="Your city" value={f.city} onChange={set("city")} />
+          <Field label="College City" req error={err.city}>
+            <input type="text" autoComplete="off" placeholder="Your college city" value={f.city} onChange={set("city")} />
           </Field>
         </fieldset>
         <fieldset className="grid">
