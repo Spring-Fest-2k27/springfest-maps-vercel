@@ -28,11 +28,16 @@ export const presetFor = (name) => PRESETS[name] || PRESET_BY_SLUG[slug(name)] |
 export const placeholderGenres = () =>
   Object.keys(PRESETS).map((name) => ({ id: slug(name), name, events: [], ...PRESETS[name] }));
 
+// Past events that are not in the 2027 rulebook: Retrowave, Hindi Poetry Slam and the old Poetry Slam entry,
+// Just A Minute, Tell a Tale, Bran-D, Digital Illustration, Food Carving, Cinemania, Strokes on Streets.
+// The server keeps them for old registrations.
+const PAST_EVENTS = new Set([10, 21, 25, 27, 28, 35, 36, 46, 56, 59]);
+
 export const buildGenres = (apiGenres) =>
   apiGenres.map((g) => ({
     id: slug(g.genre),
     name: g.genre,
-    events: [...g.events].sort((a, b) => Number(b.event_status) - Number(a.event_status)),
+    events: g.events.filter((e) => !PAST_EVENTS.has(Number(e.id))).sort((a, b) => Number(b.event_status) - Number(a.event_status)),
     ...presetFor(g.genre),
   }));
 
