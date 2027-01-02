@@ -1,0 +1,18 @@
+/* the wrapper takes no space, so the page lays out exactly like the real one */
+.apt-page:not(:has(.apt-lock)) { display: contents; }
+.sf-content:has(> .apt-page > .sf-accommodation) { padding: 0; }
+.apt-page:has(.apt-lock) { min-height: 100svh; display: grid; place-items: center; padding: 96px 16px 24px; }
+.apt-lock { width: min(100%, 360px); display: grid; gap: 10px; padding: 24px; border: 1px solid #b98a45; border-radius: 12px; background: #1b070b; color: #ffe9c4; font-size: 16px; }
+.apt-lock h1 { margin: 0 0 6px; font-size: 26px; color: #ffd98a; }
+.apt-lock input { min-height: 46px; padding: 0 12px; border: 1px solid #a8824e; border-radius: 8px; background: #0e0306; color: #fff3dc; font-size: 16px; }
+.apt-lock input:focus-visible { outline: 2px solid #ffd98a; outline-offset: 2px; }
+.apt-lock p { margin: 0; min-height: 1.4em; color: #ffb4a6; }
+
+/* same one-screen behaviour as the accommodation page, see stay.css */
+@media (max-height: 500px) and (min-aspect-ratio: 3/4) {
+  .sf-shell:has(.apt-page) > .topbar { background: none; }
+}
+@media (max-width: 600px), (max-aspect-ratio: 3/4), (max-height: 500px) {
+  html:has(.apt-page .acc-stay), body:has(.apt-page .acc-stay) { height: 100%; min-height: 0; overflow: hidden; overscroll-behavior: none; }
+  .sf-shell:has(.apt-page .acc-stay) { height: var(--app-h); min-height: 0; overflow: hidden; }
+}
